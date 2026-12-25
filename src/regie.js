@@ -293,7 +293,7 @@ function oublierEquipe(n) {
   avertir(`Équipe ${avant.nom.trim() || n + 1} supprimée.`, () => changerEquipe(n, avant));
 }
 
-const themeDOrigine = () => THEMES.some((t) => t.id === match.theme.id);
+const themeDOrigine = () => THEMES_FOURNIS.some((t) => t.id === match.theme.id);
 
 // Un thème fourni n'est jamais modifié : le premier réglage en crée une copie.
 function reglerTheme(reglage) {
@@ -363,8 +363,9 @@ function dessinerTheme() {
   const choix = creer('select', {});
   const groupe = (nom, liste) => liste.length && choix.append(creer('optgroup', { label: nom }, ...liste.map((x) => new Option(x.nom, x.id, false, x.id === t.id))));
   groupe('Thèmes fournis', THEMES);
+  groupe('Ambiances Improjector', THEMES_IMPROJECTOR);
   groupe('Mes thèmes', Object.values(match.themes));
-  choix.onchange = () => prendreTheme(match.themes[choix.value] || { ...THEMES.find((x) => x.id === choix.value) });
+  choix.onchange = () => prendreTheme(match.themes[choix.value] || { ...THEMES_FOURNIS.find((x) => x.id === choix.value) });
 
   const nom = creer('input', { value: t.nom, maxLength: 40 });
   nom.onchange = () => { if (nom.value.trim()) reglerTheme({ nom: nom.value.trim() }); dessinerTheme(); };
@@ -387,13 +388,15 @@ function dessinerTheme() {
     creer('label', { className: 'champ' }, 'Nom du thème', nom),
     creer('div', { className: 'couleurs' }, couleur('fond', 'Fond'), couleur('texte', 'Texte'), couleur('accent', 'Étoile du public')),
     creer('p', { className: 'erreur', textContent: 'Le texte se distingue mal du fond : il sera difficile à lire dans la salle.' }),
-    liste('police', 'Police', POLICES), liste('motif', "Motif sur les couleurs d'équipe", MOTIFS), liste('coins', 'Coins des photos', COINS), image);
+    liste('police', 'Police', POLICES), liste('motif', "Motif sur les couleurs d'équipe", MOTIFS), liste('coins', 'Coins des photos', COINS),
+    liste('decor', "Décor (une image de fond le remplace)", Object.fromEntries(Object.entries(DECORS).map(([v, d]) => [v, d.nom]))), image);
   details.ontoggle = () => { themeOuvert = details.open; };
   const actions = creer('div', { className: 'rangee' },
     creer('button', { type: 'button', textContent: 'Sauvegarder le thème…', onclick: sauverTheme }),
     creer('button', { type: 'button', textContent: 'Importer un thème…', onclick: importerTheme }));
   if (!themeDOrigine()) actions.append(creer('button', { type: 'button', className: 'discret', textContent: 'Supprimer ce thème', onclick: supprimerTheme }));
-  $('theme').replaceChildren(creer('label', { className: 'champ' }, "Thème de l'écran public", choix), details, actions);
+  const credit = t.decor === 'aucun' ? '' : creer('p', { className: 'aide', textContent: "D'après Improjector, de Cyril Gauthier et Thomas Melchiorri, licence CC BY-NC-SA. Fonds redessinés, polices remplacées." });
+  $('theme').replaceChildren(creer('label', { className: 'champ' }, "Thème de l'écran public", choix), credit, details, actions);
   majLisibilite();
 }
 

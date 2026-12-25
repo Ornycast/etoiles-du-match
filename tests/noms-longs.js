@@ -64,7 +64,7 @@ function controler() {
   const cadre = regie.frames().find((f) => f.url().includes('public.html'));
   await cadre.addStyleTag({ content: '*, .anime, .anime * { animation: none !important; }' });
   const logo = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><circle cx="4.5" cy="4.5" r="4"/></svg>')}`;
-  const themes = await regie.evaluate(() => THEMES);
+  const themes = await regie.evaluate(() => THEMES_FOURNIS);
   const total = new Map();
   let essais = 0;
   for (const [largeur, hauteur] of FORMATS) {

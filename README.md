@@ -10,4 +10,6 @@ Affiche sur un deuxième écran la remise des étoiles d'un match d'improvisatio
 
 Chaque envoi sur `main` fabrique et teste l'installateur sous Windows, puis met à jour la version publiée.
 
+Les ambiances du dossier `src/improjector` sont adaptées d'[Improjector](http://www.improjector.fr), de Cyril Gauthier et Thomas Melchiorri, et partagées sous licence [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr) : pas d'usage commercial, même licence pour les adaptations. Les modifications sont décrites dans `src/improjector/LICENCE.md`.
+
 Les licences des polices et des composants sont dans `src/licences`. La photo de test est une image de la NASA (domaine public).

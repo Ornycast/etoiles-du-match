@@ -1,0 +1,45 @@
+/* Adapté d'Improjector, de Cyril Gauthier et Thomas Melchiorri. CC BY-NC-SA 4.0, voir LICENCE.md. */
+/* Polices des ambiances */
+@font-face { font-family: Etroite; src: url(../polices/etroite.woff2); font-weight: 100 900; }
+@font-face { font-family: RondeSerif; src: url(../polices/ronde-serif.woff2); font-weight: 100 900; }
+@font-face { font-family: Elegante; src: url(../polices/elegante-900.woff2); font-weight: 900; }
+@font-face { font-family: Elegante; src: url(../polices/elegante-700.woff2); font-weight: 700; }
+@font-face { font-family: Technique; src: url(../polices/technique-900.woff2); font-weight: 900; }
+@font-face { font-family: Technique; src: url(../polices/technique-700.woff2); font-weight: 700; }
+@font-face { font-family: Panneau; src: url(../polices/panneau-900.woff2); font-weight: 900; }
+@font-face { font-family: Panneau; src: url(../polices/panneau-700.woff2); font-weight: 700; }
+@font-face { font-family: Grotesque; src: url(../polices/grotesque-900.woff2); font-weight: 900; }
+@font-face { font-family: Grotesque; src: url(../polices/grotesque-700.woff2); font-weight: 700; }
+
+/* Le décor passe sous tous les écrans ; les couleurs d'équipe deviennent des panneaux posés dessus. */
+[data-decor] .scene:not(.noir)::before { content: ''; position: absolute; inset: -10%; z-index: -1; background: var(--decor); }
+[data-decor=anime] .scene::before { animation: derive 30s var(--phase, 0s) ease-in-out infinite alternate; }
+@keyframes derive { from { transform: translate(-7%, 2%) scale(1.05); } to { transform: translate(7%, -2%) scale(1.15); } }
+@media (prefers-reduced-motion: reduce) { [data-decor] .scene::before { animation: none; } }
+
+[data-decor] :is(.camp, .joueurs, .bande, .identite) { box-shadow: 0 calc(.5 * var(--u)) calc(2 * var(--u)) #0009; }
+[data-decor][data-motif=uni] :is(.camp, .joueurs, .bande, .identite) { background-image: linear-gradient(#fff2, #0000 45%, #0003); }
+[data-decor][data-coins=arrondis] :is(.camp, .joueurs, .bande, .identite) { border-radius: calc(2 * var(--u)); }
+[data-decor] :is(.ouverture, .annonce, .secours, .vote) :is(.ajuste, p, .chrono) { text-shadow: calc(.25 * var(--u)) calc(.25 * var(--u)) calc(.5 * var(--u)) #000b; }
+
+[data-decor] .attente { padding: calc(4 * var(--u)); gap: calc(4 * var(--u)); }
+[data-decor] .attente .ligne { display: none; }
+[data-decor] .attente .rond { background: radial-gradient(color-mix(in srgb, var(--accent) 30%, #000), #000); color: var(--accent); box-shadow: 0 0 calc(5 * var(--u)) color-mix(in srgb, var(--accent) 55%, transparent); }
+
+[data-decor] .formation .tete { background: linear-gradient(#000a, #0000); }
+[data-decor] .formation .tete > img { background: none; }
+[data-decor] .formation .camps { padding: 0 calc(2.5 * var(--u)) calc(2.5 * var(--u)); gap: calc(2 * var(--u)); }
+[data-decor] .formation .joueurs + .joueurs { border-left: 0; }
+
+[data-decor] .scene.revelation:not(.noir)::before { background: linear-gradient(100deg, var(--fond) 10%, color-mix(in srgb, var(--fond) 78%, transparent)), var(--decor); }
+
+[data-decor] .toutes { padding: calc(2.5 * var(--u)); gap: calc(1.5 * var(--u)); }
+[data-decor] .bande + .bande { border-top: 0; }
+
+[data-decor] .troupe { padding: calc(2.5 * var(--u)); gap: calc(2.5 * var(--u)); }
+[data-decor] .troupe .identite { background-color: var(--fond); }
+[data-decor] .troupe .contenu { background: color-mix(in srgb, var(--page) 70%, transparent); }
+[data-decor][data-coins=arrondis] .troupe .contenu { border-radius: calc(2 * var(--u)); }
+
+/* Une étoile de la couleur du décor doit rester visible. */
+[data-decor] :is(.ouverture, .annonce:not(.formation), .vote, .formation .tete) .etoile { --contour: #fff; }

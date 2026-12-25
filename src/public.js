@@ -11,12 +11,17 @@ function appliquerTheme(theme) {
   racine.dataset.motif = theme.motif;
   racine.dataset.coins = theme.coins;
   racine.dataset.image = theme.image ? 'oui' : 'non';
+  const decor = DECORS[theme.image ? 'aucun' : theme.decor] || DECORS.aucun;
+  if (decor.css) racine.dataset.decor = decor.anime ? 'anime' : 'fixe';
+  else delete racine.dataset.decor;
   const valeurs = {
     '--page': theme.fond,
     '--encre': theme.texte,
     '--alerte': encre(theme.fond) === '#ffffff' ? '#ff6b5e' : '#c4161c',
     '--police': police.famille,
     '--k': police.echelle,
+    '--decor': decor.css || 'none',
+    '--accent': theme.accent,
     '--image': theme.image ? `url("${theme.image}")` : 'none',
   };
   for (const [nom, valeur] of Object.entries(valeurs)) racine.style.setProperty(nom, valeur);
@@ -383,6 +388,8 @@ function afficher(envoi) {
   const designe = scene.choisi ? match.etoiles[scene.etoile].joueur : null;
   if (!change && designe && designe !== designation) nouvelle.classList.add('designe');
   designation = designe;
+  // Le décor animé continue son mouvement d'un écran à l'autre.
+  nouvelle.style.setProperty('--phase', `${-Math.round(performance.now() % 60000)}ms`);
   document.body.append(nouvelle);
   actuelle = nouvelle;
   cleActuelle = cle;
