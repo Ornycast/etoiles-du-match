@@ -198,7 +198,7 @@ function majCommandes() {
   const attend = scene.type === 'annonce' && !remise(scene.etoile);
   $('passer').hidden = !attend;
   $('consigne').textContent = scene.type !== 'annonce' || !formation(match, match.etoiles[scene.etoile]).length ? ''
-    : scene.choisi ? "Pour changer, cliquez sur quelqu'un d'autre dans l'aperçu." : "Cliquez sur la personne dans l'aperçu pour la désigner.";
+    : scene.choisi ? "Recliquez sur la personne pour l'afficher en grand, ou sur quelqu'un d'autre pour changer." : "Cliquez sur la personne dans l'aperçu pour la désigner.";
   document.querySelectorAll('.une').forEach((bloc, i) => bloc.classList.toggle('en-scene', !masque(scene) && scene.etoile === i));
   $('precedent').disabled = !masque(scene) && historique.length === 0;
   $('toutes').disabled = !match.etoiles.some((_, i) => remise(i));
@@ -370,10 +370,9 @@ function dessinerTheme() {
   const nom = creer('input', { value: t.nom, maxLength: 40 });
   nom.onchange = () => { if (nom.value.trim()) reglerTheme({ nom: nom.value.trim() }); dessinerTheme(); };
   const couleur = (cle, texte) => {
-    const e = creer('input', { type: 'color', value: t[cle] });
-    e.onchange = () => reglerTheme({ [cle]: e.value });
-    e.oninput = () => { if (!themeDOrigine()) reglerTheme({ [cle]: e.value }); };
-    return creer('label', {}, e, texte);
+    const logos = () => [{ nom: 'Logo du match', adresse: match.logo }, ...match.equipes.map((q) => ({ nom: `Logo : ${q.nom}`, adresse: q.logo }))];
+    const e = boutonCouleur(texte, () => match.theme[cle], logos, (c, enCours) => { if (!enCours || !themeDOrigine()) reglerTheme({ [cle]: c }); });
+    return creer('div', { className: 'reglage-couleur' }, e, texte);
   };
   const liste = (cle, texte, valeurs) => {
     const e = creer('select', {}, ...Object.entries(valeurs).map(([v, n]) => new Option(n.nom || n, v, false, v === t[cle])));
@@ -452,7 +451,8 @@ function creer(balise, proprietes, ...enfants) {
 
 function dessinerEquipes() {
   $('equipes').replaceChildren(...match.equipes.map((equipe, n) => {
-    const couleur = creer('input', { type: 'color', value: equipe.couleur, ariaLabel: `Couleur de l'équipe ${n + 1}` });
+    const couleur = boutonCouleur(`Couleur de l'équipe ${n + 1}`, () => equipe.couleur, () => [{ nom: 'Couleurs du logo', adresse: equipe.logo }],
+      (c) => { equipe.couleur = c; dessinerEtoiles(); modifie(); });
     const nom = creer('input', { value: equipe.nom, maxLength: 40, placeholder: `Équipe ${n + 1}`, ariaLabel: `Nom de l'équipe ${n + 1}` });
     const article = creer('select', { className: 'article', ariaLabel: `Article devant le nom de l'équipe ${n + 1}`, title: "Article devant le nom de l'équipe" });
     article.append(...ARTICLES.map((x) => new Option(x || 'sans', x, false, x === equipe.article)));
@@ -466,12 +466,17 @@ function dessinerEquipes() {
       dessinerEtoiles();
       modifie();
     };
-    couleur.oninput = () => { equipe.couleur = couleur.value; dessinerEtoiles(); modifie(); };
     nom.oninput = () => { equipe.nom = nom.value; dessinerEtoiles(); modifie(); };
     const logo = creer('div', { className: 'rangee' });
     if (equipe.logo) logo.append(creer('img', { src: equipe.logo, alt: '' }));
     logo.append(creer('button', { type: 'button', textContent: equipe.logo ? "Changer le logo" : "Ajouter le logo de l'équipe",
-      onclick: () => prendreImage((a) => { equipe.logo = a; dessinerEquipes(); modifie(); }) }));
+      onclick: () => prendreImage((a) => {
+        equipe.logo = a;
+        dessinerEquipes();
+        modifie();
+        // Les couleurs du nouveau logo sont proposées tout de suite.
+        $('equipes').children[n].querySelector('.couleur').click();
+      }) }));
     if (equipe.logo) logo.append(creer('button', { type: 'button', className: 'discret', textContent: 'Retirer',
       onclick: () => { equipe.logo = ''; dessinerEquipes(); modifie(); } }));
 
@@ -613,12 +618,19 @@ function attribuer(i, choix) {
 }
 
 // Pendant la présentation de l'étoile, choisir une personne la met aussitôt en valeur à l'écran.
+// En scène : un premier clic désigne, un second sur la même personne la met en grand.
+const DELAI_DOUBLE_CLIC = 700;
+let designeeA = -Infinity;
 function designer(i, id) {
   const enScene = scene.type === 'annonce' && scene.etoile === i;
   const dejaChoisi = !match.etoiles[i].autre && match.etoiles[i].joueur === id;
   if (!enScene) return attribuer(i, dejaChoisi ? {} : { joueur: id });
-  // Un double-clic ne doit pas retirer l'étoile : pour cela, il y a « Annuler la sélection ».
-  if (dejaChoisi && scene.choisi) return;
+  if (dejaChoisi && scene.choisi) {
+    // Un double-clic involontaire ne doit pas dévoiler la personne avant l'annonce.
+    if (performance.now() - designeeA > DELAI_DOUBLE_CLIC) aller(suivante());
+    return;
+  }
+  designeeA = performance.now();
   if (!dejaChoisi) attribuer(i, { joueur: id });
   if (!scene.choisi) aller(suivante());
 }
@@ -718,7 +730,9 @@ function majEcrans(etat) {
 function dimensionnerApercu() {
   const cible = etatEcrans.ecrans.find((e) => e.id === etatEcrans.cible) || { largeur: 1280, hauteur: 720 };
   const cadre = $('cadre');
-  const echelle = cadre.clientWidth / cible.largeur;
+  // Assez grand pour y cliquer, sans repousser les commandes hors de l'écran.
+  const echelle = Math.min(cadre.parentElement.clientWidth - 40, innerHeight * 0.56 * (cible.largeur / cible.hauteur)) / cible.largeur;
+  cadre.style.width = `${cible.largeur * echelle}px`;
   cadre.style.height = `${cible.hauteur * echelle}px`;
   Object.assign($('apercu').style, { width: `${cible.largeur}px`, height: `${cible.hauteur}px`, transform: `scale(${echelle})` });
 }
@@ -746,7 +760,17 @@ addEventListener('keydown', (evt) => {
 });
 pont.surTouche(touche);
 pont.surEcrans(majEcrans);
-new ResizeObserver(dimensionnerApercu).observe($('cadre'));
+new ResizeObserver(dimensionnerApercu).observe($('cadre').parentElement);
+
+// La préparation se fait avant le match : une fois repliée, elle le reste au prochain lancement.
+function replier(oui) {
+  document.querySelector('main').classList.toggle('replie', oui);
+  $('replier').textContent = oui ? 'Match et équipes' : 'Replier';
+  $('replier').setAttribute('aria-expanded', !oui);
+  localStorage.setItem('replie', oui ? 'oui' : '');
+}
+$('replier').onclick = () => replier(!document.querySelector('main').classList.contains('replie'));
+replier(localStorage.getItem('replie') === 'oui');
 addEventListener('beforeunload', () => { if (minuterie) enregistrer(); });
 
 $('titre').oninput = () => { match.titre = $('titre').value; modifie(); };

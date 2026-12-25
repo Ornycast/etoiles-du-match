@@ -1,5 +1,7 @@
 // Mise à jour proposée, refusée si le fichier est altéré, puis installée pour de vrai sous Windows.
 // node tests/mise-a-jour.js <exécutable> [installateur]
+// Playwright confond parfois le chargement de l'aperçu avec celui de la régie, et l'attend sans fin.
+process.env.PLAYWRIGHT_SKIP_NAVIGATION_CHECK = '1';
 const { _electron } = require('playwright-core');
 const assert = require('node:assert/strict');
 const { execSync } = require('node:child_process');

@@ -1,4 +1,6 @@
 // Parcours complet sur le logiciel installé : node tests/parcours.js <exécutable>
+// Playwright confond parfois le chargement de l'aperçu avec celui de la régie, et l'attend sans fin.
+process.env.PLAYWRIGHT_SKIP_NAVIGATION_CHECK = '1';
 const { _electron } = require('playwright-core');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -37,6 +39,15 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   await repondre(app, path.resolve(__dirname, 'logo.png'));
   await regie.locator('.equipe').nth(1).getByText("Ajouter le logo de l'équipe").click();
   await regie.waitForSelector('.equipe:nth-child(2) .rangee img');
+  await regie.waitForSelector('#palette .pastilles .pastille[title^="Couleur du logo"]');
+  await regie.screenshot({ path: path.join(captures, 'couleurs.png') });
+  const duLogo = regie.locator('#palette .pastille[title^="Couleur du logo"]').first();
+  const attendue = (await duLogo.getAttribute('title')).slice(-7);
+  await duLogo.click();
+  assert.equal(await regie.evaluate(() => match.equipes[1].couleur), attendue, 'la couleur du logo est prise');
+  await regie.locator('.equipe .couleur').nth(1).click();
+  await regie.locator('#palette .pastille[title="Bleu"]').click();
+  assert.equal(await regie.evaluate(() => match.equipes[1].couleur), '#1450a3', 'une couleur prête est prise');
   await repondre(app, path.resolve(__dirname, 'photo.png'));
   await regie.locator('.equipe').nth(1).locator('.vignette').first().click();
   await regie.waitForFunction(() => match.equipes[1].joueurs[0].detouree || match.equipes[1].joueurs[0].garderFond, null, { timeout: 90000 });
@@ -59,6 +70,11 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   await regie.click('#reperer');
   await suivant('ouverture', '1-ouverture');
   await suivant('formation', '2-equipe');
+  const largeur = () => regie.evaluate(() => document.getElementById('cadre').clientWidth);
+  const avant = await largeur();
+  await regie.click('#replier');
+  await regie.waitForFunction((l) => document.getElementById('cadre').clientWidth > l, avant);
+  assert.ok(!await regie.locator('#titre').isVisible(), 'la préparation est repliée');
   await regie.locator('.une').nth(0).locator('.choix').nth(1).click();
   await ecran.waitForFunction(() => actuelle.classList.contains('designation'));
   await regie.click('#annuler-direct');
@@ -70,11 +86,17 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   await ecran.waitForFunction(() => actuelle.querySelector('.carte.elue')?.textContent.includes('Inès'));
   await carte('Camille').click();
   await ecran.waitForFunction(() => actuelle.querySelector('.carte.elue')?.textContent.includes('Camille'));
+  await regie.waitForTimeout(1000);
+  await carte('Inès').dblclick();
+  await regie.waitForTimeout(500);
+  assert.ok(await ecran.evaluate(() => actuelle.querySelector('.carte.elue')?.textContent.includes('Inès')), 'un double-clic désigne sans mettre en grand');
   await carte('Camille').click();
-  assert.ok(await regie.evaluate(() => match.etoiles[0].joueur), "un second clic ne retire pas l'étoile");
   await regie.waitForTimeout(1500);
   await regie.screenshot({ path: path.join(captures, 'regie-designation.png') });
-  await suivant('revelation', '3-etoile');
+  await carte('Camille').click();
+  await ecran.waitForFunction(() => actuelle.classList.contains('revelation') && actuelle.textContent.includes('Camille'));
+  await regie.waitForTimeout(2200);
+  await ecran.screenshot({ path: path.join(captures, '3-etoile.png') });
   await suivant('formation', '4-autre-equipe');
   await regie.locator('.une').nth(1).locator('.choix').nth(0).click();
   await suivant('revelation', '5-etoile');
@@ -93,6 +115,7 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
 
   const fichier = path.join(travail, 'Match.etoiles');
   await repondre(app, fichier);
+  await regie.click('#replier');
   await regie.click('#exporter');
   await regie.waitForFunction(() => document.querySelector('#message span').textContent.includes('sauvegardée'));
   await app.close();

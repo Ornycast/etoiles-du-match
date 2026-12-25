@@ -225,6 +225,14 @@ async function rangerImage(contenu, extension) {
   return pathToFileURL(destination).href;
 }
 
+// Une page locale n'a pas le droit de lire les pixels d'un fichier : l'image lui est donnée en clair.
+const TYPES = { '.jpg': 'jpeg', '.jpeg': 'jpeg', '.svg': 'svg+xml' };
+ipcMain.handle('lire-image', async (_evt, adresse) => {
+  const source = path.join(dossierImages(), path.basename(fileURLToPath(adresse)));
+  const extension = path.extname(source).toLowerCase();
+  return `data:image/${TYPES[extension] || extension.slice(1)};base64,${await fs.promises.readFile(source, 'base64')}`;
+});
+
 // La photo d'origine est conservée : le détourage donne un fichier à part.
 ipcMain.handle('detourer', async (_evt, adresse) => {
   const source = path.join(dossierImages(), path.basename(fileURLToPath(adresse)));

@@ -10,6 +10,8 @@
 <div id="maj" role="status" hidden><span></span> <button id="maj-agir" type="button"></button> <button id="maj-tard" type="button" class="discret">Plus tard</button></div>
 <main>
   <section class="reglages" aria-label="Préparation">
+    <button id="replier" type="button" aria-controls="preparation"></button>
+    <div id="preparation">
     <h2>Match et équipes</h2>
     <div class="rangee configuration">
       <button id="exporter" type="button">Sauvegarder…</button>
@@ -23,6 +25,7 @@
     <div id="theme"></div>
     <div id="equipes"></div>
     <p class="version"><span id="version"></span> <button id="maj-chercher" type="button" class="discret">Rechercher une mise à jour</button></p>
+    </div>
   </section>
 
   <section class="etoiles" aria-label="Étoiles">
@@ -76,6 +79,7 @@
 <script src="improjector/themes.js"></script>
 <script src="themes.js"></script>
 <script src="commun.js"></script>
+<script src="regie-couleurs.js"></script>
 <script src="regie.js"></script>
 <script src="regie-maj.js"></script>
 </body>

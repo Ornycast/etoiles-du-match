@@ -1,5 +1,7 @@
 // Aucun texte ne doit sortir de l'écran public ni en recouvrir un autre, même avec des noms très longs.
 // node tests/noms-longs.js <exécutable> [dossier du code]
+// Playwright confond parfois le chargement de l'aperçu avec celui de la régie, et l'attend sans fin.
+process.env.PLAYWRIGHT_SKIP_NAVIGATION_CHECK = '1';
 const { _electron } = require('playwright-core');
 const fs = require('node:fs');
 const os = require('node:os');
