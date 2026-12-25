@@ -96,6 +96,43 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   await ecran.waitForFunction(() => actuelle.classList.contains('designation'));
   await regie.click('#annuler-direct');
   await ecran.waitForFunction(() => actuelle.classList.contains('formation') && !actuelle.classList.contains('designation'));
+  // Avant leur entrée, les cartes attendent entièrement hors de l'écran, sur une ou deux rangées.
+  const visibles = await ecran.evaluate(() => {
+    const { match, scene } = dernier;
+    const vues = [];
+    for (const apparition of ['montee', 'glissade', 'rebond']) {
+      for (const etoile of [scene.etoile, match.etoiles.findIndex((e) => e.de === 'public')]) {
+        afficher({ match: { ...match, apparition }, scene: { type: 'annonce', etoile }, rejouer: true });
+        for (const a of actuelle.getAnimations({ subtree: true })) { a.pause(); a.currentTime = 0; }
+        for (const e of actuelle.querySelectorAll('.carte, .carte *')) {
+          const r = e.getBoundingClientRect();
+          if (r.width && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight) vues.push(`${apparition} ${etoile} ${e.className} ${Math.round(r.top)}`);
+        }
+      }
+    }
+    afficher({ match, scene, calme: true });
+    return vues;
+  });
+  assert.deepEqual(visibles, [], 'aucune carte ne se voit avant son entrée');
+  // Chaque animation d'annulation se joue une seule fois, du début à la fin.
+  const departs = await ecran.evaluate(async () => {
+    const { match, scene } = dernier;
+    const comptes = {};
+    for (const type of Object.keys(EFFETS)) {
+      afficher({ match, scene, effet: { type, texte: 'Oups !' } });
+      const { couche } = effetEnCours;
+      couche.addEventListener('animationstart', (e) => {
+        const cle = `${type} ${e.target.className} ${e.animationName}`;
+        comptes[cle] = (comptes[cle] ?? 0) + 1;
+      });
+      while (couche.isConnected) await new Promise((r) => setTimeout(r, 50));
+    }
+    afficher({ match, scene, calme: true });
+    return comptes;
+  });
+  assert.equal(departs['carton carton carton-entre'], 1, 'le carton entre une seule fois');
+  assert.equal(departs['carton rideau disparait'], 1, 'le fond du carton se retire en fondu');
+  assert.deepEqual(Object.entries(departs).filter(([, n]) => n > 1), [], "aucune animation d'annulation ne recommence");
   await regie.waitForTimeout(3600);
   assert.ok(await regie.locator('#suivant').isDisabled(), "rien ne passe tant que personne n'est désigné");
   const carte = (nom) => regie.frameLocator('#apercu').locator('.scene').last().locator('.carte', { hasText: nom });

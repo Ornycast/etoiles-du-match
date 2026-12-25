@@ -421,9 +421,9 @@ function jouerEffet({ match, scene, effet }) {
   // « dessous » garde l'ancienne scène au-dessus, pour l'effacer peu à peu.
   const poser = ({ dessous } = {}) => {
     afficherSans({ match, scene });
-    if (dessous) document.body.append(ancienne, couche);
+    // Ni la couche ni l'ancienne scène ne sont déplacées : leurs animations repartiraient du début.
+    if (dessous) ancienne.before(actuelle);
     else ancienne.remove();
-    document.body.append(couche);
   };
   document.body.append(couche);
   const { fin, arreter } = EFFETS[effet.type](couche, ancienne, poser, effet);
