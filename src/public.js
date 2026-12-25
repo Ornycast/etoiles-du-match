@@ -75,23 +75,47 @@ function teinter(e, couleur) {
   e.style.setProperty('--texte', encre(couleur));
 }
 
+const uniteEcran = () => Math.min(innerWidth / 100, innerHeight / 56.25);
+
 // Texte aussi grand que possible ; un nom composé passe sur deux lignes si demandé.
+// « hauteur » est une part de l'écran, ou null pour tenir dans l'élément parent.
 function texteAjuste(texte, maxU, hauteur, deuxLignes) {
   const e = element('div', 'ajuste');
   const coupe = deuxLignes ? texte.indexOf(' ') : -1;
   const lignes = coupe > 0 ? [texte.slice(0, coupe), texte.slice(coupe + 1)] : [texte];
   lignes.forEach((l) => e.append(element('span', '', l)));
+  e.reduction = 1;
   e.ajuster = () => {
-    const u = Math.min(innerWidth / 100, innerHeight / 56.25);
-    let taille = maxU * u * echellePolice;
+    const u = uniteEcran();
+    const max = maxU * u * echellePolice * e.reduction;
+    const place = hauteur === null ? e.parentElement.clientHeight * 0.94 : hauteur * innerHeight * e.reduction;
+    const deborde = () => e.scrollWidth > e.clientWidth + 1 || e.offsetHeight > place;
+    const reduire = (min) => {
+      for (let taille = max; ; taille *= 0.95) {
+        e.style.fontSize = `${Math.max(min, taille)}px`;
+        if (!deborde()) return true;
+        if (taille <= min) return false;
+      }
+    };
     e.style.overflowWrap = 'normal';
-    do {
-      e.style.fontSize = `${taille}px`;
-      taille *= 0.94;
-    } while (taille > 2 * u && (e.scrollWidth > e.clientWidth + 1 || e.offsetHeight > hauteur * innerHeight));
-    if (e.scrollWidth > e.clientWidth + 1) e.style.overflowWrap = 'anywhere';
+    if (reduire(Math.min(max, 1.6 * u))) return;
+    // Un mot trop long pour sa place est coupé plutôt que rendu illisible.
+    e.style.overflowWrap = 'anywhere';
+    reduire(0.8 * u);
   };
   return e;
+}
+
+// Réduit d'un même facteur tout un bloc de textes jusqu'à ce qu'il tienne en hauteur.
+function blocAjuste(bloc, place) {
+  bloc.classList.add('bloc');
+  bloc.ajusterBloc = () => {
+    for (let r = 1; r > 0.3; r *= 0.95) {
+      bloc.style.setProperty('--r', r);
+      bloc.querySelectorAll('.ajuste').forEach((e) => { e.reduction = r; e.ajuster(); });
+      if (bloc.offsetHeight <= place()) return;
+    }
+  };
 }
 
 function infos(match, i) {
@@ -114,7 +138,7 @@ function carteJoueur(joueur, rang, elue, couleurEtoile, rangs) {
   const portrait = element('div', 'portrait', joueur.photo ? undefined : joueur.numero || joueur.nom.trim()[0]);
   if (joueur.photo) portrait.append(portraitDe(joueur));
   const nom = element('div', 'nom');
-  nom.append(texteAjuste(joueur.nom.trim(), rangs === 1 ? 3.6 : 2.7, rangs === 1 ? 0.13 : 0.1, true));
+  nom.append(texteAjuste(joueur.nom.trim(), rangs === 1 ? 3.6 : 2.7, null, true));
   carte.append(portrait, nom);
   if (joueur.photo && joueur.numero) carte.append(element('div', 'numero', joueur.numero));
   if (elue) carte.append(dessinEtoile(couleurEtoile));
@@ -139,14 +163,14 @@ const SCENES = {
       const camp = element('div', 'camp');
       teinter(camp, equipe.couleur);
       if (equipe.logo) camp.append(image(equipe.logo));
-      camp.append(texteAjuste(nomAffiche(match, n), 11, equipe.logo ? 0.3 : 0.5, true));
+      camp.append(texteAjuste(nomAffiche(match, n), 11, equipe.logo ? 0.22 : 0.5, true));
       s.append(camp);
     });
     s.append(element('div', 'ligne'));
     const rond = element('div', 'rond');
     rond.append(match.logo ? image(match.logo) : dessinEtoile());
     s.append(rond);
-    if (match.titre.trim()) s.append(element('div', 'titre', match.titre));
+    if (match.titre.trim()) s.append(element('div', match.titre.length > 45 ? 'titre long' : 'titre', match.titre));
     return s;
   },
 
@@ -174,7 +198,7 @@ const SCENES = {
     s.classList.add('formation', `entree-${match.apparition}`);
     if (elu) s.classList.add('designation');
     const tete = element('div', 'tete');
-    tete.append(dessin, texteAjuste(titre, 6.5, 0.14, false));
+    tete.append(dessin, texteAjuste(titre, 6.5, null, false));
     const seule = presentees.length === 1 ? match.equipes[presentees[0]] : null;
     if (seule?.logo) {
       teinter(tete, seule.couleur);
@@ -214,6 +238,7 @@ const SCENES = {
       pied.append(element('p', '', detail));
       texte.append(pied);
     }
+    blocAjuste(texte, () => innerHeight * 0.94);
     s.append(marque, texte);
     return s;
   },
@@ -265,6 +290,9 @@ const SCENES = {
     if (equipe.logo) identite.append(image(equipe.logo));
     identite.append(texteAjuste(nomAffiche(match, n), equipe.logo ? 7 : 10, equipe.logo ? 0.3 : 0.6, true));
     const contenu = element('div', page.dates.length ? 'contenu' : 'contenu sans-dates');
+    const pile = element('div', 'pile');
+    blocAjuste(pile, () => innerHeight * 0.9);
+    contenu.append(pile);
     if (page.dates.length) {
       const bloc = element('div');
       bloc.append(element('h2', '', page.dates.length > 1 ? 'Prochaines dates' : 'Prochaine date'));
@@ -273,7 +301,7 @@ const SCENES = {
         ligne.append(element('b', '', d.quand.replace(/(\d) ?h(?: (?=\d)|(?!\p{L}))/gu, (m, c) => `${c}\u00a0h${m.endsWith(' ') ? '\u00a0' : ''}`)), element('span', '', d.lieu));
         bloc.append(ligne);
       }
-      contenu.append(bloc);
+      pile.append(bloc);
     }
     if (page.site || page.reseaux.length) {
       const adresses = element('div', 'adresses');
@@ -283,7 +311,7 @@ const SCENES = {
       if (page.site) liste.append(element('dt', '', 'Site'), adresseAjustee(page.site));
       for (const r of page.reseaux) liste.append(element('dt', '', r.reseau === 'Autre' ? 'Lien' : r.reseau), adresseAjustee(r.compte.trim()));
       adresses.append(liste);
-      contenu.append(adresses);
+      pile.append(adresses);
     }
     s.append(identite, contenu);
     return s;
@@ -296,9 +324,11 @@ const SCENES = {
       const x = infos(match, i);
       const bande = element('div', 'bande');
       teinter(bande, x.couleur);
+      const par = element('div', 'par');
+      par.append(texteAjuste(x.titre, 2.8, null, false));
       const nom = element('div', 'nom');
-      nom.append(texteAjuste(x.nom, 13, 0.75 / remises.length, false));
-      bande.append(dessinEtoile(x.donneur || match.theme.accent), nom, element('div', 'par', x.titre));
+      nom.append(texteAjuste(x.nom, 13, null, false));
+      bande.append(dessinEtoile(x.donneur || match.theme.accent), nom, par);
       s.append(bande);
     }
     return s;
@@ -306,7 +336,13 @@ const SCENES = {
 };
 
 function ajusterTout() {
-  if (actuelle) actuelle.querySelectorAll('.ajuste').forEach((e) => e.ajuster());
+  if (!actuelle) return;
+  actuelle.querySelectorAll('.ajuste').forEach((e) => { if (!e.closest('.bloc')) e.ajuster(); });
+  actuelle.querySelectorAll('.bloc').forEach((b) => b.ajusterBloc());
+  // Les deux équipes face à face ont la même taille de lettres.
+  const camps = [...actuelle.querySelectorAll('.camp > .ajuste')];
+  const commune = Math.min(...camps.map((e) => parseFloat(e.style.fontSize)));
+  camps.forEach((e) => { e.style.fontSize = `${commune}px`; });
 }
 
 let effetEnCours = null;

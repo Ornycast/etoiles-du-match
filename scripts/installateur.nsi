@@ -11,10 +11,10 @@ RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\EtoilesDuMatch"
 SetCompressor zlib
 BrandingText "${NOM}"
-VIProductVersion "1.0.0.0"
+VIProductVersion "1.0.1.0"
 VIAddVersionKey /LANG=1036 "ProductName" "${NOM}"
 VIAddVersionKey /LANG=1036 "FileDescription" "Installation de ${NOM}"
-VIAddVersionKey /LANG=1036 "FileVersion" "1.0.0"
+VIAddVersionKey /LANG=1036 "FileVersion" "1.0.1"
 VIAddVersionKey /LANG=1036 "LegalCopyright" ""
 
 !define MUI_ICON "..\build\icon.ico"
@@ -49,7 +49,7 @@ Section
   CreateShortcut "$DESKTOP\${NOM}.lnk" "$INSTDIR\${EXE}"
   WriteRegStr HKCU "${CLE}" "DisplayName" "${NOM}"
   WriteRegStr HKCU "${CLE}" "DisplayIcon" "$INSTDIR\${EXE}"
-  WriteRegStr HKCU "${CLE}" "DisplayVersion" "1.0.0"
+  WriteRegStr HKCU "${CLE}" "DisplayVersion" "1.0.1"
   WriteRegStr HKCU "${CLE}" "UninstallString" '"$INSTDIR\Desinstaller.exe"'
   WriteRegDWORD HKCU "${CLE}" "NoModify" 1
   WriteRegDWORD HKCU "${CLE}" "NoRepair" 1
