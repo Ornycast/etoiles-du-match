@@ -21,6 +21,7 @@ async function lancer() {
   });
   await regie.evaluate(() => pont.demanderEcrans());
   await regie.waitForFunction(() => document.querySelectorAll('#ecran option').length === 4);
+  await regie.locator('[data-onglet="projection"]').click();
   return { app, regie };
 }
 const choisi = (regie) => regie.evaluate(() => document.querySelector('#ecran').selectedOptions[0].textContent);

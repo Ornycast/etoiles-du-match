@@ -41,7 +41,8 @@ body { font-family: var(--police), sans-serif; font-weight: 700; line-height: 1;
 .ouverture .rangee { display: flex; gap: calc(3 * var(--u)); }
 .ouverture .etoile { width: calc(14 * var(--u)); }
 .ouverture .ajuste { width: 94vw; text-align: center; font-weight: 900; }
-.ouverture p { font-size: calc(3.4 * var(--u) * var(--k)); }
+.avant-vote .etoile { width: calc(24 * var(--u)); }
+.ouverture p { max-width: 90vw; text-align: center; line-height: 1.1; font-size: calc(3.4 * var(--u) * var(--k)); }
 
 /* Annonce : qui donne l'étoile, avant le nom de la personne qui la reçoit */
 .annonce { --fond: var(--page); --texte: var(--encre); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(3 * var(--u)); }
@@ -80,9 +81,9 @@ body { font-family: var(--police), sans-serif; font-weight: 700; line-height: 1;
 .vote .code { width: calc(44 * var(--u)); padding: calc(3 * var(--u)); background: #fff; }
 .vote .code svg { display: block; width: 100%; height: auto; }
 .vote .ajuste { font-weight: 900; }
-.vote .lien { margin-top: calc(3 * var(--u)); font-size: calc(3.4 * var(--u) * var(--k)); overflow-wrap: anywhere; line-height: 1.1; }
+.vote .lien { margin-top: calc(3 * var(--u) * var(--r, 1)); font-size: calc(3.4 * var(--u) * var(--r, 1) * var(--k)); overflow-wrap: anywhere; line-height: 1.1; }
 
-.vote .chrono { font-size: calc(16 * var(--u) * var(--k)); font-weight: 900; font-variant-numeric: lining-nums tabular-nums; line-height: .95; margin-bottom: calc(1.6 * var(--u)); transform-origin: 0 50%; }
+.vote .chrono { font-size: calc(16 * var(--u) * var(--r, 1) * var(--k)); font-weight: 900; font-variant-numeric: lining-nums tabular-nums; line-height: 1; margin-bottom: calc(2.2 * var(--u)); transform-origin: 0 50%; }
 .vote .jauge { position: absolute; left: 0; bottom: 0; width: 100%; height: calc(2.4 * var(--u)); background: currentColor; transform-origin: 0 50%; animation: vide linear both; }
 .vote.urgence .chrono, .vote.urgence .jauge { color: var(--alerte); }
 .vote.urgence .chrono { animation: bat 1s ease-in-out infinite; }

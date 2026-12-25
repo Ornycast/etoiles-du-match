@@ -249,21 +249,30 @@ const SCENES = {
     return s;
   },
 
+  // Annonce du vote : le QR code et le compte à rebours attendent le signal de la régie.
+  'avant-vote'(match) {
+    const s = element('div', 'ouverture');
+    s.append(dessinEtoile(match.theme.accent));
+    if (match.texteAvantVote.trim()) s.append(texteAjuste(match.texteAvantVote.trim(), 17, 0.4, false));
+    if (match.texteSousAvantVote.trim()) s.append(element('p', '', match.texteSousAvantVote.trim()));
+    return s;
+  },
+
   vote(match, scene) {
     const s = element('div');
     if (voteClos(scene)) {
       s.classList.add('clos');
-      s.append(dessinEtoile(match.theme.accent), texteAjuste('Le vote est terminé', 14, 0.4, false));
+      s.append(dessinEtoile(match.theme.accent));
+      if (match.texteFinVote.trim()) s.append(texteAjuste(match.texteFinVote.trim(), 14, 0.4, false));
       return s;
     }
     const adresse = adresseVote(match);
     const cadre = element('div', 'code');
     cadre.append(codeQr(adresse));
     const texte = element('div', 'texte');
-    texte.append(
-      texteAjuste('Votez pour votre étoile', scene.fin ? 8 : 11, 0.45, false),
-      element('p', 'lien', adresseCourte(adresse)),
-    );
+    if (match.texteVote.trim()) texte.append(texteAjuste(match.texteVote.trim(), scene.fin ? 8 : 11, 0.45, false));
+    texte.append(element('p', 'lien', match.texteAdresse.trim() || adresseCourte(adresse)));
+    blocAjuste(texte, () => innerHeight * 0.86);
     s.append(cadre, texte);
     if (scene.fin) {
       const chrono = element('p', 'chrono');

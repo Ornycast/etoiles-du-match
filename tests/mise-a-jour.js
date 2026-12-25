@@ -39,6 +39,7 @@ const attendre = (ms) => new Promise((r) => { setTimeout(r, ms); });
   const message = (texte) => regie.waitForFunction((t) => document.querySelector('#message span').textContent.includes(t), texte);
   const bandeau = (texte) => regie.waitForFunction((t) => !document.querySelector('#maj').hidden && document.querySelector('#maj span').textContent.includes(t), texte, { timeout: 60000 });
 
+  await regie.locator('[data-onglet="match"]').click();
   await publier(null);
   await regie.click('#maj-chercher');
   await message('Impossible de vérifier');

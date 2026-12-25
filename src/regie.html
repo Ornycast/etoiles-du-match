@@ -9,70 +9,85 @@
 <body>
 <div id="maj" role="status" hidden><span></span> <button id="maj-agir" type="button"></button> <button id="maj-tard" type="button" class="discret">Plus tard</button></div>
 <main>
-  <section class="reglages" aria-label="Préparation">
-    <button id="replier" type="button" aria-controls="preparation"></button>
-    <div id="preparation">
-    <h2>Match et équipes</h2>
-    <div class="rangee configuration">
-      <button id="exporter" type="button">Sauvegarder…</button>
-      <button id="importer" type="button">Importer…</button>
-    </div>
-    <label class="champ">Titre <input id="titre" maxlength="80"></label>
-    <div class="rangee">
-      <button id="logo" type="button"></button>
-      <button id="logo-retirer" type="button" class="discret">Retirer le logo</button>
-    </div>
-    <div id="theme"></div>
-    <div id="equipes"></div>
-    <p class="version"><span id="version"></span> <button id="maj-chercher" type="button" class="discret">Rechercher une mise à jour</button></p>
+  <section class="reglages" aria-label="Match et équipes">
+    <header><h2>Match et équipes</h2><button id="replier" type="button" aria-controls="preparation"></button></header>
+    <div id="onglets-preparation" class="onglets" role="tablist"></div>
+    <div id="preparation" class="corps">
+      <div id="equipes"></div>
+      <div id="panneau-match">
+        <label class="champ">Titre <input id="titre" maxlength="80"></label>
+        <div class="rangee">
+          <button id="logo" type="button"></button>
+          <button id="logo-retirer" type="button" class="discret">Retirer le logo</button>
+        </div>
+        <h3>Configuration complète</h3>
+        <div class="rangee configuration">
+          <button id="exporter" type="button">Sauvegarder…</button>
+          <button id="importer" type="button">Importer…</button>
+        </div>
+        <p class="version"><span id="version"></span> <button id="maj-chercher" type="button" class="discret">Rechercher une mise à jour</button></p>
+      </div>
+      <div id="theme"></div>
     </div>
   </section>
 
   <section class="etoiles" aria-label="Étoiles">
-    <h2>Étoiles</h2>
-    <div id="liste"></div>
-    <label class="champ" for="apparition">Apparition des joueurs et joueuses</label>
-    <div class="rangee essai">
-      <select id="apparition"></select>
-      <button id="essayer" type="button" title="Joue l'animation dans l'aperçu seulement">Essayer</button>
-    </div>
-    <div class="rangee">
-      <button id="ajouter" type="button">Ajouter une étoile</button>
-      <button id="effacer" type="button" class="discret">Effacer les gagnants</button>
+    <header><h2>Étoiles</h2></header>
+    <div id="onglets-etoiles" class="onglets" role="tablist"></div>
+    <div class="corps">
+      <div id="liste"></div>
+      <div id="panneau-reglages">
+        <label class="champ" for="apparition">Apparition des joueurs et joueuses</label>
+        <div class="rangee essai">
+          <select id="apparition"></select>
+          <button id="essayer" type="button" title="Joue l'animation dans l'aperçu seulement">Essayer</button>
+        </div>
+        <div class="rangee">
+          <button id="ajouter" type="button">Ajouter une étoile</button>
+          <button id="effacer" type="button" class="discret">Effacer les gagnants</button>
+        </div>
+      </div>
     </div>
   </section>
 
   <section class="public" aria-label="Écran public">
-    <h2>Écran public</h2>
-    <div class="projection">
-      <label class="champ">Projeter sur <select id="ecran"></select></label>
-      <button id="reperer" type="button" title="Affiche un grand numéro sur chaque écran">Repérer les écrans</button>
+    <header><h2>Écran public</h2><button id="ouvrir" type="button"></button></header>
+    <div class="corps">
+      <p id="etat-ecran" role="status"></p>
+      <div id="cadre"><iframe id="apercu" src="public.html" title="Aperçu de l'écran public" tabindex="-1"></iframe></div>
+      <div id="chrono" class="rangee" hidden><strong></strong> <button id="prolonger" type="button">Ajouter 30 s</button></div>
+      <div class="consigne"><span id="consigne" role="status"></span><button id="passer" type="button" class="discret">Passer cette étoile</button></div>
+      <div class="avance">
+        <button id="precedent" type="button">Précédent</button>
+        <button id="suivant" type="button"></button>
+      </div>
+      <div class="rangee urgences">
+        <button id="annuler-direct" type="button">Annuler la sélection</button>
+        <button id="noir" type="button">Écran noir</button>
+        <button id="secours" type="button">Écran de secours</button>
+      </div>
+      <div class="barre-public"><div id="onglets-public" class="onglets" role="tablist"></div><button id="deplier" type="button" class="discret" aria-controls="details-public"></button></div>
+      <div id="details-public">
+        <div id="panneau-deroule">
+          <ol id="etapes"></ol>
+          <p class="aide">Flèches ou télécommande : avancer, reculer. Ctrl+Z : annuler la sélection. Touche S ou F9 : écran de secours, puis retour. Touche B : écran noir.</p>
+        </div>
+        <div id="panneau-annulation">
+          <p class="aide">Animation jouée quand vous annulez une sélection.</p>
+          <div class="annulation">
+            <select id="annulation" aria-label="Animation d'annulation"></select>
+            <button id="essayer-annulation" type="button" title="Joue l'animation dans l'aperçu seulement">Essayer</button>
+            <input id="texte-carton" maxlength="80" aria-label="Texte du carton">
+          </div>
+        </div>
+        <div id="panneau-projection">
+          <div class="projection">
+            <label class="champ">Projeter sur <select id="ecran"></select></label>
+            <button id="reperer" type="button" title="Affiche un grand numéro sur chaque écran">Repérer les écrans</button>
+          </div>
+        </div>
+      </div>
     </div>
-    <button id="ouvrir" type="button"></button>
-    <p id="etat-ecran" role="status"></p>
-    <div id="cadre"><iframe id="apercu" src="public.html" title="Aperçu de l'écran public" tabindex="-1"></iframe></div>
-    <div class="consigne"><span id="consigne" role="status"></span><button id="passer" type="button" class="discret">Passer cette étoile</button></div>
-    <div class="avance">
-      <button id="precedent" type="button">Précédent</button>
-      <button id="suivant" type="button"></button>
-    </div>
-    <div class="annulation">
-      <button id="annuler-direct" type="button">Annuler la sélection</button>
-      <select id="annulation" aria-label="Animation d'annulation"></select>
-      <button id="essayer-annulation" type="button" title="Joue l'animation dans l'aperçu seulement">Essayer</button>
-      <input id="texte-carton" maxlength="80" aria-label="Texte du carton">
-    </div>
-    <div class="rangee">
-      <button id="attente" type="button">Attente</button>
-      <button id="ouverture" type="button">Ouverture</button>
-      <button id="vote" type="button">Vote</button>
-      <button id="toutes" type="button">Toutes</button>
-      <button id="noir" type="button">Noir</button>
-    </div>
-    <button id="secours" type="button">Écran de secours</button>
-    <div class="rangee troupes"><button id="troupe0" type="button"></button><button id="troupe1" type="button"></button></div>
-    <div id="chrono" class="rangee" hidden><strong></strong> <button id="prolonger" type="button">Ajouter 30 s</button></div>
-    <p class="aide">Flèches ou télécommande : avancer, reculer. Ctrl+Z : annuler la sélection. Touche S ou F9 : écran de secours, puis retour. Touche B : écran noir.</p>
   </section>
 </main>
 <div id="message" role="status" hidden><span></span> <button type="button" id="annuler">Annuler</button></div>
@@ -80,6 +95,7 @@
 <script src="themes.js"></script>
 <script src="commun.js"></script>
 <script src="regie-couleurs.js"></script>
+<script src="regie-onglets.js"></script>
 <script src="regie.js"></script>
 <script src="regie-maj.js"></script>
 </body>

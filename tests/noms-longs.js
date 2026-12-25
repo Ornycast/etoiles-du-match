@@ -85,6 +85,11 @@ function controler() {
           const etoile = (de, joueur) => ({ de, titre: '', joueur, autre: false, nom: '' });
           const match = {
             titre: genre === 'courants' ? "Match d'improvisation" : 'Grande finale du championnat régional des matchs d’improvisation théâtrale 2027',
+            texteAvantVote: genre === 'courants' ? 'Vote du public' : 'C’est maintenant à vous, cher public, de remettre la toute dernière étoile de ce grand match !',
+            texteSousAvantVote: genre === 'courants' ? '' : 'Préparez vos téléphones, le code à scanner va apparaître à l’écran pendant une minute seulement',
+            texteVote: genre === 'courants' ? 'Votez pour votre étoile' : 'Choisissez maintenant la personne qui vous a le plus fait rire, émus ou surpris pendant ce match !',
+            texteAdresse: genre === 'courants' ? '' : 'Scannez le code avec l’appareil photo de votre téléphone, ou demandez de l’aide à une personne de l’équipe',
+            texteFinVote: genre === 'courants' ? 'Le vote est terminé' : 'Les votes sont clos, merci à toutes et à tous : le dépouillement commence tout de suite en coulisses !',
             logo: '', vote: 'https://docs.google.com/forms/d/e/1FAIpQLSdVotezPourVotreEtoileDuPublicPreferee/viewform', theme, apparition: 'aucune',
             etoiles: [etoile(0, '1-0'), etoile(1, '0-0'), etoile('public', '1-1')],
             equipes: noms.equipes.map((nom, n) => ({
@@ -96,7 +101,7 @@ function controler() {
           };
           const scenes = [{ type: 'attente' }, { type: 'ouverture' }, { type: 'secours' }, { type: 'annonce', etoile: 0 }, { type: 'annonce', etoile: 0, choisi: true },
             { type: 'annonce', etoile: 2 }, { type: 'revelation', etoile: 0 }, { type: 'revelation', etoile: 1 }, { type: 'toutes' }, { type: 'troupe', equipe: 0 }, { type: 'troupe', equipe: 1 },
-            { type: 'vote', duree: 60, fin: Date.now() + 60000 }];
+            { type: 'avant-vote' }, { type: 'vote', duree: 60, fin: Date.now() + 60000 }, { type: 'vote', duree: 60, fin: Date.now() - 1000 }];
           for (const scene of scenes) {
             const problemes = await cadre.evaluate(`(() => { afficher(${JSON.stringify({ match, scene, calme: true })}); return (${controler})(); })()`);
             essais++;

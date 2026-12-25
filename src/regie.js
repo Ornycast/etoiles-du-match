@@ -10,6 +10,11 @@ function matchNeuf() {
     ],
     vote: '',
     dureeVote: 60,
+    texteAvantVote: 'Vote du public',
+    texteSousAvantVote: '',
+    texteVote: 'Votez pour votre étoile',
+    texteAdresse: '',
+    texteFinVote: 'Le vote est terminé',
     apparition: 'montee',
     annulation: 'carton',
     texteCarton: 'Erreur de manipulation !',
@@ -39,20 +44,21 @@ const voteVisible = () => match.etoiles.some((e) => e.de === 'public') && adress
 const masque = (s) => s.type === 'noir' || s.type === 'secours';
 const memeScene = (a, b) => a.type === b.type && a.etoile === b.etoile && a.equipe === b.equipe && Boolean(a.choisi) === Boolean(b.choisi);
 
-// Ordre du spectacle : attente, ouverture, étoile de chaque équipe, vote du public,
+// Ordre du spectacle : attente, ouverture, étoile de chaque équipe, annonce du vote, vote du public,
 // pages des troupes pendant le dépouillement, étoile du public, récapitulatif.
 // Rien ne s'enchaîne tout seul : la régie suit le rythme du maître ou de la maîtresse de cérémonie.
 function suivante(passer = false) {
   const ici = masque(scene) ? avantNoir : scene;
   if (ici.type === 'attente') return { type: 'ouverture' };
   if (ici.type === 'annonce' && !passer) return apresAnnonce(ici);
+  if (ici.type === 'avant-vote') return sceneVote();
   if (ici.type === 'toutes') return null;
   if (ici.type === 'troupe' && troupeApres(ici.equipe)) return troupeApres(ici.equipe);
   // La régie peut commencer par l'équipe de son choix : on enchaîne sur celles qui restent.
   const reste = match.etoiles.findIndex((_, i) => !remises.has(i));
   if (reste >= 0) {
     if (match.etoiles[reste].de === 'public') {
-      if (voteVisible() && !remises.has('vote')) return sceneVote();
+      if (voteVisible() && !remises.has('vote')) return { type: 'avant-vote' };
       if (!remises.has('troupes') && troupeApres(-1)) return troupeApres(-1);
     }
     return { type: 'annonce', etoile: reste };
@@ -65,8 +71,53 @@ function troupeApres(n) {
   return suite < 0 ? null : { type: 'troupe', equipe: suite };
 }
 
-// L'heure de fin est fixée au lancement du vote (voir montrer).
-function sceneVote() { return { type: 'vote' }; }
+// L'heure de fin est fixée au lancement du vote (voir montrer). Si on y revient pendant
+// que le temps court, le compte à rebours continue ; repasser par l'annonce le remet à zéro.
+let voteEnCours = null;
+function sceneVote() { return voteEnCours && !voteClos(voteEnCours) ? voteEnCours : { type: 'vote' }; }
+
+// Toutes les étapes dans l'ordre du spectacle, pour passer de l'une à l'autre.
+function etapes() {
+  const liste = [{ nom: "Écran d'attente", scene: { type: 'attente' } }, { nom: 'Annonce de la remise', scene: { type: 'ouverture' } }];
+  const etoile = (e, i) => liste.push(
+    { nom: titreEtoile(match, e), scene: { type: 'annonce', etoile: i } },
+    { nom: remise(i) ? `${gagnant(match, e).nom} en grand` : 'Mise en grand', scene: { type: 'revelation', etoile: i }, bloque: !remise(i) && "Désignez d'abord la personne" });
+  const premiere = match.etoiles.findIndex((e) => e.de === 'public');
+  const avant = premiere < 0 ? match.etoiles.length : premiere;
+  match.etoiles.forEach((e, i) => { if (i < avant) etoile(e, i); });
+  if (premiere >= 0) {
+    const bloque = !voteVisible() && "Entrez d'abord l'adresse du formulaire de vote";
+    liste.push({ nom: 'Annonce du vote', scene: { type: 'avant-vote' }, bloque }, { nom: 'QR code et compte à rebours', scene: { type: 'vote' }, bloque });
+  }
+  match.equipes.forEach((equipe, n) => liste.push({ nom: `Page ${deLEquipe(match, n)}`, scene: { type: 'troupe', equipe: n },
+    bloque: pageTroupe(equipe).vide && 'Remplissez le site, les réseaux ou les dates de cette équipe' }));
+  match.etoiles.forEach((e, i) => { if (i >= avant) etoile(e, i); });
+  liste.push({ nom: 'Toutes les étoiles', scene: { type: 'toutes' }, bloque: !match.etoiles.some((_, i) => remise(i)) && "Aucune étoile n'est encore remise" });
+  return liste;
+}
+
+const cleEtape = (s) => `${s.type}${s.etoile ?? s.equipe ?? ''}`;
+let vues = new Set(); // étapes déjà montrées au public
+
+function dessinerEtapes() {
+  const ici = masque(scene) ? avantNoir : scene;
+  const active = document.activeElement?.dataset.etape;
+  $('etapes').replaceChildren(...etapes().map(({ nom, scene: s, bloque }) => {
+    const cle = cleEtape(s);
+    const bouton = creer('button', { type: 'button', disabled: Boolean(bloque), title: bloque || '', onclick: () => allerEtape(s) }, creer('span', { textContent: nom }));
+    bouton.dataset.etape = cle;
+    if (cle === cleEtape(ici)) bouton.setAttribute('aria-current', 'step');
+    else if (vues.has(cle)) bouton.append(creer('span', { className: 'vue', textContent: '✓', ariaLabel: 'déjà montrée' }));
+    return creer('li', {}, bouton);
+  }));
+  if (active) $('etapes').querySelector(`[data-etape="${active}"]`)?.focus();
+}
+
+function allerEtape(s) {
+  const ici = masque(scene) ? avantNoir : scene;
+  if (cleEtape(s) !== cleEtape(ici) || (s.type === 'vote' && voteClos(ici))) return aller(s.type === 'vote' ? sceneVote() : s);
+  if (masque(scene)) revenirDuNoir();
+}
 
 function lancerVote() {
   if (match.dureeVote > 0) Object.assign(scene, { duree: match.dureeVote, fin: Date.now() + match.dureeVote * 1000 });
@@ -100,13 +151,16 @@ function recommencer() {
   avantNoir = null;
   historique = [];
   remises = new Set();
+  vues = new Set();
+  voteEnCours = null;
 }
 
 function nomScene(s) {
   if (s.type === 'attente') return "écran d'attente";
   if (s.type === 'toutes') return 'toutes les étoiles';
   if (s.type === 'ouverture') return 'annonce de la remise';
-  if (s.type === 'vote') return 'vote du public';
+  if (s.type === 'avant-vote') return 'annonce du vote';
+  if (s.type === 'vote') return 'lancer le vote';
   if (s.type === 'troupe') return `page ${deLEquipe(match, s.equipe)}`;
   if (s.type === 'annonce' && !s.choisi) return titreEtoile(match, match.etoiles[s.etoile]);
   const { nom } = gagnant(match, match.etoiles[s.etoile]);
@@ -123,16 +177,22 @@ function diffuser(options = {}) {
 
 function montrer(nouvelle, options) {
   scene = nouvelle;
+  if (scene.type === 'attente') vues = new Set();
+  if (['attente', 'ouverture', 'avant-vote'].includes(scene.type)) voteEnCours = null;
+  if (!masque(scene)) vues.add(cleEtape(scene));
   if (scene.type === 'attente' || scene.type === 'ouverture') remises = new Set();
   if (scene.type === 'vote') {
     remises.add('vote');
     if (!scene.fin) lancerVote();
+    voteEnCours = scene.fin ? scene : null;
   }
   if (scene.type === 'troupe') remises.add('troupes');
   if (scene.type === 'revelation') remises.add(scene.etoile);
+  // L'onglet de l'étoile présentée s'ouvre tout seul.
+  const suivie = scene.etoile ?? (scene.type.endsWith('vote') ? match.etoiles.findIndex((e) => e.de === 'public') : -1);
+  if (suivie >= 0) ongletActif.etoiles = `etoile${suivie}`;
   diffuser(options);
   majCommandes();
-  if (scene.etoile !== undefined) $('liste').children[scene.etoile]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
 function aller(nouvelle) {
@@ -199,19 +259,11 @@ function majCommandes() {
   $('passer').hidden = !attend;
   $('consigne').textContent = scene.type !== 'annonce' || !formation(match, match.etoiles[scene.etoile]).length ? ''
     : scene.choisi ? "Recliquez sur la personne pour l'afficher en grand, ou sur quelqu'un d'autre pour changer." : "Cliquez sur la personne dans l'aperçu pour la désigner.";
-  document.querySelectorAll('.une').forEach((bloc, i) => bloc.classList.toggle('en-scene', !masque(scene) && scene.etoile === i));
   $('precedent').disabled = !masque(scene) && historique.length === 0;
-  $('toutes').disabled = !match.etoiles.some((_, i) => remise(i));
-  $('vote').disabled = !voteVisible();
   majChrono();
-  match.equipes.forEach((equipe, n) => {
-    const bouton = $(`troupe${n}`);
-    bouton.textContent = `Page ${deLEquipe(match, n)}`;
-    bouton.disabled = pageTroupe(equipe).vide;
-    bouton.title = bouton.disabled ? 'Remplissez le site, les réseaux ou les dates de cette équipe' : '';
-    bouton.setAttribute('aria-pressed', scene.type === 'troupe' && scene.equipe === n);
-  });
-  for (const type of ['attente', 'ouverture', 'vote', 'toutes', 'noir', 'secours']) $(type).setAttribute('aria-pressed', scene.type === type);
+  dessinerEtapes();
+  majOnglets();
+  for (const type of ['noir', 'secours']) $(type).setAttribute('aria-pressed', scene.type === type);
   document.querySelectorAll('.presenter').forEach((b, i) => b.setAttribute('aria-pressed', scene.etoile === i));
 }
 
@@ -233,7 +285,7 @@ function essayerApparition() {
 }
 
 function encoreValable(s) {
-  if (s.type === 'vote') return voteVisible();
+  if (s.type === 'vote' || s.type === 'avant-vote') return voteVisible();
   if (s.type === 'troupe') return !pageTroupe(match.equipes[s.equipe]).vide;
   if (s.type === 'toutes') return match.etoiles.some((_, i) => remise(i));
   if (s.type === 'annonce') return s.etoile < match.etoiles.length && (!s.choisi || remise(s.etoile));
@@ -591,6 +643,24 @@ function ligneJoueur(equipe, joueur, rang) {
   return ligne;
 }
 
+let textesVoteOuverts = false;
+function textesVote() {
+  const champ = (cle, nom, indication) => {
+    const e = creer('input', { value: match[cle], maxLength: 100, placeholder: indication });
+    e.dataset.texte = cle;
+    e.oninput = () => { match[cle] = e.value; modifie(); };
+    return creer('label', { className: 'champ' }, nom, e);
+  };
+  const details = creer('details', { className: 'textes-vote', open: textesVoteOuverts }, creer('summary', { textContent: "Textes de l'écran de vote" }),
+    champ('texteAvantVote', 'Annonce, avant le QR code', 'Aucun texte'),
+    champ('texteSousAvantVote', "Sous l'annonce", 'Aucun texte, par exemple : préparez vos téléphones'),
+    champ('texteVote', 'Pendant le vote', 'Aucun texte'),
+    champ('texteAdresse', 'Sous ce texte', "L'adresse du formulaire"),
+    champ('texteFinVote', 'Une fois le temps écoulé', "L'étoile seule"));
+  details.ontoggle = () => { textesVoteOuverts = details.open; };
+  return details;
+}
+
 function champVote() {
   const lien = creer('input', { className: 'lien', type: 'url', value: match.vote, placeholder: 'Adresse du formulaire de vote', ariaLabel: 'Adresse du formulaire de vote', spellcheck: false });
   const erreur = creer('p', { className: 'erreur', textContent: "Cette adresse n'est pas valide, le QR code ne sera pas affiché." });
@@ -599,7 +669,7 @@ function champVote() {
   verifier();
   const duree = creer('input', { type: 'number', min: 0, max: 3600, step: 5, value: match.dureeVote });
   duree.oninput = () => { match.dureeVote = Math.min(3600, Math.max(0, Math.round(Number(duree.value) || 0))); modifie(); };
-  return [lien, erreur, creer('label', { className: 'duree', title: "À la fin, le QR code et l'adresse disparaissent" }, 'Durée du vote', duree, 'secondes (0 : sans limite)')];
+  return [lien, erreur, creer('label', { className: 'duree', title: "À la fin, le QR code et l'adresse disparaissent" }, 'Durée du vote', duree, 'secondes (0 : sans limite)'), textesVote()];
 }
 
 function retirerEtoile(i) {
@@ -762,15 +832,7 @@ pont.surTouche(touche);
 pont.surEcrans(majEcrans);
 new ResizeObserver(dimensionnerApercu).observe($('cadre').parentElement);
 
-// La préparation se fait avant le match : une fois repliée, elle le reste au prochain lancement.
-function replier(oui) {
-  document.querySelector('main').classList.toggle('replie', oui);
-  $('replier').textContent = oui ? 'Match et équipes' : 'Replier';
-  $('replier').setAttribute('aria-expanded', !oui);
-  localStorage.setItem('replie', oui ? 'oui' : '');
-}
-$('replier').onclick = () => replier(!document.querySelector('main').classList.contains('replie'));
-replier(localStorage.getItem('replie') === 'oui');
+
 addEventListener('beforeunload', () => { if (minuterie) enregistrer(); });
 
 $('titre').oninput = () => { match.titre = $('titre').value; modifie(); };
@@ -813,6 +875,7 @@ $('importer').onclick = async () => {
 };
 $('ajouter').onclick = () => {
   match.etoiles.push(etoileVide('autre'));
+  ongletActif.etoiles = `etoile${match.etoiles.length - 1}`;
   dessinerEtoiles();
   modifie();
   $('liste').lastElementChild.querySelector('.titre-libre').focus();
@@ -825,10 +888,6 @@ $('texte-carton').oninput = () => { match.texteCarton = $('texte-carton').value;
 $('annuler-direct').onclick = annulerSelection;
 $('essayer-annulation').onclick = essayerAnnulation;
 $('essayer').onclick = essayerApparition;
-$('ouverture').onclick = () => aller({ type: 'ouverture' });
-$('vote').onclick = () => aller(sceneVote());
-$('troupe0').onclick = () => aller({ type: 'troupe', equipe: 0 });
-$('troupe1').onclick = () => aller({ type: 'troupe', equipe: 1 });
 $('prolonger').onclick = prolongerVote;
 setInterval(majChrono, 200);
 $('logo').onclick = () => prendreImage((a) => { match.logo = a; dessinerMatch(); modifie(); });
@@ -847,11 +906,10 @@ $('reperer').onclick = () => pont.repererEcrans();
 $('passer').onclick = passerEtoile;
 $('suivant').onclick = () => avancer();
 $('precedent').onclick = () => reculer();
-$('attente').onclick = () => aller({ type: 'attente' });
-$('toutes').onclick = () => aller({ type: 'toutes' });
 $('secours').onclick = () => aller({ type: 'secours' });
 $('noir').onclick = () => aller({ type: 'noir' });
 
+preparerOnglets();
 async function demarrer() {
   const enregistre = await pont.lire();
   if (enregistre && Array.isArray(enregistre.equipes) && Array.isArray(enregistre.etoiles)) chargerMatch(enregistre);

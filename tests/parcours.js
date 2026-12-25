@@ -14,6 +14,8 @@ fs.mkdirSync(captures, { recursive: true });
 const options = process.platform === 'linux' ? ['--no-sandbox'] : [];
 const erreurs = [];
 
+const onglet = (regie, cle) => regie.locator(`[data-onglet="${cle}"]`).click();
+
 async function lancer(profil) {
   const app = await _electron.launch({ executablePath: executable, args: [...options, `--user-data-dir=${path.join(travail, profil)}`] });
   const regie = await app.firstWindow();
@@ -34,6 +36,7 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   let { app, regie } = await lancer('un');
   const equipes = [['Marie Tremblay', 'Karim Benali', 'Zoé Petit'], ['Camille Lefèvre', 'Noé Garnier', 'Inès Moreau']];
   for (const [n, noms] of equipes.entries()) {
+    await onglet(regie, `equipe${n}`);
     for (const [i, nom] of noms.entries()) await regie.locator('.equipe').nth(n).locator('.nom-joueur').nth(i).fill(nom);
   }
   await repondre(app, path.resolve(__dirname, 'logo.png'));
@@ -52,6 +55,7 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   await regie.locator('.equipe').nth(1).locator('.vignette').first().click();
   await regie.waitForFunction(() => match.equipes[1].joueurs[0].detouree || match.equipes[1].joueurs[0].garderFond, null, { timeout: 90000 });
   assert.ok(await regie.evaluate(() => match.equipes[1].joueurs[0].detouree), 'le fond de la photo est retiré');
+  await onglet(regie, 'etoile2');
   await regie.locator('.une .lien').fill('forms.gle/exemple');
 
   const ouverture = app.waitForEvent('window');
@@ -67,14 +71,17 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   };
   const ecrans = await regie.evaluate(() => [...document.querySelectorAll('#ecran option')].map((o) => o.textContent));
   assert.ok(ecrans.length >= 2 && ecrans.at(-1).includes('fenêtre'), 'chaque écran et la fenêtre sont proposés');
+  await regie.screenshot({ path: path.join(captures, 'onglets-debut.png') });
+  await onglet(regie, 'projection');
   await regie.click('#reperer');
+  await onglet(regie, 'deroule');
   await suivant('ouverture', '1-ouverture');
   await suivant('formation', '2-equipe');
   const largeur = () => regie.evaluate(() => document.getElementById('cadre').clientWidth);
   const avant = await largeur();
   await regie.click('#replier');
   await regie.waitForFunction((l) => document.getElementById('cadre').clientWidth > l, avant);
-  assert.ok(!await regie.locator('#titre').isVisible(), 'la préparation est repliée');
+  assert.ok(!await regie.locator('#onglets-preparation').isVisible(), 'la préparation est repliée');
   await regie.locator('.une').nth(0).locator('.choix').nth(1).click();
   await ecran.waitForFunction(() => actuelle.classList.contains('designation'));
   await regie.click('#annuler-direct');
@@ -100,30 +107,61 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   await suivant('formation', '4-autre-equipe');
   await regie.locator('.une').nth(1).locator('.choix').nth(0).click();
   await suivant('revelation', '5-etoile');
-  await suivant('vote', '6-vote');
+  await onglet(regie, 'etoile2');
+  await regie.locator('.textes-vote summary').click();
+  await regie.locator('[data-texte=texteVote]').fill('À vous de choisir !');
+  await regie.locator('[data-texte=texteAdresse]').fill('Scannez le code');
+  await regie.locator('[data-texte=texteFinVote]').fill('Merci à toutes et à tous');
+  await suivant('avant-vote', '6-annonce-du-vote');
+  assert.ok(await regie.locator('#chrono').isHidden(), "le compte à rebours n'est pas lancé par l'annonce");
+  await suivant('vote', '7-vote');
+  const surEcran = () => ecran.evaluate(() => actuelle.textContent);
+  assert.match(await surEcran(), /À vous de choisir !.*Scannez le code/, 'les textes du vote sont repris');
+  await regie.locator('[data-texte=texteVote]').fill('Votez maintenant');
+  await ecran.waitForFunction(() => actuelle.textContent.includes('Votez maintenant'));
+  await regie.evaluate(() => { scene.fin = Date.now() - 1; diffuser(); });
+  await ecran.waitForFunction(() => actuelle.classList.contains('clos') && actuelle.textContent.includes('Merci à toutes'));
+  await regie.screenshot({ path: path.join(captures, 'textes-vote.png') });
+  await onglet(regie, 'etoile2');
   await regie.locator('.presenter').nth(2).click();
   await regie.waitForSelector('#passer:not([hidden])');
   await regie.click('#passer');
   await ecran.waitForFunction(() => !actuelle.classList.contains('formation'));
-  await regie.click('#vote');
+  const etape = (cle) => regie.locator(`[data-etape="${cle}"]`);
+  await etape('avant-vote').click();
+  await ecran.waitForFunction(() => actuelle.classList.contains('avant-vote'));
+  await etape('vote').click();
   await ecran.waitForFunction(() => actuelle.classList.contains('vote'));
+  const fin = await regie.evaluate(() => scene.fin);
+  await etape('vote').click();
+  await etape('annonce0').click();
+  await ecran.waitForFunction(() => actuelle.classList.contains('formation'));
+  await etape('vote').click();
+  assert.equal(await regie.evaluate(() => scene.fin), fin, 'un vote en cours ne repart pas de zéro');
+  assert.equal(await etape('vote').getAttribute('aria-current'), 'step');
+  assert.ok(await etape('troupe0').isDisabled(), 'une page vide ne peut pas être montrée');
   await regie.click('#secours');
   await ecran.waitForFunction(() => actuelle.classList.contains('secours'));
   await regie.click('#secours');
   await ecran.waitForFunction(() => actuelle.classList.contains('vote'));
+  await regie.locator('#etapes').scrollIntoViewIfNeeded();
   await regie.screenshot({ path: path.join(captures, 'regie.png') });
 
   const fichier = path.join(travail, 'Match.etoiles');
   await repondre(app, fichier);
+  await regie.click('#deplier');
+  assert.ok(!await regie.locator('#etapes').isVisible(), 'le déroulé se replie');
   await regie.click('#replier');
+  await onglet(regie, 'match');
   await regie.click('#exporter');
   await regie.waitForFunction(() => document.querySelector('#message span').textContent.includes('sauvegardée'));
   await app.close();
 
   ({ app, regie } = await lancer('deux'));
   await repondre(app, fichier);
+  await onglet(regie, 'match');
   await regie.click('#importer');
-  await regie.waitForFunction(() => match.equipes[1].joueurs[0].nom === 'Camille Lefèvre');
+  await regie.waitForFunction(() => match.equipes[1].joueurs[0].nom === 'Camille Lefèvre' && match.texteFinVote === 'Merci à toutes et à tous');
   await regie.waitForFunction(() => [...document.querySelectorAll('.vignette img, .equipe .rangee img')].length === 2
     && [...document.querySelectorAll('.vignette img, .equipe .rangee img')].every((i) => i.naturalWidth > 0));
   await app.close();
