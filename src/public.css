@@ -16,14 +16,18 @@ body { font-family: var(--police), sans-serif; font-weight: 700; line-height: 1;
 .etoile path { fill: var(--remplie, currentColor); stroke: var(--contour, transparent); stroke-width: 5; stroke-linejoin: round; paint-order: stroke; }
 
 /* Attente : les deux équipes face à face, de part et d'autre du centre de la patinoire */
-.attente { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.attente { --diametre: calc(25 * var(--u) * var(--centre, 1)); --marge: calc(2.5 * var(--u) + var(--diametre) / 2); display: grid; grid-template: minmax(0, 1fr) / repeat(2, minmax(0, 1fr)); }
+.attente:has(.titre.long) { --diametre: calc(25 * var(--u) * min(var(--centre, 1), 1.3)); }
 .attente .camp { display: flex; flex-direction: column; justify-content: center; gap: calc(3 * var(--u)); background: var(--fond); color: var(--texte); }
-.attente .camp:first-child { padding: 0 calc(15 * var(--u)) 0 calc(4 * var(--u)); align-items: flex-start; }
-.attente .camp:nth-child(2) { padding: 0 calc(4 * var(--u)) 0 calc(15 * var(--u)); align-items: flex-end; text-align: right; }
-.attente .camp img { width: calc(20 * var(--u)); height: calc(20 * var(--u)); object-fit: contain; }
-.attente .ajuste { width: 100%; font-weight: 900; }
+.attente .camp:first-child { padding: 0 var(--marge) 0 calc(4 * var(--u)); align-items: flex-start; }
+.attente .camp:nth-child(2) { padding: 0 calc(4 * var(--u)) 0 var(--marge); align-items: flex-end; text-align: right; }
+/* Un grand logo remonte le bloc, pour laisser sa place au titre du match. */
+.attente:has(.titre) .camp { padding-bottom: calc(11 * var(--u) * clamp(0, (var(--taille, 1) - 1) * 2.5, 1)); }
+.attente .camp img { width: calc(20 * var(--u) * var(--taille, 1)); max-width: 100%; height: calc(20 * var(--u) * var(--taille, 1)); min-height: 0; object-fit: contain; object-position: left; }
+.attente .camp:nth-child(2) img { object-position: right; }
+.attente .ajuste { flex: none; width: 100%; font-weight: 900; }
 .attente .ligne { position: absolute; left: 50%; top: 0; bottom: 0; width: calc(1.2 * var(--u)); translate: -50%; background: var(--page); }
-.attente .rond { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: calc(25 * var(--u)); height: calc(25 * var(--u)); border-radius: 50%; background: var(--page); color: var(--encre); display: grid; place-items: center; }
+.attente .rond { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: var(--diametre); height: var(--diametre); border-radius: 50%; background: var(--page); color: var(--encre); display: grid; place-items: center; }
 .attente .rond .etoile { width: 62%; }
 .attente .rond img { max-width: 72%; max-height: 72%; object-fit: contain; }
 .attente .titre { position: absolute; left: 50%; bottom: calc(4 * var(--u)); translate: -50%; max-width: 80vw; padding: calc(1 * var(--u)) calc(2.4 * var(--u)); background: var(--page); color: var(--encre); font-size: calc(3 * var(--u) * var(--k)); text-align: center; }

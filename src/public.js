@@ -168,12 +168,17 @@ const SCENES = {
     match.equipes.forEach((equipe, n) => {
       const camp = element('div', 'camp');
       teinter(camp, equipe.couleur);
-      if (equipe.logo) camp.append(image(equipe.logo));
+      if (equipe.logo) {
+        camp.style.setProperty('--taille', equipe.tailleLogo ?? 1);
+        camp.append(image(equipe.logo));
+      }
       camp.append(texteAjuste(nomAffiche(match, n), 11, equipe.logo ? 0.22 : 0.5, true));
       s.append(camp);
     });
     s.append(element('div', 'ligne'));
     const rond = element('div', 'rond');
+    // Le rond grandit avec le logo du match, et les noms des équipes s'écartent d'autant.
+    if (match.logo) s.style.setProperty('--centre', match.tailleLogo ?? 1);
     rond.append(match.logo ? image(match.logo) : dessinEtoile());
     s.append(rond);
     if (match.titre.trim()) s.append(element('div', match.titre.length > 45 ? 'titre long' : 'titre', match.titre));

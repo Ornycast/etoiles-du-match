@@ -4,6 +4,7 @@ function matchNeuf() {
   return {
     titre: "Match d'improvisation",
     logo: '',
+    tailleLogo: 1,
     equipes: [
       equipeNeuve('Rouges', '#c4161c'),
       equipeNeuve('Bleus', '#1450a3'),
@@ -26,7 +27,7 @@ function matchNeuf() {
 }
 function etoileVide(de, titre = '') { return { de, titre, joueur: null, autre: false, nom: '' }; }
 function equipeNeuve(nom, couleur) {
-  return { id: crypto.randomUUID(), article: 'les', nom, couleur, logo: '', joueurs: Array.from({ length: 6 }, joueurVide), site: '', reseaux: [], dates: [] };
+  return { id: crypto.randomUUID(), article: 'les', nom, couleur, logo: '', tailleLogo: 1, joueurs: Array.from({ length: 6 }, joueurVide), site: '', reseaux: [], dates: [] };
 }
 function joueurVide() { return { id: crypto.randomUUID(), nom: '', numero: '', photo: '', detouree: '', garderFond: false }; }
 
@@ -501,6 +502,18 @@ function creer(balise, proprietes, ...enfants) {
   return e;
 }
 
+// Taille du logo d'une équipe ou du match, en pourcentage de la taille d'origine.
+function reglageLogo(objet, max) {
+  const valeur = creer('output', {});
+  const curseur = creer('input', { type: 'range', min: 50, max, step: 5, value: Math.round((objet.tailleLogo ?? 1) * 100) });
+  const lire = () => { valeur.textContent = `${curseur.value} %`; };
+  curseur.oninput = () => { objet.tailleLogo = curseur.value / 100; lire(); modifie(); };
+  curseur.ondblclick = () => { curseur.value = 100; curseur.oninput(); };
+  curseur.title = 'Double-clic pour revenir à 100 %';
+  lire();
+  return creer('label', { className: 'taille-logo' }, "Taille sur l'écran d'attente", valeur, curseur);
+}
+
 function dessinerEquipes() {
   $('equipes').replaceChildren(...match.equipes.map((equipe, n) => {
     const couleur = boutonCouleur(`Couleur de l'équipe ${n + 1}`, () => equipe.couleur, () => [{ nom: 'Couleurs du logo', adresse: equipe.logo }],
@@ -539,7 +552,7 @@ function dessinerEquipes() {
       $('equipes').children[n].querySelector('.joueur:last-of-type .nom-joueur').focus();
     } });
     return creer('div', { className: 'equipe' }, choixEquipe(n),
-      creer('div', { className: 'nom' }, couleur, article, nom), logo,
+      creer('div', { className: 'nom' }, couleur, article, nom), logo, ...(equipe.logo ? [reglageLogo(equipe, 180)] : []),
       creer('div', { className: 'joueurs' }, ...equipe.joueurs.map((j, rang) => ligneJoueur(equipe, j, rang))), ajouter, detailsTroupe(equipe),
       creer('button', { type: 'button', className: 'discret oublier', textContent: 'Supprimer cette équipe', onclick: () => oublierEquipe(n) }));
   }));
@@ -779,6 +792,7 @@ function dessinerMatch() {
   $('apparition').value = match.apparition;
   $('logo').textContent = match.logo ? 'Changer le logo' : 'Ajouter un logo';
   $('logo-retirer').hidden = !match.logo;
+  $('logo-taille').replaceChildren(...(match.logo ? [reglageLogo(match, 150)] : []));
 }
 
 function majEcrans(etat) {

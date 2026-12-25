@@ -56,6 +56,9 @@ button[aria-pressed=true] { border-color: var(--action); }
 .une .titre-libre, .une .lien { margin-bottom: 8px; }
 .une .erreur { color: #ffb3a8; font-size: 14px; margin-bottom: 8px; }
 .une .autre { margin-top: 8px; }
+.taille-logo { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; margin: 0 0 12px; color: var(--second); }
+.taille-logo output { color: var(--texte); }
+.taille-logo input { grid-column: 1 / -1; width: 100%; padding: 0; accent-color: var(--texte); }
 .equipe .rangee img { width: 38px; height: 38px; object-fit: contain; }
 .recoit { color: var(--second); font-size: 14px; margin: 8px 0 6px; }
 .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
