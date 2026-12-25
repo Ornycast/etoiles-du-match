@@ -33,8 +33,12 @@ jobs:
           if (-not (Test-Path "$env:LOCALAPPDATA\Programs\EtoilesDuMatch\etoiles-du-match.exe")) { throw 'Logiciel absent' }
       - name: Tester le logiciel installé
         run: npm test -- "$env:LOCALAPPDATA\Programs\EtoilesDuMatch\etoiles-du-match.exe"
+      - name: Contrôler le choix de l'écran
+        run: node tests/ecrans.js "$env:LOCALAPPDATA\Programs\EtoilesDuMatch\etoiles-du-match.exe"
       - name: Contrôler les noms longs
         run: node tests/noms-longs.js "$env:LOCALAPPDATA\Programs\EtoilesDuMatch\etoiles-du-match.exe"
+      - name: Contrôler la mise à jour
+        run: node tests/mise-a-jour.js "$env:LOCALAPPDATA\Programs\EtoilesDuMatch\etoiles-du-match.exe" dist\Etoiles-du-match-Installation.exe
       - name: Désinstaller
         run: |
           $dossier = "$env:LOCALAPPDATA\Programs\EtoilesDuMatch"

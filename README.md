@@ -6,7 +6,7 @@ Affiche sur un deuxième écran la remise des étoiles d'un match d'improvisatio
 - **Lancer depuis le code** : `npm install`, puis `npm start`.
 - **Fabriquer l'installateur Windows** : `npm run windows` (demande [NSIS](https://nsis.sourceforge.io)).
 - **Version Linux** : `npm run linux`.
-- **Tester** : `npm test -- <chemin de l'exécutable>`, et `node tests/noms-longs.js <chemin de l'exécutable>` pour les débordements de texte.
+- **Tester** : `npm test -- <exécutable>`, puis `node tests/<nom>.js <exécutable>` pour `ecrans`, `noms-longs` et `mise-a-jour`.
 
 Chaque envoi sur `main` fabrique et teste l'installateur sous Windows, puis met à jour la version publiée.
 

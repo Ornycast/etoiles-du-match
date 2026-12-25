@@ -135,6 +135,7 @@ function infos(match, i) {
 function carteJoueur(joueur, rang, elue, couleurEtoile, rangs) {
   const carte = element('div', elue ? 'carte elue' : 'carte');
   carte.style.setProperty('--rang', rang);
+  carte.dataset.joueur = joueur.id;
   const portrait = element('div', 'portrait', joueur.photo ? undefined : joueur.numero || joueur.nom.trim()[0]);
   if (joueur.photo) portrait.append(portraitDe(joueur));
   const nom = element('div', 'nom');
@@ -376,7 +377,9 @@ function afficher(envoi) {
   const nouvelle = construire(envoi);
   const ancienne = actuelle;
   const change = !calme && (rejouer || cle !== cleActuelle);
-  if (change) nouvelle.classList.add('anime');
+  const agrandir = change && !rejouer && scene.type === 'revelation' && cleActuelle === `annonce${scene.etoile}`
+    && ancienne?.querySelector('.carte.elue') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (change && !agrandir) nouvelle.classList.add('anime');
   const designe = scene.choisi ? match.etoiles[scene.etoile].joueur : null;
   if (!change && designe && designe !== designation) nouvelle.classList.add('designe');
   designation = designe;
@@ -385,7 +388,8 @@ function afficher(envoi) {
   cleActuelle = cle;
   ajusterTout();
   // Une correction pendant l'affichage remplace la scène sans rejouer l'animation.
-  if (ancienne) setTimeout(() => ancienne.remove(), change ? 900 : 0);
+  if (agrandir) agrandirCarte(ancienne, nouvelle);
+  if (ancienne) setTimeout(() => ancienne.remove(), agrandir ? DUREE_TRANSITION : change ? 900 : 0);
 }
 
 function jouerEffet({ match, scene, effet }) {
@@ -430,5 +434,12 @@ document.fonts.ready.then(ajusterTout);
 if (window.pont) window.pont.surAffichage(afficher);
 else {
   addEventListener('message', (evt) => { if (evt.source === parent) afficher(evt.data); });
+  // Dans l'aperçu de la régie, un clic sur une personne la désigne. Le clavier reste à la régie.
+  document.documentElement.classList.add('apercu');
+  addEventListener('mousedown', (evt) => evt.preventDefault());
+  addEventListener('click', (evt) => {
+    const carte = evt.target.closest('.carte');
+    if (carte && actuelle.contains(carte)) parent.postMessage({ designer: carte.dataset.joueur }, '*');
+  });
   parent.postMessage('apercu-pret', '*');
 }

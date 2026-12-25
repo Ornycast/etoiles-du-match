@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="regie.css">
 </head>
 <body>
+<div id="maj" role="status" hidden><span></span> <button id="maj-agir" type="button"></button> <button id="maj-tard" type="button" class="discret">Plus tard</button></div>
 <main>
   <section class="reglages" aria-label="Préparation">
     <h2>Match et équipes</h2>
@@ -21,6 +22,7 @@
     </div>
     <div id="theme"></div>
     <div id="equipes"></div>
+    <p class="version"><span id="version"></span> <button id="maj-chercher" type="button" class="discret">Rechercher une mise à jour</button></p>
   </section>
 
   <section class="etoiles" aria-label="Étoiles">
@@ -39,12 +41,14 @@
 
   <section class="public" aria-label="Écran public">
     <h2>Écran public</h2>
-    <div class="rangee">
-      <button id="ouvrir" type="button"></button>
-      <select id="ecran" aria-label="Écran à utiliser"></select>
+    <div class="projection">
+      <label class="champ">Projeter sur <select id="ecran"></select></label>
+      <button id="reperer" type="button" title="Affiche un grand numéro sur chaque écran">Repérer les écrans</button>
     </div>
+    <button id="ouvrir" type="button"></button>
     <p id="etat-ecran" role="status"></p>
     <div id="cadre"><iframe id="apercu" src="public.html" title="Aperçu de l'écran public" tabindex="-1"></iframe></div>
+    <div class="consigne"><span id="consigne" role="status"></span><button id="passer" type="button" class="discret">Passer cette étoile</button></div>
     <div class="avance">
       <button id="precedent" type="button">Précédent</button>
       <button id="suivant" type="button"></button>
@@ -72,5 +76,6 @@
 <script src="themes.js"></script>
 <script src="commun.js"></script>
 <script src="regie.js"></script>
+<script src="regie-maj.js"></script>
 </body>
 </html>

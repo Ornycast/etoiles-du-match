@@ -42,10 +42,10 @@ const memeScene = (a, b) => a.type === b.type && a.etoile === b.etoile && a.equi
 // Ordre du spectacle : attente, ouverture, étoile de chaque équipe, vote du public,
 // pages des troupes pendant le dépouillement, étoile du public, récapitulatif.
 // Rien ne s'enchaîne tout seul : la régie suit le rythme du maître ou de la maîtresse de cérémonie.
-function suivante() {
+function suivante(passer = false) {
   const ici = masque(scene) ? avantNoir : scene;
   if (ici.type === 'attente') return { type: 'ouverture' };
-  if (ici.type === 'annonce') return apresAnnonce(ici);
+  if (ici.type === 'annonce' && !passer) return apresAnnonce(ici);
   if (ici.type === 'toutes') return null;
   if (ici.type === 'troupe' && troupeApres(ici.equipe)) return troupeApres(ici.equipe);
   // La régie peut commencer par l'équipe de son choix : on enchaîne sur celles qui restent.
@@ -132,6 +132,7 @@ function montrer(nouvelle, options) {
   if (scene.type === 'revelation') remises.add(scene.etoile);
   diffuser(options);
   majCommandes();
+  if (scene.etoile !== undefined) $('liste').children[scene.etoile]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
 function aller(nouvelle) {
@@ -194,6 +195,11 @@ function majCommandes() {
   $('suivant').disabled = !apres;
   $('suivant').textContent = apres ? `Suivant : ${nomScene(apres)}`
     : ici.type === 'annonce' ? "Choisissez qui reçoit l'étoile" : 'Fin de la remise';
+  const attend = scene.type === 'annonce' && !remise(scene.etoile);
+  $('passer').hidden = !attend;
+  $('consigne').textContent = scene.type !== 'annonce' || !formation(match, match.etoiles[scene.etoile]).length ? ''
+    : scene.choisi ? "Pour changer, cliquez sur quelqu'un d'autre dans l'aperçu." : "Cliquez sur la personne dans l'aperçu pour la désigner.";
+  document.querySelectorAll('.une').forEach((bloc, i) => bloc.classList.toggle('en-scene', !masque(scene) && scene.etoile === i));
   $('precedent').disabled = !masque(scene) && historique.length === 0;
   $('toutes').disabled = !match.etoiles.some((_, i) => remise(i));
   $('vote').disabled = !voteVisible();
@@ -416,13 +422,14 @@ function detourerPhotosEnAttente() {
 }
 
 let finMessage = null;
-function avertir(texte, annuler) {
+function avertir(texte, annuler, action = 'Annuler', duree = 8000) {
+  $('annuler').textContent = action;
   $('message').firstElementChild.textContent = texte;
   $('annuler').hidden = !annuler;
   $('annuler').onclick = () => { annuler(); $('message').hidden = true; };
   $('message').hidden = false;
   clearTimeout(finMessage);
-  finMessage = setTimeout(() => { $('message').hidden = true; }, 8000);
+  finMessage = setTimeout(() => { $('message').hidden = true; }, duree);
 }
 
 async function prendreImage(suite) {
@@ -606,9 +613,17 @@ function attribuer(i, choix) {
 function designer(i, id) {
   const enScene = scene.type === 'annonce' && scene.etoile === i;
   const dejaChoisi = !match.etoiles[i].autre && match.etoiles[i].joueur === id;
-  if (dejaChoisi && (!enScene || scene.choisi)) return attribuer(i, {});
+  if (!enScene) return attribuer(i, dejaChoisi ? {} : { joueur: id });
+  // Un double-clic ne doit pas retirer l'étoile : pour cela, il y a « Annuler la sélection ».
+  if (dejaChoisi && scene.choisi) return;
   if (!dejaChoisi) attribuer(i, { joueur: id });
-  if (enScene && !scene.choisi) aller(suivante());
+  if (!scene.choisi) aller(suivante());
+}
+
+// La troupe ne donne finalement pas cette étoile, ou elle sera remise plus tard.
+function passerEtoile() {
+  remises.add(scene.etoile);
+  aller(suivante(true) || { type: 'attente' });
 }
 
 function boutonJoueur(etoile, i, joueur) {
@@ -683,13 +698,17 @@ function dessinerMatch() {
 
 function majEcrans(etat) {
   etatEcrans = etat;
-  const autres = etat.ecrans.filter((e) => !e.regie);
-  $('ecran').replaceChildren(...autres.map((e) => new Option(`${e.nom} (${e.largeur} × ${e.hauteur})`, e.id, false, e.id === etat.cible)));
-  $('ecran').hidden = autres.length < 2;
+  const choix = etat.ecrans.map((e) => new Option(
+    `${e.numero}. ${e.nom}, ${e.largeur} × ${e.hauteur}${e.regie ? ' (écran de la régie)' : e.position ? ` (${e.position})` : ''}`, e.id, false, e.id === etat.cible));
+  choix.push(new Option('Dans une fenêtre à déplacer', 'fenetre', false, etat.cible === null));
+  $('ecran').replaceChildren(...choix);
   $('ouvrir').textContent = etat.ouvert ? "Fermer l'écran public" : "Ouvrir l'écran public";
-  $('etat-ecran').textContent = autres.length === 0
-    ? (etat.ouvert ? "Aucun deuxième écran : l'affichage est dans une fenêtre." : "Aucun deuxième écran détecté. Vérifiez qu'il est branché et en mode « Étendre ».")
-    : (etat.ouvert ? "Le public voit l'image ci-dessous." : "L'écran public est fermé. Aperçu :");
+  const cible = etat.ecrans.find((e) => e.id === etat.cible);
+  let texte = etat.ouvert ? `Le public voit l'image ci-dessous${cible ? `, sur l'écran ${cible.numero}` : ', dans une fenêtre'}.` : "L'écran public est fermé. Aperçu :";
+  if (etat.absent) texte = `L'écran choisi n'est plus branché. ${texte}`;
+  else if (cible?.regie) texte = 'Cet écran affiche aussi la régie : elle sera recouverte. Échap pour la retrouver.';
+  else if (etat.ecrans.length === 1) texte = `Un seul écran détecté. Pour en ajouter un, choisissez « Étendre » dans Windows (touches Windows + P). ${etat.ouvert ? texte : ''}`;
+  $('etat-ecran').textContent = texte;
   dimensionnerApercu();
 }
 
@@ -796,7 +815,9 @@ $('effacer').onclick = () => {
   avertir('Gagnants effacés.', () => { match.etoiles = avant; dessinerEtoiles(); modifie(); });
 };
 $('ouvrir').onclick = () => (etatEcrans.ouvert ? pont.fermerPublic() : pont.ouvrirPublic());
-$('ecran').onchange = () => pont.choisirEcran(Number($('ecran').value));
+$('ecran').onchange = () => pont.choisirEcran($('ecran').value === 'fenetre' ? 'fenetre' : Number($('ecran').value));
+$('reperer').onclick = () => pont.repererEcrans();
+$('passer').onclick = passerEtoile;
 $('suivant').onclick = () => avancer();
 $('precedent').onclick = () => reculer();
 $('attente').onclick = () => aller({ type: 'attente' });
@@ -807,6 +828,12 @@ $('noir').onclick = () => aller({ type: 'noir' });
 async function demarrer() {
   const enregistre = await pont.lire();
   if (enregistre && Array.isArray(enregistre.equipes) && Array.isArray(enregistre.etoiles)) chargerMatch(enregistre);
+  // Chaque remise se fait en direct : on repart sans les gagnants de la fois précédente.
+  const anciennes = match.etoiles;
+  if (anciennes.some((_, i) => remise(i))) {
+    match.etoiles = anciennes.map((e) => etoileVide(e.de, e.titre));
+    avertir('Les gagnants de la dernière remise ont été effacés.', () => { match.etoiles = anciennes; dessinerEtoiles(); modifie(); }, 'Les reprendre', 20000);
+  }
   dessinerMatch();
   dessinerEquipes();
   dessinerEtoiles();
@@ -817,6 +844,8 @@ async function demarrer() {
 }
 // L'aperçu peut finir de se charger avant ou après la régie : il se signale quand il est prêt.
 addEventListener('message', (evt) => {
-  if (evt.source === $('apercu').contentWindow && evt.data === 'apercu-pret') diffuser();
+  if (evt.source !== $('apercu').contentWindow) return;
+  if (evt.data === 'apercu-pret') diffuser();
+  else if (evt.data?.designer && scene.type === 'annonce') designer(scene.etoile, evt.data.designer);
 });
 demarrer();

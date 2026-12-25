@@ -5,6 +5,7 @@ const path = require('node:path');
 const { fileURLToPath, pathToFileURL } = require('node:url');
 const configuration = require('./configuration');
 const detourage = require('./detourage');
+const miseAJour = require('./mise-a-jour');
 
 const MAC = process.platform === 'darwin';
 let regie = null;
@@ -25,31 +26,70 @@ app.on('second-instance', () => {
   regie.focus();
 });
 
+const ecranDeLaRegie = () => screen.getDisplayMatching(regie.getBounds());
+
+function positionPar(rapport, e) {
+  const [a, b] = [rapport.bounds, e.bounds];
+  if (b.x >= a.x + a.width) return 'à droite';
+  if (b.x + b.width <= a.x) return 'à gauche';
+  if (b.y >= a.y + a.height) return 'en dessous';
+  if (b.y + b.height <= a.y) return 'au-dessus';
+  return '';
+}
+
 function listeEcrans() {
-  const deLaRegie = regie ? screen.getDisplayMatching(regie.getBounds()).id : null;
+  const deLaRegie = ecranDeLaRegie();
   return screen.getAllDisplays().map((e, i) => ({
     id: e.id,
-    nom: e.label || `Écran ${i + 1}`,
+    numero: i + 1,
+    nom: e.label || 'Écran',
     largeur: e.size.width,
     hauteur: e.size.height,
-    regie: e.id === deLaRegie,
+    regie: e.id === deLaRegie.id,
+    position: positionPar(deLaRegie, e),
   }));
 }
 
-// L'écran choisi s'il est branché, sinon le premier écran qui n'affiche pas la régie.
+// L'écran choisi s'il est branché, sinon le premier qui n'affiche pas la régie.
+// null : dans une fenêtre, pour ne jamais recouvrir la régie sans qu'on l'ait demandé.
 function ecranCible() {
-  const deLaRegie = screen.getDisplayMatching(regie.getBounds()).id;
-  const autres = screen.getAllDisplays().filter((e) => e.id !== deLaRegie);
-  return autres.find((e) => e.id === ecranChoisi) || autres[0] || null;
+  if (ecranChoisi === 'fenetre') return null;
+  const ecrans = screen.getAllDisplays();
+  return ecrans.find((e) => e.id === ecranChoisi) || ecrans.find((e) => e.id !== ecranDeLaRegie().id) || null;
 }
 
 function informer() {
   if (!regie || regie.isDestroyed()) return;
   const cible = ecranCible();
+  const ecrans = listeEcrans();
   regie.webContents.send('ecrans', {
-    ecrans: listeEcrans(),
+    ecrans,
     cible: cible ? cible.id : null,
+    absent: typeof ecranChoisi === 'number' && !ecrans.some((e) => e.id === ecranChoisi),
     ouvert: Boolean(ecranPublic),
+  });
+}
+
+const fichierReglages = () => path.join(dossier(), 'reglages.json');
+function lireEcranChoisi() {
+  try { ecranChoisi = JSON.parse(fs.readFileSync(fichierReglages(), 'utf8')).ecran ?? null; } catch { ecranChoisi = null; }
+}
+
+// Un grand numéro sur chaque écran, le même que dans la liste.
+let reperes = [];
+function repererEcrans() {
+  reperes.forEach((f) => { if (!f.isDestroyed()) f.destroy(); });
+  reperes = screen.getAllDisplays().map((e, i) => {
+    const cote = Math.round(Math.min(e.bounds.width, e.bounds.height) * 0.45);
+    const f = new BrowserWindow({
+      x: Math.round(e.bounds.x + (e.bounds.width - cote) / 2), y: Math.round(e.bounds.y + (e.bounds.height - cote) / 2), width: cote, height: cote,
+      title: 'Repère', frame: false, resizable: false, focusable: false, skipTaskbar: true, show: false, backgroundColor: '#eef3f4',
+    });
+    f.setAlwaysOnTop(true, 'screen-saver');
+    f.once('ready-to-show', () => f.showInactive());
+    f.loadURL(`data:text/html,<body style="margin:0;height:100vh;display:grid;place-items:center;font:900 70vh sans-serif;color:%2315171a">${i + 1}</body>`);
+    setTimeout(() => { if (!f.isDestroyed()) f.destroy(); }, 3000);
+    return f;
   });
 }
 
@@ -68,7 +108,6 @@ function ouvrirPublic() {
     show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js') },
   };
-  // Sans deuxième écran, une simple fenêtre : la régie ne doit jamais être recouverte.
   const fenetre = cible
     ? new BrowserWindow({ ...options, ...cible.bounds, frame: false, skipTaskbar: true, enableLargerThanScreen: true })
     : new BrowserWindow({ ...options, width: 960, height: 540, useContentSize: true });
@@ -79,7 +118,9 @@ function ouvrirPublic() {
   fenetre.once('ready-to-show', () => {
     if (cible) {
       fenetre.setBounds(cible.bounds);
-      fenetre.showInactive();
+      // Par-dessus la régie, l'écran public doit recevoir la touche Échap.
+      if (cible.id === ecranDeLaRegie().id) fenetre.show();
+      else fenetre.showInactive();
       if (MAC) fenetre.setSimpleFullScreen(true);
       else fenetre.setFullScreen(true);
     } else {
@@ -131,6 +172,7 @@ function ouvrirRegie() {
     regie = null;
     fermerPublic();
     detourage.fermer();
+    reperes.forEach((f) => { if (!f.isDestroyed()) f.destroy(); });
     app.quit();
   });
 }
@@ -220,10 +262,19 @@ ipcMain.on('ouvrir-public', ouvrirPublic);
 ipcMain.on('fermer-public', fermerPublic);
 ipcMain.on('choisir-ecran', (_evt, id) => {
   ecranChoisi = id;
+  try { fs.writeFileSync(fichierReglages(), JSON.stringify({ ecran: id })); } catch {}
   if (ecranPublic) ouvrirPublic();
   else informer();
 });
 ipcMain.on('demander-ecrans', informer);
+ipcMain.on('reperer-ecrans', repererEcrans);
+ipcMain.handle('version', () => app.getVersion());
+ipcMain.handle('maj-chercher', () => miseAJour.chercher());
+ipcMain.handle('maj-telecharger', (evt) => miseAJour.telecharger((p) => { if (!evt.sender.isDestroyed()) evt.sender.send('maj-progression', p); }));
+ipcMain.handle('maj-installer', () => {
+  if (ecranPublic) throw new Error("L'écran public est ouvert");
+  return miseAJour.installer();
+});
 
 function menuMac() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
@@ -243,6 +294,8 @@ function menuMac() {
 
 app.whenReady().then(() => {
   detourage.installer();
+  miseAJour.nettoyer();
+  lireEcranChoisi();
   if (MAC) menuMac();
   ouvrirRegie();
   screen.on('display-added', changementEcrans);

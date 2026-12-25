@@ -11,7 +11,7 @@
 html, body { height: 100%; overflow: hidden; background: #000; cursor: none; }
 body { font-family: var(--police), sans-serif; font-weight: 700; line-height: 1; font-variant-numeric: lining-nums; }
 
-.scene { position: absolute; inset: 0; overflow: hidden; overflow-wrap: break-word; background: var(--fond, #000); color: var(--texte, #fff); }
+.scene { isolation: isolate; position: absolute; inset: 0; overflow: hidden; overflow-wrap: break-word; background: var(--fond, #000); color: var(--texte, #fff); }
 .etoile { display: block; overflow: visible; }
 .etoile path { fill: var(--remplie, currentColor); stroke: var(--contour, transparent); stroke-width: 5; stroke-linejoin: round; paint-order: stroke; }
 
@@ -213,3 +213,9 @@ body { font-family: var(--police), sans-serif; font-weight: 700; line-height: 1;
 
 .effet-ctrlz .touches { position: absolute; top: 50%; translate: -50% -50%; display: flex; gap: calc(3 * var(--u)); }
 .effet-ctrlz kbd { display: grid; place-items: center; height: calc(34 * var(--u)); min-width: calc(34 * var(--u)); padding: 0 calc(4 * var(--u)); font: 900 calc(17 * var(--u) * var(--k)) var(--police); background: #f4f4f2; color: #15171a; border: calc(.6 * var(--u)) solid #15171a; border-bottom-width: calc(3 * var(--u)); border-radius: calc(3 * var(--u)); }
+
+/* Aperçu de la régie : les personnes se choisissent d'un clic */
+.apercu, .apercu body { cursor: default; }
+.apercu .carte { cursor: pointer; }
+.apercu .carte:hover { opacity: 1 !important; }
+.apercu .carte:hover .portrait { outline: calc(.8 * var(--u)) solid var(--texte); }
