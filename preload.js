@@ -1,0 +1,20 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+const ecouter = (canal) => (rappel) => ipcRenderer.on(canal, (_evt, valeur) => rappel(valeur));
+
+contextBridge.exposeInMainWorld('pont', {
+  lire: () => ipcRenderer.invoke('lire'),
+  enregistrer: (match) => ipcRenderer.sendSync('enregistrer', match),
+  choisirImage: () => ipcRenderer.invoke('choisir-image'),
+  detourer: (adresse) => ipcRenderer.invoke('detourer', adresse),
+  exporter: (sorte, valeur, nom) => ipcRenderer.invoke('exporter', sorte, valeur, nom),
+  importer: (sorte) => ipcRenderer.invoke('importer', sorte),
+  afficher: (envoi) => ipcRenderer.send('afficher', envoi),
+  ouvrirPublic: () => ipcRenderer.send('ouvrir-public'),
+  fermerPublic: () => ipcRenderer.send('fermer-public'),
+  choisirEcran: (id) => ipcRenderer.send('choisir-ecran', id),
+  demanderEcrans: () => ipcRenderer.send('demander-ecrans'),
+  surEcrans: ecouter('ecrans'),
+  surTouche: ecouter('touche'),
+  surAffichage: ecouter('affichage'),
+});

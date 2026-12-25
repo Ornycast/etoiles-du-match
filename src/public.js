@@ -1,0 +1,398 @@
+let actuelle = null;
+let cleActuelle = '';
+let designation = null;
+let dernier = null;
+let echellePolice = 1;
+
+function appliquerTheme(theme) {
+  const racine = document.documentElement;
+  const police = POLICES[theme.police];
+  echellePolice = police.echelle;
+  racine.dataset.motif = theme.motif;
+  racine.dataset.coins = theme.coins;
+  racine.dataset.image = theme.image ? 'oui' : 'non';
+  const valeurs = {
+    '--page': theme.fond,
+    '--encre': theme.texte,
+    '--alerte': encre(theme.fond) === '#ffffff' ? '#ff6b5e' : '#c4161c',
+    '--police': police.famille,
+    '--k': police.echelle,
+    '--image': theme.image ? `url("${theme.image}")` : 'none',
+  };
+  for (const [nom, valeur] of Object.entries(valeurs)) racine.style.setProperty(nom, valeur);
+  if (!document.fonts.check(`900 20px ${police.famille}`)) {
+    Promise.all([900, 700].map((g) => document.fonts.load(`${g} 20px ${police.famille}`))).then(ajusterTout);
+  }
+}
+
+function element(balise, classe, texte) {
+  const e = document.createElement(balise);
+  if (classe) e.className = classe;
+  if (texte !== undefined) e.textContent = texte;
+  return e;
+}
+
+function dessinEtoile(couleur) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 100 97');
+  svg.setAttribute('class', 'etoile');
+  const trace = document.createElementNS(ns, 'path');
+  trace.setAttribute('d', ETOILE);
+  svg.append(trace);
+  if (couleur) svg.style.setProperty('--remplie', couleur);
+  return svg;
+}
+
+function codeQr(adresse) {
+  const code = qrcode(0, 'M');
+  code.addData(adresse);
+  code.make();
+  const boite = document.createElement('div');
+  boite.innerHTML = code.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  return boite.firstElementChild;
+}
+
+function adresseCourte(adresse) { return adresse.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, ''); }
+
+function image(adresse) {
+  const img = element('img');
+  img.src = adresse;
+  img.alt = '';
+  img.onerror = () => img.remove();
+  return img;
+}
+
+function portraitDe(joueur) {
+  const { adresse, detouree } = photoDe(joueur);
+  const img = image(adresse);
+  if (detouree) img.className = 'detouree';
+  return img;
+}
+
+function teinter(e, couleur) {
+  e.style.setProperty('--fond', couleur);
+  e.style.setProperty('--texte', encre(couleur));
+}
+
+// Texte aussi grand que possible ; un nom composé passe sur deux lignes si demandé.
+function texteAjuste(texte, maxU, hauteur, deuxLignes) {
+  const e = element('div', 'ajuste');
+  const coupe = deuxLignes ? texte.indexOf(' ') : -1;
+  const lignes = coupe > 0 ? [texte.slice(0, coupe), texte.slice(coupe + 1)] : [texte];
+  lignes.forEach((l) => e.append(element('span', '', l)));
+  e.ajuster = () => {
+    const u = Math.min(innerWidth / 100, innerHeight / 56.25);
+    let taille = maxU * u * echellePolice;
+    e.style.overflowWrap = 'normal';
+    do {
+      e.style.fontSize = `${taille}px`;
+      taille *= 0.94;
+    } while (taille > 2 * u && (e.scrollWidth > e.clientWidth + 1 || e.offsetHeight > hauteur * innerHeight));
+    if (e.scrollWidth > e.clientWidth + 1) e.style.overflowWrap = 'anywhere';
+  };
+  return e;
+}
+
+function infos(match, i) {
+  const etoile = match.etoiles[i];
+  const qui = gagnant(match, etoile);
+  const equipe = qui.equipe === null ? null : match.equipes[qui.equipe];
+  return {
+    ...qui,
+    equipe: equipe ? nomAffiche(match, qui.equipe) : '',
+    logo: equipe ? equipe.logo : '',
+    couleur: equipe ? equipe.couleur : match.theme.accent,
+    titre: titreEtoile(match, etoile),
+    donneur: couleurDonneur(match, etoile),
+  };
+}
+
+function carteJoueur(joueur, rang, elue, couleurEtoile, rangs) {
+  const carte = element('div', elue ? 'carte elue' : 'carte');
+  carte.style.setProperty('--rang', rang);
+  const portrait = element('div', 'portrait', joueur.photo ? undefined : joueur.numero || joueur.nom.trim()[0]);
+  if (joueur.photo) portrait.append(portraitDe(joueur));
+  const nom = element('div', 'nom');
+  nom.append(texteAjuste(joueur.nom.trim(), rangs === 1 ? 3.6 : 2.7, rangs === 1 ? 0.13 : 0.1, true));
+  carte.append(portrait, nom);
+  if (joueur.photo && joueur.numero) carte.append(element('div', 'numero', joueur.numero));
+  if (elue) carte.append(dessinEtoile(couleurEtoile));
+  if (rangs > 1) carte.classList.add('petite');
+  return carte;
+}
+
+const SCENES = {
+  noir: () => element('div'),
+
+  secours(match) {
+    const s = element('div');
+    if (match.logo) s.append(image(match.logo));
+    else s.append(dessinEtoile(match.theme.accent), texteAjuste(match.titre.trim() || 'Les étoiles du match', 13, 0.4, false));
+    return s;
+  },
+
+
+  attente(match) {
+    const s = element('div');
+    match.equipes.forEach((equipe, n) => {
+      const camp = element('div', 'camp');
+      teinter(camp, equipe.couleur);
+      if (equipe.logo) camp.append(image(equipe.logo));
+      camp.append(texteAjuste(nomAffiche(match, n), 11, equipe.logo ? 0.3 : 0.5, true));
+      s.append(camp);
+    });
+    s.append(element('div', 'ligne'));
+    const rond = element('div', 'rond');
+    rond.append(match.logo ? image(match.logo) : dessinEtoile());
+    s.append(rond);
+    if (match.titre.trim()) s.append(element('div', 'titre', match.titre));
+    return s;
+  },
+
+  ouverture(match) {
+    const s = element('div');
+    const rangee = element('div', 'rangee');
+    for (const etoile of match.etoiles) rangee.append(dessinEtoile(couleurDonneur(match, etoile) || match.theme.accent));
+    s.append(rangee, texteAjuste('Les étoiles du match', 17, 0.4, false));
+    if (match.titre.trim()) s.append(element('p', '', match.titre));
+    return s;
+  },
+
+  // Avant le nom : toutes les personnes qui peuvent recevoir l'étoile.
+  annonce(match, { etoile: i, choisi }) {
+    const etoile = match.etoiles[i];
+    const titre = annonceEtoile(match, etoile);
+    const presentees = formation(match, etoile);
+    const s = element('div');
+    const dessin = dessinEtoile(couleurDonneur(match, etoile) || match.theme.accent);
+    if (!presentees.length) {
+      s.append(dessin, texteAjuste(titre, 12, 0.3, false));
+      return s;
+    }
+    const elu = choisi && !etoile.autre ? etoile.joueur : null;
+    s.classList.add('formation', `entree-${match.apparition}`);
+    if (elu) s.classList.add('designation');
+    const tete = element('div', 'tete');
+    tete.append(dessin, texteAjuste(titre, 6.5, 0.14, false));
+    const seule = presentees.length === 1 ? match.equipes[presentees[0]] : null;
+    if (seule?.logo) {
+      teinter(tete, seule.couleur);
+      tete.append(image(seule.logo));
+    }
+    const camps = element('div', 'camps');
+    let rang = 0;
+    for (const n of presentees) {
+      const equipe = match.equipes[n];
+      const joueurs = joueursNommes(equipe);
+      const camp = element('div', 'joueurs');
+      teinter(camp, equipe.couleur);
+      const rangs = seule && joueurs.length <= 6 ? 1 : 2;
+      camp.style.setProperty('--colonnes', Math.max(3, Math.ceil(joueurs.length / rangs)));
+      for (const joueur of joueurs) camp.append(carteJoueur(joueur, rang++, joueur.id === elu, couleurDonneur(match, etoile) || match.theme.accent, rangs));
+      camps.append(camp);
+    }
+    s.append(tete, camps);
+    // Les deux équipes complètes arrivent dans le même temps qu'une seule.
+    s.style.setProperty('--ecart', `${Math.min(0.2, 1.2 / rang)}s`);
+    return s;
+  },
+
+  revelation(match, { etoile: i }) {
+    const x = infos(match, i);
+    const s = element('div');
+    teinter(s, x.couleur);
+    const marque = element('div', x.photo ? 'marque photo' : 'marque');
+    if (x.photo) marque.append(portraitDe(x));
+    marque.append(dessinEtoile(x.donneur || match.theme.accent));
+    const texte = element('div', 'texte');
+    texte.append(element('p', 'rang', x.titre), texteAjuste(x.nom, 15, 0.6, true));
+    const detail = [x.equipe, x.numero && `n° ${x.numero}`].filter(Boolean).join(', ');
+    if (detail) {
+      const pied = element('div', 'equipe');
+      if (x.logo) pied.append(image(x.logo));
+      pied.append(element('p', '', detail));
+      texte.append(pied);
+    }
+    s.append(marque, texte);
+    return s;
+  },
+
+  vote(match, scene) {
+    const s = element('div');
+    if (voteClos(scene)) {
+      s.classList.add('clos');
+      s.append(dessinEtoile(match.theme.accent), texteAjuste('Le vote est terminé', 14, 0.4, false));
+      return s;
+    }
+    const adresse = adresseVote(match);
+    const cadre = element('div', 'code');
+    cadre.append(codeQr(adresse));
+    const texte = element('div', 'texte');
+    texte.append(
+      texteAjuste('Votez pour votre étoile', scene.fin ? 8 : 11, 0.45, false),
+      element('p', 'lien', adresseCourte(adresse)),
+    );
+    s.append(cadre, texte);
+    if (scene.fin) {
+      const chrono = element('p', 'chrono');
+      texte.prepend(chrono);
+      const jauge = element('div', 'jauge');
+      jauge.style.animationDuration = `${scene.duree}s`;
+      jauge.style.animationDelay = `${(scene.fin - Date.now()) / 1000 - scene.duree}s`;
+      s.append(jauge);
+      s.battre = () => {
+        const { secondes, texte: reste } = tempsRestant(scene);
+        chrono.textContent = reste;
+        s.classList.toggle('urgence', secondes <= 10);
+      };
+      s.battre();
+    }
+    return s;
+  },
+
+  troupe(match, { equipe: n }) {
+    const equipe = match.equipes[n];
+    const page = pageTroupe(equipe);
+    const adresseAjustee = (a) => {
+      const dd = element('dd');
+      dd.append(texteAjuste(adresseCourte(a), page.dates.length ? 2.7 : 3.8, 0.1, false));
+      return dd;
+    };
+    const s = element('div');
+    teinter(s, equipe.couleur);
+    const identite = element('div', 'identite');
+    if (equipe.logo) identite.append(image(equipe.logo));
+    identite.append(texteAjuste(nomAffiche(match, n), equipe.logo ? 7 : 10, equipe.logo ? 0.3 : 0.6, true));
+    const contenu = element('div', page.dates.length ? 'contenu' : 'contenu sans-dates');
+    if (page.dates.length) {
+      const bloc = element('div');
+      bloc.append(element('h2', '', page.dates.length > 1 ? 'Prochaines dates' : 'Prochaine date'));
+      for (const d of page.dates.slice(0, 5)) {
+        const ligne = element('div', 'date');
+        ligne.append(element('b', '', d.quand.replace(/(\d) ?h(?: (?=\d)|(?!\p{L}))/gu, (m, c) => `${c}\u00a0h${m.endsWith(' ') ? '\u00a0' : ''}`)), element('span', '', d.lieu));
+        bloc.append(ligne);
+      }
+      contenu.append(bloc);
+    }
+    if (page.site || page.reseaux.length) {
+      const adresses = element('div', 'adresses');
+      const complete = adresseComplete(page.site);
+      if (complete) adresses.append(codeQr(complete));
+      const liste = element('dl');
+      if (page.site) liste.append(element('dt', '', 'Site'), adresseAjustee(page.site));
+      for (const r of page.reseaux) liste.append(element('dt', '', r.reseau === 'Autre' ? 'Lien' : r.reseau), adresseAjustee(r.compte.trim()));
+      adresses.append(liste);
+      contenu.append(adresses);
+    }
+    s.append(identite, contenu);
+    return s;
+  },
+
+  toutes(match) {
+    const s = element('div');
+    const remises = match.etoiles.map((_, i) => i).filter((i) => gagnant(match, match.etoiles[i]));
+    for (const i of remises) {
+      const x = infos(match, i);
+      const bande = element('div', 'bande');
+      teinter(bande, x.couleur);
+      const nom = element('div', 'nom');
+      nom.append(texteAjuste(x.nom, 13, 0.75 / remises.length, false));
+      bande.append(dessinEtoile(x.donneur || match.theme.accent), nom, element('div', 'par', x.titre));
+      s.append(bande);
+    }
+    return s;
+  },
+};
+
+function ajusterTout() {
+  if (actuelle) actuelle.querySelectorAll('.ajuste').forEach((e) => e.ajuster());
+}
+
+let effetEnCours = null;
+
+function terminerEffet() {
+  if (!effetEnCours) return;
+  const { arreter, couche, ancienne } = effetEnCours;
+  effetEnCours = null;
+  arreter();
+  couche.remove();
+  if (ancienne !== actuelle) ancienne.remove();
+  if (actuelle) {
+    actuelle.classList.remove('defile', 'defile-fin', 'brouille');
+    actuelle.style.clipPath = '';
+  }
+}
+
+function construire({ match, scene }) {
+  appliquerTheme(match.theme);
+  const nouvelle = SCENES[scene.type](match, scene);
+  nouvelle.classList.add('scene', scene.type);
+  return nouvelle;
+}
+
+function afficher(envoi) {
+  const { match, scene, rejouer, calme, effet } = envoi;
+  terminerEffet();
+  if (effet && actuelle && EFFETS[effet.type] && !matchMedia('(prefers-reduced-motion: reduce)').matches) return jouerEffet(envoi);
+  const cle = `${scene.type}${scene.etoile ?? scene.equipe ?? ''}${voteClos(scene) ? 'clos' : ''}`;
+  dernier = { match, scene };
+  const nouvelle = construire(envoi);
+  const ancienne = actuelle;
+  const change = !calme && (rejouer || cle !== cleActuelle);
+  if (change) nouvelle.classList.add('anime');
+  const designe = scene.choisi ? match.etoiles[scene.etoile].joueur : null;
+  if (!change && designe && designe !== designation) nouvelle.classList.add('designe');
+  designation = designe;
+  document.body.append(nouvelle);
+  actuelle = nouvelle;
+  cleActuelle = cle;
+  ajusterTout();
+  // Une correction pendant l'affichage remplace la scène sans rejouer l'animation.
+  if (ancienne) setTimeout(() => ancienne.remove(), change ? 900 : 0);
+}
+
+function jouerEffet({ match, scene, effet }) {
+  const ancienne = actuelle;
+  // Une animation d'entrée encore active masquerait celle de l'annulation.
+  ancienne.classList.remove('anime', 'designe');
+  const couche = element('div', 'effet');
+  // « dessous » garde l'ancienne scène au-dessus, pour l'effacer peu à peu.
+  const poser = ({ dessous } = {}) => {
+    afficherSans({ match, scene });
+    if (dessous) document.body.append(ancienne, couche);
+    else ancienne.remove();
+    document.body.append(couche);
+  };
+  document.body.append(couche);
+  const { fin, arreter } = EFFETS[effet.type](couche, ancienne, poser, effet);
+  const moi = { arreter, couche, ancienne };
+  effetEnCours = moi;
+  fin.then(() => { if (effetEnCours === moi) terminerEffet(); });
+}
+
+// Installe une scène immobile, sans retirer la précédente.
+function afficherSans(envoi) {
+  dernier = envoi;
+  actuelle = construire(envoi);
+  cleActuelle = `${envoi.scene.type}${envoi.scene.etoile ?? envoi.scene.equipe ?? ''}${voteClos(envoi.scene) ? 'clos' : ''}`;
+  designation = envoi.scene.choisi ? envoi.match.etoiles[envoi.scene.etoile].joueur : null;
+  document.body.append(actuelle);
+  ajusterTout();
+}
+
+// Compte à rebours du vote ; à zéro, le QR code et l'adresse disparaissent.
+setInterval(() => {
+  if (!actuelle?.battre) return;
+  if (voteClos(dernier.scene)) afficher(dernier);
+  else actuelle.battre();
+}, 200);
+
+addEventListener('resize', ajusterTout);
+document.fonts.ready.then(ajusterTout);
+
+if (window.pont) window.pont.surAffichage(afficher);
+else {
+  addEventListener('message', (evt) => { if (evt.source === parent) afficher(evt.data); });
+  parent.postMessage('apercu-pret', '*');
+}

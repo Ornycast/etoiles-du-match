@@ -1,0 +1,209 @@
+@font-face { font-family: Affiche; src: url(polices/affiche-900.woff2); font-weight: 900; }
+@font-face { font-family: Affiche; src: url(polices/affiche-700.woff2); font-weight: 700; }
+@font-face { font-family: Ronde; src: url(polices/ronde.woff2); font-weight: 100 900; }
+@font-face { font-family: Theatre; src: url(polices/theatre-900.woff2); font-weight: 900; }
+@font-face { font-family: Theatre; src: url(polices/theatre-700.woff2); font-weight: 700; }
+@font-face { font-family: Moderne; src: url(polices/moderne-800.woff2); font-weight: 900; }
+@font-face { font-family: Moderne; src: url(polices/moderne-700.woff2); font-weight: 700; }
+
+:root { --u: min(1vw, 1.7778vh); --page: #eef3f4; --k: 1; --police: Affiche; --encre: #15171a; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: #000; cursor: none; }
+body { font-family: var(--police), sans-serif; font-weight: 700; line-height: 1; font-variant-numeric: lining-nums; }
+
+.scene { position: absolute; inset: 0; overflow: hidden; background: var(--fond, #000); color: var(--texte, #fff); }
+.etoile { display: block; overflow: visible; }
+.etoile path { fill: var(--remplie, currentColor); stroke: var(--contour, transparent); stroke-width: 5; stroke-linejoin: round; paint-order: stroke; }
+
+/* Attente : les deux équipes face à face, de part et d'autre du centre de la patinoire */
+.attente { display: grid; grid-template-columns: 1fr 1fr; }
+.attente .camp { display: flex; flex-direction: column; justify-content: center; gap: calc(3 * var(--u)); background: var(--fond); color: var(--texte); }
+.attente .camp:first-child { padding: 0 calc(15 * var(--u)) 0 calc(4 * var(--u)); align-items: flex-start; }
+.attente .camp:nth-child(2) { padding: 0 calc(4 * var(--u)) 0 calc(15 * var(--u)); align-items: flex-end; text-align: right; }
+.attente .camp img { width: calc(20 * var(--u)); height: calc(20 * var(--u)); object-fit: contain; }
+.attente .ajuste { width: 100%; font-weight: 900; }
+.attente .ligne { position: absolute; left: 50%; top: 0; bottom: 0; width: calc(1.2 * var(--u)); translate: -50%; background: var(--page); }
+.attente .rond { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: calc(25 * var(--u)); height: calc(25 * var(--u)); border-radius: 50%; background: var(--page); color: var(--encre); display: grid; place-items: center; }
+.attente .rond .etoile { width: 62%; }
+.attente .rond img { max-width: 72%; max-height: 72%; object-fit: contain; }
+.attente .titre { position: absolute; left: 50%; bottom: calc(4 * var(--u)); translate: -50%; max-width: 80vw; padding: calc(1 * var(--u)) calc(2.4 * var(--u)); background: var(--page); color: var(--encre); font-size: calc(3 * var(--u) * var(--k)); text-align: center; }
+
+/* Secours : le logo seul, le temps de régler un souci */
+.secours { --fond: var(--page); --texte: var(--encre); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(3 * var(--u)); }
+.secours img { width: 70vw; height: 70vh; object-fit: contain; }
+.secours .etoile { width: calc(20 * var(--u)); }
+.secours .ajuste { width: 90vw; text-align: center; font-weight: 900; }
+
+/* Ouverture : les étoiles à remettre, chacune à la couleur de qui la donne */
+.ouverture { --fond: var(--page); --texte: var(--encre); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(2.4 * var(--u)); }
+.ouverture .rangee { display: flex; gap: calc(3 * var(--u)); }
+.ouverture .etoile { width: calc(14 * var(--u)); }
+.ouverture .ajuste { width: 94vw; text-align: center; font-weight: 900; }
+.ouverture p { font-size: calc(3.4 * var(--u) * var(--k)); }
+
+/* Annonce : qui donne l'étoile, avant le nom de la personne qui la reçoit */
+.annonce { --fond: var(--page); --texte: var(--encre); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(3 * var(--u)); }
+.annonce .etoile { width: calc(30 * var(--u)); }
+.annonce .ajuste { width: 90vw; text-align: center; font-weight: 900; }
+
+/* Annonce d'une équipe : la formation adverse */
+.formation { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: stretch; grid-template-rows: auto minmax(0, 1fr); gap: 0; align-items: stretch; }
+.formation .tete { width: 100%; height: calc(13 * var(--u)); padding: 0 calc(4 * var(--u)); display: flex; align-items: center; gap: calc(2.4 * var(--u)); background: var(--page); color: var(--encre); }
+.formation .tete .etoile { width: calc(9 * var(--u)); flex: none; }
+.formation .tete .ajuste { flex: 1; min-width: 0; width: auto; text-align: left; }
+.formation .tete > img { align-self: stretch; height: 100%; width: calc(15 * var(--u)); margin-right: calc(-4 * var(--u)); padding: calc(1.4 * var(--u)); background: var(--fond); object-fit: contain; }
+.formation .camps { width: 100%; height: 100%; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.formation .joueurs + .joueurs { border-left: calc(.6 * var(--u)) solid var(--page); }
+.formation .joueurs { background: var(--fond); color: var(--texte); height: 100%; min-height: 0; display: grid; grid-template-columns: repeat(var(--colonnes), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: calc(1.4 * var(--u)); padding: calc(2.6 * var(--u)) calc(4 * var(--u)); }
+.carte { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: calc(1 * var(--u)); min-height: 0; }
+.portrait { position: relative; min-height: 0; overflow: hidden; display: grid; place-items: center; background: color-mix(in srgb, var(--texte) 14%, var(--fond)); font-size: calc(9 * var(--u) * var(--k)); font-weight: 900; }
+.portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; }
+.portrait img.detouree { inset: auto; left: -20%; bottom: 0; width: 140%; height: 96%; max-width: none; object-fit: contain; object-position: 50% 100%; }
+.carte .numero { position: absolute; left: 0; top: 0; padding: calc(.5 * var(--u)) calc(.9 * var(--u)); background: var(--page); color: var(--encre); font-size: calc(3 * var(--u) * var(--k)); font-weight: 900; }
+.carte .nom { height: calc(7.4 * var(--u)); min-width: 0; }
+.petite .portrait { font-size: calc(6.5 * var(--u) * var(--k)); }
+.petite .nom { height: calc(5.6 * var(--u)); }
+.petite .numero { font-size: calc(2.2 * var(--u) * var(--k)); }
+.petite .etoile { bottom: calc(4.6 * var(--u)); width: calc(6 * var(--u)); }
+.carte .ajuste { width: 100%; text-align: left; }
+
+/* Mise en valeur de la personne choisie au milieu de son équipe */
+.designation .carte:not(.elue) { opacity: .22; scale: .92; }
+.designation .elue { scale: 1.07; z-index: 1; }
+.designation .elue .portrait { outline: calc(.8 * var(--u)) solid var(--texte); }
+.carte .etoile { position: absolute; right: calc(-1.4 * var(--u)); bottom: calc(6.4 * var(--u)); width: calc(8 * var(--u)); --contour: var(--texte); }
+
+/* Vote du public : le code reste noir sur blanc pour être lu de loin */
+.vote { --fond: var(--page); --texte: var(--encre); display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: calc(6 * var(--u)); padding: 0 calc(6 * var(--u)); }
+.vote .code { width: calc(44 * var(--u)); padding: calc(3 * var(--u)); background: #fff; }
+.vote .code svg { display: block; width: 100%; height: auto; }
+.vote .ajuste { font-weight: 900; }
+.vote .lien { margin-top: calc(3 * var(--u)); font-size: calc(3.4 * var(--u) * var(--k)); overflow-wrap: anywhere; line-height: 1.1; }
+
+.vote .chrono { font-size: calc(16 * var(--u) * var(--k)); font-weight: 900; font-variant-numeric: lining-nums tabular-nums; line-height: .95; margin-bottom: calc(1.6 * var(--u)); transform-origin: 0 50%; }
+.vote .jauge { position: absolute; left: 0; bottom: 0; width: 100%; height: calc(2.4 * var(--u)); background: currentColor; transform-origin: 0 50%; animation: vide linear both; }
+.vote.urgence .chrono, .vote.urgence .jauge { color: var(--alerte); }
+.vote.urgence .chrono { animation: bat 1s ease-in-out infinite; }
+.vote.clos { display: flex; flex-direction: column; justify-content: center; }
+.vote.clos .etoile { width: calc(16 * var(--u)); }
+.vote.clos .ajuste { width: 90vw; text-align: center; }
+@keyframes vide { to { transform: scaleX(0); } }
+@keyframes bat { 50% { scale: 1.08; } }
+
+/* Révélation : l'écran entier prend la couleur de l'équipe */
+.revelation { display: grid; grid-template-columns: 42% 1fr; align-items: center; }
+.revelation, .bande { --contour: var(--texte); }
+.revelation .marque { position: relative; height: 100%; }
+.revelation .marque .etoile { position: absolute; width: calc(50 * var(--u)); left: calc(-9 * var(--u)); top: 50%; translate: 0 -50%; }
+.revelation .marque img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; }
+.revelation .marque img.detouree { left: 4%; top: 6%; width: 96%; height: 94%; object-fit: contain; object-position: 50% 100%; }
+.revelation .photo .etoile { width: calc(17 * var(--u)); left: auto; right: calc(-6 * var(--u)); top: auto; bottom: calc(4 * var(--u)); translate: none; }
+.revelation .texte { padding: 0 calc(5 * var(--u)) 0 calc(8 * var(--u)); min-width: 0; }
+.revelation .rang { font-size: calc(4.4 * var(--u) * var(--k)); margin-bottom: calc(1.6 * var(--u)); }
+.revelation .ajuste { font-weight: 900; }
+.revelation .equipe { display: flex; align-items: center; gap: calc(1.6 * var(--u)); font-size: calc(3.6 * var(--u) * var(--k)); margin-top: calc(2.4 * var(--u)); }
+
+.revelation .equipe img { width: calc(8 * var(--u)); height: calc(8 * var(--u)); object-fit: contain; flex: none; }
+
+/* Page d'une troupe : son identité à gauche, ses rendez-vous et ses adresses à droite */
+.troupe { display: grid; grid-template-columns: 36% minmax(0, 1fr); }
+.troupe .identite { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(3 * var(--u)); padding: calc(3 * var(--u)); min-width: 0; text-align: center; }
+.troupe .identite img { width: calc(24 * var(--u)); height: calc(24 * var(--u)); object-fit: contain; }
+.troupe .identite .ajuste { width: 100%; font-weight: 900; }
+.troupe .contenu { background: var(--page); color: var(--encre); padding: calc(4 * var(--u)) calc(5 * var(--u)); display: flex; flex-direction: column; justify-content: center; gap: calc(3.4 * var(--u)); min-width: 0; overflow: hidden; }
+.troupe h2 { font-size: calc(4.6 * var(--u) * var(--k)); font-weight: 900; margin-bottom: calc(1.4 * var(--u)); }
+.troupe .date { display: grid; grid-template-columns: 42% minmax(0, 1fr); gap: calc(2 * var(--u)); padding: calc(1 * var(--u)) 0; border-top: calc(.25 * var(--u)) solid var(--fond); font-size: calc(2.9 * var(--u) * var(--k)); line-height: 1.1; }
+.troupe .date b { font-weight: 900; }
+.troupe .adresses dl { flex: 1; min-width: 0; }
+.troupe .sans-dates .adresses dl { width: 100%; }
+.troupe .adresses { display: flex; align-items: center; gap: calc(3 * var(--u)); }
+.troupe .adresses svg { background: #fff; padding: calc(1 * var(--u)); width: calc(14 * var(--u)); height: auto; flex: none; display: block; }
+.troupe dl { align-items: center; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: calc(.9 * var(--u)) calc(2 * var(--u)); font-size: calc(2.7 * var(--u) * var(--k)); }
+.troupe dd { font-weight: 900; margin: 0; overflow-wrap: anywhere; }
+.troupe .sans-dates .adresses { flex-direction: column; align-items: flex-start; }
+.troupe .sans-dates .adresses svg { width: calc(20 * var(--u)); }
+.troupe .sans-dates dl { font-size: calc(3.8 * var(--u) * var(--k)); }
+
+/* Toutes : une bande par étoile, aux couleurs de l'équipe qui la reçoit */
+.toutes { display: flex; flex-direction: column; }
+.bande { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: calc(20 * var(--u)) minmax(0, 1fr) auto; align-items: center; background: var(--fond); color: var(--texte); }
+.bande + .bande { border-top: calc(.5 * var(--u)) solid var(--page); }
+.bande .etoile { height: 74%; max-height: calc(17 * var(--u)); justify-self: center; }
+.bande .nom { min-width: 0; height: 84%; display: flex; align-items: center; }
+.bande .ajuste { font-weight: 900; width: 100%; }
+.bande .par { padding: 0 calc(4 * var(--u)) 0 calc(2 * var(--u)); font-size: calc(2.8 * var(--u) * var(--k)); max-width: 24vw; text-align: right; text-wrap: balance; line-height: 1.1; }
+
+.ajuste span { display: block; }
+
+/* Thème : motif des surfaces aux couleurs des équipes, image des écrans neutres, coins */
+[data-motif=rayures] :is(.revelation, .camp, .joueurs, .bande, .identite) { background-image: repeating-linear-gradient(115deg, color-mix(in srgb, var(--texte) 7%, transparent) 0 calc(4 * var(--u)), transparent 0 calc(8 * var(--u))); }
+[data-motif=points] :is(.revelation, .camp, .joueurs, .bande, .identite) { background-image: radial-gradient(circle, color-mix(in srgb, var(--texte) 13%, transparent) 30%, transparent 32%); background-size: calc(2.4 * var(--u)) calc(2.4 * var(--u)); }
+[data-motif=projecteur] :is(.revelation, .camp, .joueurs, .bande, .identite) { background-image: radial-gradient(ellipse 75% 110% at 50% 0, color-mix(in srgb, var(--texte) 20%, transparent), transparent 70%), linear-gradient(transparent 40%, #0005); }
+[data-image=oui] :is(.ouverture, .secours, .vote, .annonce:not(.formation)) { background-image: linear-gradient(color-mix(in srgb, var(--page) 72%, transparent) 0 0), var(--image); background-size: cover; background-position: center; }
+[data-coins=arrondis] :is(.portrait, .code, .adresses svg, .titre) { border-radius: calc(1.4 * var(--u)); }
+[data-coins=arrondis] .carte .numero { border-radius: calc(1.4 * var(--u)) 0; }
+
+.anime.revelation, .anime.toutes, .anime.troupe, .anime.formation { animation: ouvre .7s cubic-bezier(.2, .7, .1, 1) both; }
+.anime.annonce:not(.formation), .anime.ouverture, .anime.attente, .anime.vote, .anime.secours, .anime.noir { animation: parait .4s ease-out both; }
+.anime.annonce .etoile, .anime.ouverture .etoile { animation: frappe .5s cubic-bezier(.2, 1.3, .4, 1) both; }
+.anime.revelation .ajuste span { animation: monte .6s .25s cubic-bezier(.2, .8, .2, 1) both; }
+.anime.revelation .ajuste span + span { animation-delay: .35s; }
+.anime.ouverture .etoile + .etoile { animation-delay: .15s; }
+.anime.ouverture .etoile + .etoile + .etoile { animation-delay: .3s; }
+.anime.formation .carte { animation: .6s calc(.45s + var(--rang) * var(--ecart, .2s)) cubic-bezier(.2, .8, .2, 1) both; }
+.anime.formation .joueurs { perspective: calc(120 * var(--u)); }
+.anime.entree-montee .carte { animation-name: entree-montee; }
+.anime.entree-glissade .carte { animation-name: entree-glissade; }
+.anime.entree-cartes .carte { animation-name: entree-cartes; animation-duration: .7s; }
+.anime.entree-zoom .carte { animation-name: entree-zoom; }
+.anime.entree-rebond .carte { animation-name: entree-rebond; animation-duration: .85s; animation-timing-function: ease-in; }
+.designe .carte:not(.elue) { animation: s-efface .6s ease-out both; }
+.designe .elue { animation: s-avance .7s cubic-bezier(.2, 1.5, .4, 1) both; }
+.designe .elue .etoile { animation: frappe .5s .35s cubic-bezier(.2, 1.3, .4, 1) both; }
+@keyframes entree-montee { from { translate: 0 70vh; } }
+@keyframes entree-glissade { from { translate: 105vw 0; } }
+@keyframes entree-cartes { from { transform: rotateY(-100deg); opacity: 0; } 30% { opacity: 1; } }
+@keyframes entree-zoom { from { scale: .2; opacity: 0; } }
+@keyframes entree-rebond { from { translate: 0 -100vh; } 55% { translate: 0 0; animation-timing-function: ease-out; } 72% { translate: 0 -7vh; animation-timing-function: ease-in; } 88% { translate: 0 0; animation-timing-function: ease-out; } 94% { translate: 0 -1.5vh; animation-timing-function: ease-in; } to { translate: 0 0; } }
+@keyframes s-efface { from { opacity: 1; scale: 1; } }
+@keyframes s-avance { from { scale: 1; } }
+.anime.troupe .identite > *, .anime.troupe .contenu > * { animation: monte .6s .35s cubic-bezier(.2, .8, .2, 1) both; }
+.anime.troupe .contenu > * + * { animation-delay: .5s; }
+@keyframes ouvre { from { clip-path: circle(0 at 20% 50%); } to { clip-path: circle(130% at 20% 50%); } }
+@keyframes parait { from { opacity: 0; } }
+@keyframes frappe { from { scale: 2.2; opacity: 0; } }
+@keyframes monte { from { translate: 0 60%; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .anime, .anime *, .designe * { animation: none !important; } }
+
+/* Animations d'annulation */
+.effet { position: absolute; inset: 0; overflow: hidden; z-index: 5; }
+.effet .lignes { position: absolute; inset: 0; background: repeating-linear-gradient(#0000 0 calc(.35 * var(--u)), #0004 calc(.35 * var(--u)) calc(.7 * var(--u))); }
+
+.effet-carton { display: grid; place-items: center; }
+.effet-carton .rideau { position: absolute; inset: 0; background: var(--encre); animation: parait .35s ease-out both; }
+.effet-carton .carton { position: relative; width: calc(74 * var(--u)); min-height: calc(38 * var(--u)); padding: calc(4 * var(--u)); display: grid; place-items: center; text-align: center; background: #ffd23f; color: #15171a; border-radius: calc(2 * var(--u)); rotate: -4deg; animation: carton-entre .6s .2s cubic-bezier(.2, 1.4, .4, 1) both; }
+.effet-carton .ajuste { width: 100%; font-weight: 900; }
+.effet-carton.sortie .rideau { animation: parait .4s ease-in reverse both; }
+.effet-carton.sortie .carton { animation: carton-sort .45s ease-in both; }
+@keyframes carton-entre { from { translate: 0 100vh; rotate: 25deg; } }
+@keyframes carton-sort { to { translate: 0 -110vh; rotate: -20deg; } }
+
+.effet-rembobinage .bandes { position: absolute; left: 0; right: 0; top: -100%; height: 200%; background: repeating-linear-gradient(transparent 0 22vh, #fff9 22vh 23vh, #0007 23vh 27vh, #fff5 27vh 27.6vh, transparent 27.6vh 50vh); animation: bandes .5s linear infinite; }
+.effet-rembobinage .mention { position: absolute; left: calc(5 * var(--u)); top: calc(5 * var(--u)); display: flex; align-items: center; gap: calc(2 * var(--u)); padding: calc(1.4 * var(--u)) calc(2.4 * var(--u)); background: #000; color: #fff; font-size: calc(6 * var(--u) * var(--k)); font-weight: 900; }
+.effet-rembobinage .mention svg { width: calc(10 * var(--u)); fill: #fff; animation: bat .6s ease-in-out infinite; }
+.defile { animation: defile .45s linear infinite !important; filter: saturate(.5) contrast(1.2); }
+.defile-fin { animation: defile-fin .9s cubic-bezier(.2, .7, .2, 1) both !important; }
+@keyframes bandes { to { translate: 0 50vh; } }
+@keyframes defile { 0% { transform: translateY(0) skewX(-2deg); } 50% { transform: translateY(5vh) skewX(3deg); } 100% { transform: translateY(0) skewX(-2deg); } }
+@keyframes defile-fin { from { transform: translateY(-18vh) skewX(4deg); filter: saturate(.4); } }
+
+.effet-tele canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.brouille { animation: brouille .5s steps(4) infinite !important; }
+@keyframes brouille { 0% { transform: translateX(0); } 30% { transform: translateX(-2vw) skewX(3deg); } 60% { transform: translateX(1.4vw) skewX(-5deg); } 100% { transform: translateX(0); } }
+
+.effet-gomme .gomme { position: absolute; width: calc(34 * var(--u)); height: 27vh; translate: -50% -50%; rotate: -8deg; display: flex; border-radius: calc(2.4 * var(--u)); overflow: hidden; border: calc(.5 * var(--u)) solid #15171a; }
+.gomme i { flex: 1.5; background: #f08aa0; border-right: calc(.5 * var(--u)) solid #15171a; }
+.gomme b { flex: 1; background: #3f6fc4; }
+
+.effet-ctrlz .touches { position: absolute; top: 50%; translate: -50% -50%; display: flex; gap: calc(3 * var(--u)); }
+.effet-ctrlz kbd { display: grid; place-items: center; height: calc(34 * var(--u)); min-width: calc(34 * var(--u)); padding: 0 calc(4 * var(--u)); font: 900 calc(17 * var(--u) * var(--k)) var(--police); background: #f4f4f2; color: #15171a; border: calc(.6 * var(--u)) solid #15171a; border-bottom-width: calc(3 * var(--u)); border-radius: calc(3 * var(--u)); }

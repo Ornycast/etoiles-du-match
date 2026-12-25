@@ -1,0 +1,144 @@
+// Règles partagées par la régie et l'écran public.
+const GLACE = '#eef3f4';
+
+// Le nom d'une équipe avec son article, contracté après « à » : aux Rouges, au Cercle, à l'Équipe.
+const ARTICLES = ['les', 'la', 'le', "l'", ''];
+
+function nomSeul(match, n) { return match.equipes[n].nom.trim() || `Équipe ${n + 1}`; }
+
+function articleDe(match, n) { return match.equipes[n].nom.trim() ? match.equipes[n].article : "l'"; }
+
+function avecArticle(match, n) {
+  const article = articleDe(match, n);
+  return `${article}${article && article !== "l'" ? ' ' : ''}${nomSeul(match, n)}`;
+}
+
+function nomAffiche(match, n) {
+  const nom = avecArticle(match, n);
+  return nom[0].toUpperCase() + nom.slice(1);
+}
+
+function aLEquipe(match, n) {
+  const article = articleDe(match, n);
+  if (article === 'les') return `aux ${nomSeul(match, n)}`;
+  if (article === 'le') return `au ${nomSeul(match, n)}`;
+  return `à ${avecArticle(match, n)}`;
+}
+
+function deLEquipe(match, n) {
+  const article = articleDe(match, n);
+  if (article === 'les') return `des ${nomSeul(match, n)}`;
+  if (article === 'le') return `du ${nomSeul(match, n)}`;
+  const nom = avecArticle(match, n);
+  return !article && /^[aeiouyhàâéèêëîïôöùûüœ]/i.test(nom) ? `d'${nom}` : `de ${nom}`;
+}
+
+// « Les Rouges » tapé en entier dans le nom : l'article passe dans sa propre case.
+function separerArticle(saisie) {
+  const trouve = saisie.trim().match(/^(les|la|le)\s+(.+)$/i) || saisie.trim().match(/^(l)['’]\s*(.+)$/i);
+  if (!trouve) return null;
+  const article = trouve[1].toLowerCase();
+  return { article: article === 'l' ? "l'" : article, nom: trouve[2] };
+}
+
+// « de » dit qui donne l'étoile : 0 ou 1 (une équipe), 'public', ou 'autre' (titre libre).
+function titreEtoile(match, etoile) {
+  if (etoile.de === 'public') return 'Étoile du public';
+  if (etoile.de === 'autre') return etoile.titre.trim() || 'Étoile du match';
+  return `Étoile remise par ${avecArticle(match, etoile.de)}`;
+}
+
+function annonceEtoile(match, etoile) {
+  if (typeof etoile.de !== 'number') return titreEtoile(match, etoile);
+  return `L'étoile remise ${aLEquipe(match, 1 - etoile.de)} par ${avecArticle(match, etoile.de)}`;
+}
+
+function joueursNommes(equipe) { return equipe.joueurs.filter((j) => j.nom.trim()); }
+
+// Une équipe donne son étoile à l'équipe adverse ; les autres étoiles vont à n'importe qui.
+function equipesPossibles(etoile) {
+  return etoile.de === 0 || etoile.de === 1 ? [1 - etoile.de] : [0, 1];
+}
+
+// Les équipes présentées à l'annonce de l'étoile : l'équipe qui la reçoit, ou les deux
+// quand elle peut aller à n'importe qui. Liste vide si aucune composition n'est remplie.
+function formation(match, etoile) {
+  return equipesPossibles(etoile).filter((n) => joueursNommes(match.equipes[n]).length);
+}
+
+const RESEAUX = ['Instagram', 'Facebook', 'TikTok', 'YouTube', 'Threads', 'Bluesky', 'LinkedIn', 'Autre'];
+
+// Seulement ce qui est rempli : tous les champs de la page d'une troupe sont facultatifs.
+function pageTroupe(equipe) {
+  const reseaux = equipe.reseaux.filter((r) => r.compte.trim());
+  const dates = equipe.dates.filter((d) => d.quand.trim() || d.lieu.trim());
+  const site = equipe.site.trim();
+  return { site, reseaux, dates, vide: !site && !reseaux.length && !dates.length };
+}
+
+const APPARITIONS = {
+  montee: 'Montée, une personne à la fois',
+  glissade: 'Glissade depuis le côté',
+  cartes: 'Cartes retournées',
+  zoom: 'Zoom',
+  rebond: 'Chute avec rebond',
+  aucune: 'Sans animation',
+};
+
+const ANNULATIONS = {
+  carton: 'Carton avec un message',
+  rembobinage: 'Rembobinage de cassette',
+  tele: 'Bug télé',
+  gomme: 'Grosse gomme',
+  ctrlz: 'Ctrl+Z géant',
+  discrete: 'Discrète, sans animation',
+};
+
+function couleurDonneur(match, etoile) {
+  return typeof etoile.de === 'number' ? match.equipes[etoile.de].couleur : null;
+}
+
+function voteClos(scene) { return Boolean(scene.fin) && Date.now() >= scene.fin; }
+
+function tempsRestant(scene) {
+  const s = Math.max(0, Math.ceil((scene.fin - Date.now()) / 1000));
+  return { secondes: s, texte: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` };
+}
+
+// Adresse complète pour le QR code ; chaîne vide si elle n'est pas utilisable.
+function adresseVote(match) { return adresseComplete(match.vote); }
+
+function adresseComplete(texte) {
+  const saisie = texte.trim();
+  if (!saisie) return '';
+  try {
+    const url = new URL(/^https?:\/\//i.test(saisie) ? saisie : `https://${saisie}`);
+    return url.hostname.includes('.') || url.hostname === 'localhost' ? url.href : '';
+  } catch { return ''; }
+}
+
+// Qui reçoit l'étoile, ou null si personne n'est encore choisi.
+function gagnant(match, etoile) {
+  if (etoile.autre) return etoile.nom.trim() ? { nom: etoile.nom.trim(), numero: '', photo: '', equipe: null } : null;
+  for (const [n, equipe] of match.equipes.entries()) {
+    const joueur = equipe.joueurs.find((j) => j.id === etoile.joueur);
+    if (joueur) return joueur.nom.trim() ? { ...joueur, nom: joueur.nom.trim(), equipe: n } : null;
+  }
+  return null;
+}
+
+// La photo à montrer : détourée si possible, sinon l'originale.
+function photoDe(joueur) {
+  const detouree = Boolean(joueur.detouree) && !joueur.garderFond;
+  return { adresse: detouree ? joueur.detouree : joueur.photo, detouree };
+}
+
+function encre(couleur) {
+  const [r, v, b] = [1, 3, 5].map((p) => {
+    const c = parseInt(couleur.slice(p, p + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * v + 0.0722 * b > 0.3 ? '#15171a' : '#ffffff';
+}
+
+const ETOILE = 'M50 4 63.2 35.2 97 38.1 71.4 60.3 79.1 93.3 50 75.8 20.9 93.3 28.6 60.3 3 38.1 36.8 35.2Z';

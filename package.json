@@ -1,0 +1,63 @@
+{
+  "name": "etoiles-du-match",
+  "version": "1.0.0",
+  "description": "Affichage des étoiles d'un match d'improvisation sur un deuxième écran",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "windows": "electron-builder --win && makensis -V2 -INPUTCHARSET UTF8 scripts/installateur.nsi",
+    "linux": "electron-builder --linux",
+    "test": "node tests/parcours.js"
+  },
+  "keywords": [],
+  "author": "Pierre",
+  "license": "ISC",
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "onnxruntime-web": "^1.31.1",
+    "playwright-core": "^1.66.1",
+    "qrcode-generator": "^2.0.4"
+  },
+  "productName": "Étoiles du match",
+  "private": true,
+  "build": {
+    "appId": "fr.etoilesdumatch.app",
+    "productName": "Étoiles du match",
+    "executableName": "etoiles-du-match",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "configuration.js",
+      "detourage.js",
+      "detourage-preload.js",
+      "src/**"
+    ],
+    "electronLanguages": [
+      "fr"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "icon": "build/icon.png",
+      "category": "AudioVideo",
+      "artifactName": "Etoiles-du-match-Linux.${ext}"
+    },
+    "publish": null
+  }
+}

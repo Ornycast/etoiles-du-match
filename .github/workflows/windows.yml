@@ -1,0 +1,55 @@
+name: Installateur Windows
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Trouver NSIS
+        run: |
+          $nsis = "${env:ProgramFiles(x86)}\NSIS"
+          if (-not (Test-Path "$nsis\makensis.exe")) { choco install nsis -y --no-progress }
+          $nsis | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+      - name: Fabriquer l'installateur
+        run: npm run windows
+      - name: Installer
+        run: |
+          $p = Start-Process -Wait -PassThru dist\Etoiles-du-match-Installation.exe /S
+          if ($p.ExitCode -ne 0) { throw "Installation : code $($p.ExitCode)" }
+          if (-not (Test-Path "$env:LOCALAPPDATA\Programs\EtoilesDuMatch\etoiles-du-match.exe")) { throw 'Logiciel absent' }
+      - name: Tester le logiciel installé
+        run: npm test -- "$env:LOCALAPPDATA\Programs\EtoilesDuMatch\etoiles-du-match.exe"
+      - name: Désinstaller
+        run: |
+          $dossier = "$env:LOCALAPPDATA\Programs\EtoilesDuMatch"
+          Start-Process -Wait "$dossier\Desinstaller.exe" "/S _?=$dossier"
+          if (Test-Path "$dossier\etoiles-du-match.exe") { throw 'Le logiciel est encore là' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures
+          path: captures
+          if-no-files-found: ignore
+      - name: Publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = "v$((Get-Content package.json -Raw | ConvertFrom-Json).version)"
+          gh release view $v 2>$null
+          if ($LASTEXITCODE -ne 0) { gh release create $v --title "Étoiles du match $v" --notes "Installateur Windows fabriqué et testé automatiquement." }
+          gh release upload $v dist/Etoiles-du-match-Installation.exe --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'Publication impossible' }

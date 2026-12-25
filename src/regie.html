@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; img-src 'self' file: data:; style-src 'self' file: 'unsafe-inline'">
+<title>Étoiles du match</title>
+<link rel="stylesheet" href="regie.css">
+</head>
+<body>
+<main>
+  <section class="reglages" aria-label="Préparation">
+    <h2>Match et équipes</h2>
+    <div class="rangee configuration">
+      <button id="exporter" type="button">Sauvegarder…</button>
+      <button id="importer" type="button">Importer…</button>
+    </div>
+    <label class="champ">Titre <input id="titre" maxlength="80"></label>
+    <div class="rangee">
+      <button id="logo" type="button"></button>
+      <button id="logo-retirer" type="button" class="discret">Retirer le logo</button>
+    </div>
+    <div id="theme"></div>
+    <div id="equipes"></div>
+  </section>
+
+  <section class="etoiles" aria-label="Étoiles">
+    <h2>Étoiles</h2>
+    <div id="liste"></div>
+    <label class="champ" for="apparition">Apparition des joueurs et joueuses</label>
+    <div class="rangee essai">
+      <select id="apparition"></select>
+      <button id="essayer" type="button" title="Joue l'animation dans l'aperçu seulement">Essayer</button>
+    </div>
+    <div class="rangee">
+      <button id="ajouter" type="button">Ajouter une étoile</button>
+      <button id="effacer" type="button" class="discret">Effacer les gagnants</button>
+    </div>
+  </section>
+
+  <section class="public" aria-label="Écran public">
+    <h2>Écran public</h2>
+    <div class="rangee">
+      <button id="ouvrir" type="button"></button>
+      <select id="ecran" aria-label="Écran à utiliser"></select>
+    </div>
+    <p id="etat-ecran" role="status"></p>
+    <div id="cadre"><iframe id="apercu" src="public.html" title="Aperçu de l'écran public" tabindex="-1"></iframe></div>
+    <div class="avance">
+      <button id="precedent" type="button">Précédent</button>
+      <button id="suivant" type="button"></button>
+    </div>
+    <div class="annulation">
+      <button id="annuler-direct" type="button">Annuler la sélection</button>
+      <select id="annulation" aria-label="Animation d'annulation"></select>
+      <button id="essayer-annulation" type="button" title="Joue l'animation dans l'aperçu seulement">Essayer</button>
+      <input id="texte-carton" maxlength="80" aria-label="Texte du carton">
+    </div>
+    <div class="rangee">
+      <button id="attente" type="button">Attente</button>
+      <button id="ouverture" type="button">Ouverture</button>
+      <button id="vote" type="button">Vote</button>
+      <button id="toutes" type="button">Toutes</button>
+      <button id="noir" type="button">Noir</button>
+    </div>
+    <button id="secours" type="button">Écran de secours</button>
+    <div class="rangee troupes"><button id="troupe0" type="button"></button><button id="troupe1" type="button"></button></div>
+    <div id="chrono" class="rangee" hidden><strong></strong> <button id="prolonger" type="button">Ajouter 30 s</button></div>
+    <p class="aide">Flèches ou télécommande : avancer, reculer. Ctrl+Z : annuler la sélection. Touche S ou F9 : écran de secours, puis retour. Touche B : écran noir.</p>
+  </section>
+</main>
+<div id="message" role="status" hidden><span></span> <button type="button" id="annuler">Annuler</button></div>
+<script src="themes.js"></script>
+<script src="commun.js"></script>
+<script src="regie.js"></script>
+</body>
+</html>
