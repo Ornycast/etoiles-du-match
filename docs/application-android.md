@@ -1,4 +1,5 @@
-[Accueil](../README.md) · [Prise en main rapide](prise-en-main.md) · [Guide avancé](guide-avance.md) · **Application Android**
+| [🏠 Page d'accueil](../README.md) | [Prise en main rapide](prise-en-main.md) | [Guide avancé](guide-avance.md) | **Application Android** |
+| --- | --- | --- | --- |
 
 # Application Android
 
@@ -47,5 +48,8 @@ L’application cherche les nouvelles versions à l’ouverture. Touchez **Tél�
 - Le choix d’un fichier par défaut, les versions précédentes et les fichiers récents
 
 ---
+
+| [🏠 Page d'accueil](../README.md) | [Prise en main rapide](prise-en-main.md) | [Guide avancé](guide-avance.md) | **Application Android** |
+| --- | --- | --- | --- |
 
 *Guide de la version 1.14. Les équipes et les noms des captures sont fictifs ; la photo d’exemple est un portrait de la NASA, du domaine public.*

@@ -1,4 +1,5 @@
-[Accueil](../README.md) · **Prise en main rapide** · [Guide avancé](guide-avance.md) · [Application Android](application-android.md)
+| [🏠 Page d'accueil](../README.md) | **Prise en main rapide** | [Guide avancé](guide-avance.md) | [Application Android](application-android.md) |
+| --- | --- | --- | --- |
 
 # Prise en main rapide
 
@@ -67,5 +68,8 @@ La cérémonie se termine par le récapitulatif des étoiles.
 | Le logiciel s’est fermé tout seul | Relancez-le, puis choisissez **Récupérer les modifications** |
 
 ---
+
+| [🏠 Page d'accueil](../README.md) | **Prise en main rapide** | [Guide avancé](guide-avance.md) | [Application Android](application-android.md) |
+| --- | --- | --- | --- |
 
 *Guide de la version 1.14. Les équipes et les noms des captures sont fictifs ; la photo d’exemple est un portrait de la NASA, du domaine public.*

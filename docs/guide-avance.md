@@ -1,4 +1,5 @@
-[Accueil](../README.md) · [Prise en main rapide](prise-en-main.md) · **Guide avancé** · [Application Android](application-android.md)
+| [🏠 Page d'accueil](../README.md) | [Prise en main rapide](prise-en-main.md) | **Guide avancé** | [Application Android](application-android.md) |
+| --- | --- | --- | --- |
 
 # Guide avancé
 
@@ -178,5 +179,8 @@ Le logiciel cherche les nouvelles versions au lancement. Un bandeau propose de t
 | Le fond d’une photo est mal retiré | Prenez une photo où la personne se détache du fond, ou décochez **Retirer le fond** |
 
 ---
+
+| [🏠 Page d'accueil](../README.md) | [Prise en main rapide](prise-en-main.md) | **Guide avancé** | [Application Android](application-android.md) |
+| --- | --- | --- | --- |
 
 *Guide de la version 1.14. Les équipes et les noms des captures sont fictifs ; la photo d’exemple est un portrait de la NASA, du domaine public.*
