@@ -22,6 +22,7 @@ contextBridge.exposeInMainWorld('pont', {
   telechargerMaj: () => ipcRenderer.invoke('maj-telecharger'),
   installerMaj: () => ipcRenderer.invoke('maj-installer'),
   surProgressionMaj: ecouter('maj-progression'),
+  surDemandeFermeture: ecouter('demander-fermeture'),
   surEcrans: ecouter('ecrans'),
   surTouche: ecouter('touche'),
   surAffichage: ecouter('affichage'),

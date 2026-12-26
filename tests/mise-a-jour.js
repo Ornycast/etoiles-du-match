@@ -54,6 +54,7 @@ const attendre = (ms) => new Promise((r) => { setTimeout(r, ms); });
   await regie.click('#ouvrir');
   await regie.waitForFunction(() => document.querySelector('#maj').hidden);
   await regie.click('#ouvrir');
+  await regie.click('#fermer-public');
   await regie.waitForFunction(() => !document.querySelector('#maj').hidden);
   await regie.click('#maj-agir');
   await bandeau("n'a pas pu être installée");

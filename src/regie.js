@@ -999,6 +999,7 @@ function dessinerMatch() {
 
 function majEcrans(etat) {
   etatEcrans = etat;
+  if (!etat.ouvert) $('confirmer-fermeture').close();
   const choix = etat.ecrans.map((e) => new Option(
     `${e.numero}. ${e.nom}, ${e.largeur} × ${e.hauteur}${e.regie ? ' (écran de la régie)' : e.position ? ` (${e.position})` : ''}`, e.id, false, e.id === etat.cible));
   choix.push(new Option('Dans une fenêtre à déplacer', 'fenetre', false, etat.cible === null));
@@ -1161,7 +1162,14 @@ $('effacer').onclick = () => {
   modifie();
   avertir('Gagnants effacés.', () => { match.etoiles = avant; dessinerEtoiles(); modifie(); });
 };
-$('ouvrir').onclick = () => (etatEcrans.ouvert ? pont.fermerPublic() : pont.ouvrirPublic());
+// Fermer l'écran public demande toujours une confirmation, d'où que vienne la demande.
+function confirmerFermeture() {
+  if (etatEcrans.ouvert && !$('confirmer-fermeture').open) $('confirmer-fermeture').showModal();
+}
+$('ouvrir').onclick = () => (etatEcrans.ouvert ? confirmerFermeture() : pont.ouvrirPublic());
+$('garder-public').onclick = () => $('confirmer-fermeture').close();
+$('fermer-public').onclick = () => { $('confirmer-fermeture').close(); pont.fermerPublic(); };
+pont.surDemandeFermeture?.(confirmerFermeture);
 $('ecran').onchange = () => pont.choisirEcran($('ecran').value === 'fenetre' ? 'fenetre' : Number($('ecran').value));
 $('reperer').onclick = () => pont.repererEcrans();
 $('passer').onclick = passerEtoile;

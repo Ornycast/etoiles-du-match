@@ -10,6 +10,7 @@ const miseAJour = require('./mise-a-jour');
 const MAC = process.platform === 'darwin';
 let regie = null;
 let ecranPublic = null;
+let enQuittant = false;
 let ecranChoisi = null;
 let dernierEnvoi = null;
 let veille = null;
@@ -98,6 +99,27 @@ function fermerPublic() {
   if (ecranPublic) ecranPublic.destroy();
 }
 
+// Échap ou la croix de la fenêtre : la question est posée dans la régie, le public ne voit rien.
+// Si l'écran public recouvre la régie, elle ne peut s'afficher que par-dessus.
+let questionPosee = false;
+async function demanderFermeture() {
+  if (!ecranPublic || !regie) return;
+  if (ecranCible()?.id !== ecranDeLaRegie().id) {
+    if (regie.isMinimized()) regie.restore();
+    regie.focus();
+    regie.webContents.send('demander-fermeture');
+    return;
+  }
+  if (questionPosee) return;
+  questionPosee = true;
+  const { response } = await dialog.showMessageBox(ecranPublic, {
+    type: 'question', message: "Fermer l'écran public ?", detail: 'Le public ne verra plus rien.',
+    buttons: ["Fermer l'écran", "Garder l'écran affiché"], defaultId: 1, cancelId: 1, noLink: true,
+  });
+  questionPosee = false;
+  if (response === 0) fermerPublic();
+}
+
 function ouvrirPublic() {
   demandeActive = true;
   if (ecranPublic) ecranPublic.destroy();
@@ -133,9 +155,14 @@ function ouvrirPublic() {
   // Une télécommande ou un clavier doit marcher même si l'écran public a reçu le clic.
   fenetre.webContents.on('before-input-event', (evt, touche) => {
     if (touche.type !== 'keyDown') return;
-    if (touche.key === 'Escape') fermerPublic();
+    if (touche.key === 'Escape') demanderFermeture();
     else if (regie) regie.webContents.send('touche', (touche.control || touche.meta) && touche.key.toLowerCase() === 'z' ? 'Ctrl+Z' : touche.key);
     evt.preventDefault();
+  });
+  fenetre.on('close', (evt) => {
+    if (enQuittant) return;
+    evt.preventDefault();
+    demanderFermeture();
   });
   fenetre.on('closed', () => {
     if (ecranPublic !== fenetre) return;
@@ -319,4 +346,5 @@ app.whenReady().then(() => {
     if (quoi.some((q) => q === 'bounds' || q === 'scaleFactor' || q === 'rotation')) changementEcrans();
   });
 });
+app.on('before-quit', () => { enQuittant = true; });
 app.on('window-all-closed', () => app.quit());

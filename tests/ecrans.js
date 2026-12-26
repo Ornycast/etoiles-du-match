@@ -47,7 +47,40 @@ const dit = (regie, texte) => regie.waitForFunction((t) => document.querySelecto
   await regie.selectOption('#ecran', 'fenetre');
   await dit(regie, 'dans une fenêtre');
   await regie.selectOption('#ecran', '3');
+  // Fermer l'écran public demande confirmation : bouton, touche Échap ou croix de la fenêtre.
+  const question = regie.locator('#confirmer-fermeture');
+  const ouvert = () => regie.evaluate(() => etatEcrans.ouvert);
+  await regie.waitForTimeout(1500);
   await regie.click('#ouvrir');
+  await question.waitFor();
+  await regie.screenshot({ path: path.join('captures', 'confirmer-fermeture.png') });
+  await regie.keyboard.press('Escape');
+  await question.waitFor({ state: 'hidden' });
+  assert.ok(await ouvert(), "l'écran public reste affiché");
+  const parPublic = (action) => app.evaluate(({ BrowserWindow }, a) => {
+    const f = BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().endsWith('public.html'));
+    if (a === 'croix') f.close();
+    else f.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+  }, action);
+  for (const action of ['croix', 'echap']) {
+    await parPublic(action);
+    await question.waitFor();
+    await regie.click('#garder-public');
+    assert.ok(await ouvert(), `${action} : l'écran public reste affiché`);
+  }
+  // Par-dessus la régie, la question passe devant l'écran public.
+  await regie.selectOption('#ecran', '1');
+  await dit(regie, 'Échap');
+  await regie.waitForTimeout(1500);
+  await app.evaluate(({ dialog }) => { globalThis.questions = []; dialog.showMessageBox = async (_f, q) => { globalThis.questions.push(q.message); return { response: 1 }; }; });
+  await parPublic('echap');
+  await regie.waitForTimeout(300);
+  assert.deepEqual(await app.evaluate(() => globalThis.questions), ["Fermer l'écran public ?"]);
+  assert.ok(await ouvert());
+  await regie.selectOption('#ecran', '3');
+  await dit(regie, "sur l'écran 3");
+  await regie.click('#ouvrir');
+  await regie.click('#fermer-public');
   await dit(regie, 'non affiché');
   await regie.click('#reperer');
   await regie.waitForTimeout(1000);
