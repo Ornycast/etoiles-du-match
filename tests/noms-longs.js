@@ -81,7 +81,7 @@ function controler() {
       }, theme);
       for (const [genre, noms] of Object.entries(NOMS)) {
         for (const avecLogo of [false, 1, 1.2, 'max']) {
-          const joueurs = (n) => noms.joueurs.map((nom, i) => ({ id: `${n}-${i}`, nom, numero: String(i * 11), photo: '', detouree: '', garderFond: false }));
+          const joueurs = (n) => noms.joueurs.map((nom, i) => ({ id: `${n}-${i}`, nom, numero: String(i * 11), photo: i ? '' : logo, visagePhoto: { x: 0.5, y: 0.3, t: 0.2, r: 1 }, detouree: '', garderFond: false }));
           const etoile = (de, joueur) => ({ de, titre: '', joueur, autre: false, nom: '' });
           const match = {
             titre: genre === 'courants' ? "Match d'improvisation" : 'Grande finale du championnat régional des matchs d’improvisation théâtrale 2027',

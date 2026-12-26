@@ -1,4 +1,4 @@
-// Fenêtre cachée qui détoure les photos une par une, sans bloquer la régie.
+// Fenêtre cachée qui détoure les photos et y cherche les visages, une par une, sans bloquer la régie.
 const { BrowserWindow, ipcMain, protocol } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -58,7 +58,7 @@ function fermer() {
   fenetre = null;
 }
 
-async function traiter(octets) {
+async function traiter(travail, octets) {
   clearTimeout(sommeil);
   const id = ++numero;
   let recevoir;
@@ -69,10 +69,10 @@ async function traiter(octets) {
       recevoir = (_evt, reponse) => {
         if (reponse.id !== id) return;
         if (reponse.erreur) rejeter(new Error(reponse.erreur));
-        else resoudre(Buffer.from(reponse.resultat));
+        else resoudre(reponse.resultat);
       };
       ipcMain.on('detourage-rendu', recevoir);
-      ouvrir().then(() => fenetre && fenetre.webContents.send('detourage-tache', { id, octets }));
+      ouvrir().then(() => fenetre && fenetre.webContents.send('detourage-tache', { id, travail, octets }));
     });
   } finally {
     clearTimeout(limite);
@@ -82,10 +82,13 @@ async function traiter(octets) {
   }
 }
 
-function detourer(octets) {
-  const tache = file.then(() => traiter(octets));
+function confier(travail, octets) {
+  const tache = file.then(() => traiter(travail, octets));
   file = tache.catch(() => {});
   return tache;
 }
 
-module.exports = { installer, detourer, fermer };
+const detourer = async (octets) => Buffer.from(await confier('detourer', octets));
+const chercherVisage = (octets) => confier('visage', octets);
+
+module.exports = { installer, detourer, chercherVisage, fermer };

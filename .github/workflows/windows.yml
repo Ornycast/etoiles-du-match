@@ -35,6 +35,8 @@ jobs:
         run: npm test -- "$env:LOCALAPPDATA\Programs\EtoilesDuMatch\etoiles-du-match.exe"
       - name: Contrôler le choix de l'écran
         run: node tests/ecrans.js "$env:LOCALAPPDATA\Programs\EtoilesDuMatch\etoiles-du-match.exe"
+      - name: Contrôler les photos
+        run: node tests/photos.js "$env:LOCALAPPDATA\Programs\EtoilesDuMatch\etoiles-du-match.exe"
       - name: Contrôler les noms longs
         run: node tests/noms-longs.js "$env:LOCALAPPDATA\Programs\EtoilesDuMatch\etoiles-du-match.exe"
       - name: Contrôler la mise à jour

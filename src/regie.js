@@ -17,6 +17,7 @@ function matchNeuf() {
     texteAdresse: '',
     texteFinVote: 'Le vote est terminé',
     apparition: 'montee',
+    cadrer: true,
     annulation: 'carton',
     texteCarton: 'Erreur de manipulation !',
     bibliotheque: {},
@@ -508,11 +509,31 @@ async function detourerPhoto(joueur) {
   dessinerEquipes();
   dessinerEtoiles();
   modifie();
+  chercherVisages();
 }
 
 function detourerPhotosEnAttente() {
   for (const joueur of match.equipes.flatMap((e) => e.joueurs)) {
     if (joueur.photo && !joueur.detouree && !joueur.garderFond && !detourages.has(joueur.id)) detourerPhoto(joueur);
+  }
+  chercherVisages();
+}
+
+// Cherche les visages des photos montrées qui n'ont pas encore été regardées.
+const recherches = new Set();
+async function chercherVisages() {
+  for (const joueur of match.equipes.flatMap((e) => e.joueurs)) {
+    const champ = champVisage(joueur);
+    const { adresse } = photoDe(joueur);
+    if (!adresse || joueur[champ] !== undefined || detourages.has(joueur.id) || recherches.has(adresse)) continue;
+    recherches.add(adresse);
+    const visage = await pont.chercherVisage(adresse).catch(() => null);
+    recherches.delete(adresse);
+    // Entre-temps, la photo a pu changer ou le cercle être posé à la main.
+    if (photoDe(joueur).adresse !== adresse || joueur[champ] !== undefined) continue;
+    joueur[champ] = visage;
+    if (photoOuverte === joueur.id) dessinerEquipes();
+    modifie();
   }
 }
 
@@ -679,10 +700,44 @@ let photoOuverte = null; // personne dont les réglages de photo sont dépliés
 
 function choisirPhoto(joueur) {
   prendreImage((adresse) => {
-    Object.assign(joueur, { photo: adresse, detouree: '', garderFond: false });
+    Object.assign(joueur, { photo: adresse, detouree: '', garderFond: false, visagePhoto: undefined, visageDetouree: undefined });
     modifie();
     detourerPhoto(joueur);
   });
+}
+
+// Un cercle montre le visage repéré : on le déplace sur la photo et on règle sa taille.
+function reglageVisage(joueur) {
+  const champ = champVisage(joueur);
+  const aide = creer('p', { className: 'aide' });
+  const cercle = creer('span', { className: 'cercle' });
+  const taille = creer('input', { type: 'range', min: 4, max: 90, step: 1, ariaLabel: 'Taille du visage' });
+  const img = creer('img', { src: photoDe(joueur).adresse, alt: '', draggable: false });
+  const photo = creer('div', { className: 'photo-visage' }, img, cercle);
+  const montrer = () => {
+    const v = joueur[champ];
+    aide.textContent = v ? 'Si le cadrage ne va pas, déplacez le cercle sur le visage.'
+      : v === null ? 'Aucun visage trouvé. Cliquez sur le visage pour cadrer la photo.' : 'Recherche du visage…';
+    cercle.hidden = taille.hidden = !v;
+    if (!v) return;
+    taille.value = Math.round(v.t * 100);
+    Object.assign(cercle.style, { left: `${v.x * 100}%`, top: `${v.y * 100}%`, height: `${v.t * 100}%` });
+  };
+  const changer = (valeurs) => {
+    joueur[champ] = { t: 0.25, r: img.naturalWidth / img.naturalHeight, ...joueur[champ], ...valeurs };
+    montrer();
+    modifie();
+  };
+  const viser = (evt) => {
+    const cadre = photo.getBoundingClientRect();
+    const part = (v) => Math.min(1, Math.max(0, v));
+    changer({ x: part((evt.clientX - cadre.left) / cadre.width), y: part((evt.clientY - cadre.top) / cadre.height) });
+  };
+  photo.onpointerdown = (evt) => { if (!img.naturalWidth) return; photo.setPointerCapture(evt.pointerId); viser(evt); };
+  photo.onpointermove = (evt) => { if (photo.hasPointerCapture(evt.pointerId)) viser(evt); };
+  taille.oninput = () => changer({ t: Number(taille.value) / 100 });
+  montrer();
+  return creer('div', { className: 'reglage-visage' }, photo, creer('div', {}, aide, taille));
 }
 
 function optionsPhoto(joueur) {
@@ -693,17 +748,19 @@ function optionsPhoto(joueur) {
     dessinerEquipes();
     dessinerEtoiles();
     modifie();
+    chercherVisages();
   };
   return creer('div', { className: 'options-photo' },
     creer('label', {}, fond, ' Retirer le fond'),
     creer('button', { type: 'button', textContent: 'Changer', onclick: () => choisirPhoto(joueur) }),
     creer('button', { type: 'button', className: 'discret', textContent: 'Supprimer la photo', onclick: () => {
-      Object.assign(joueur, { photo: '', detouree: '', garderFond: false });
+      Object.assign(joueur, { photo: '', detouree: '', garderFond: false, visagePhoto: undefined, visageDetouree: undefined });
       photoOuverte = null;
       dessinerEquipes();
       dessinerEtoiles();
       modifie();
-    } }));
+    } }),
+    detourages.has(joueur.id) ? '' : reglageVisage(joueur));
 }
 
 function ligneJoueur(equipe, joueur, rang) {
@@ -872,6 +929,7 @@ function dessinerMatch() {
   dessinerTheme();
   $('titre').value = match.titre;
   $('apparition').value = match.apparition;
+  $('cadrer').checked = match.cadrer !== false;
   $('logo').textContent = match.logo ? 'Changer le logo' : 'Ajouter un logo';
   $('logo-retirer').hidden = !match.logo;
   dessinerTaillesLogos();
@@ -1004,6 +1062,7 @@ $('ajouter').onclick = () => {
   $('etoiles-prevues').lastElementChild.querySelector('.titre-libre').focus();
 };
 $('apparition').append(...Object.entries(APPARITIONS).map(([cle, nom]) => new Option(nom, cle)));
+$('cadrer').onchange = () => { match.cadrer = $('cadrer').checked; modifie(); };
 $('apparition').onchange = () => { match.apparition = $('apparition').value; modifie(); essayerApparition(); };
 $('annulation').append(...Object.entries(ANNULATIONS).map(([cle, nom]) => new Option(nom, cle)));
 $('annulation').onchange = () => { match.annulation = $('annulation').value; majCarton(); clearTimeout(minuterie); minuterie = setTimeout(enregistrer, 400); };

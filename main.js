@@ -209,7 +209,7 @@ ipcMain.handle('choisir-image', async () => {
   const choix = await dialog.showOpenDialog(regie, {
     title: 'Choisir une image',
     properties: ['openFile'],
-    filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg'] }],
+    filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'jfif', 'png', 'webp', 'avif', 'bmp', 'gif', 'svg'] }],
   });
   if (choix.canceled) return null;
   const source = choix.filePaths[0];
@@ -226,7 +226,7 @@ async function rangerImage(contenu, extension) {
 }
 
 // Une page locale n'a pas le droit de lire les pixels d'un fichier : l'image lui est donnée en clair.
-const TYPES = { '.jpg': 'jpeg', '.jpeg': 'jpeg', '.svg': 'svg+xml' };
+const TYPES = { '.jpg': 'jpeg', '.jpeg': 'jpeg', '.jfif': 'jpeg', '.svg': 'svg+xml' };
 ipcMain.handle('lire-image', async (_evt, adresse) => {
   const source = path.join(dossierImages(), path.basename(fileURLToPath(adresse)));
   const extension = path.extname(source).toLowerCase();
@@ -237,6 +237,12 @@ ipcMain.handle('lire-image', async (_evt, adresse) => {
 ipcMain.handle('detourer', async (_evt, adresse) => {
   const source = path.join(dossierImages(), path.basename(fileURLToPath(adresse)));
   return rangerImage(await detourage.detourer(await fs.promises.readFile(source)), '.png');
+});
+
+// Place du visage sur la photo, ou null.
+ipcMain.handle('chercher-visage', async (_evt, adresse) => {
+  const source = path.join(dossierImages(), path.basename(fileURLToPath(adresse)));
+  return detourage.chercherVisage(await fs.promises.readFile(source));
 });
 
 const FICHIERS = {

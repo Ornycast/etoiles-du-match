@@ -155,10 +155,15 @@ function gagnant(match, etoile) {
   return null;
 }
 
+// Le visage est repéré à part sur la photo d'origine et sur la photo détourée, qui n'ont pas les mêmes bords.
+// Sa place : centre x et y, hauteur t, en parts de l'image, et r, largeur de l'image sur sa hauteur.
+// Absent : pas encore cherché. null : aucun visage trouvé.
+const champVisage = (joueur) => (joueur.detouree && !joueur.garderFond ? 'visageDetouree' : 'visagePhoto');
+
 // La photo à montrer : détourée si possible, sinon l'originale.
 function photoDe(joueur) {
   const detouree = Boolean(joueur.detouree) && !joueur.garderFond;
-  return { adresse: detouree ? joueur.detouree : joueur.photo, detouree };
+  return { adresse: detouree ? joueur.detouree : joueur.photo, detouree, visage: joueur[champVisage(joueur)] };
 }
 
 function encre(couleur) {

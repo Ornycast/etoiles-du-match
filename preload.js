@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('pont', {
   choisirImage: () => ipcRenderer.invoke('choisir-image'),
   lireImage: (adresse) => ipcRenderer.invoke('lire-image', adresse),
   detourer: (adresse) => ipcRenderer.invoke('detourer', adresse),
+  chercherVisage: (adresse) => ipcRenderer.invoke('chercher-visage', adresse),
   exporter: (sorte, valeur, nom) => ipcRenderer.invoke('exporter', sorte, valeur, nom),
   importer: (sorte) => ipcRenderer.invoke('importer', sorte),
   afficher: (envoi) => ipcRenderer.send('afficher', envoi),

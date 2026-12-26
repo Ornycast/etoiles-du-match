@@ -75,6 +75,14 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   await regie.locator('.equipe').nth(1).locator('.vignette').first().click();
   await regie.waitForFunction(() => match.equipes[1].joueurs[0].detouree || match.equipes[1].joueurs[0].garderFond, null, { timeout: 90000 });
   assert.ok(await regie.evaluate(() => match.equipes[1].joueurs[0].detouree), 'le fond de la photo est retiré');
+  await regie.waitForFunction(() => match.equipes[1].joueurs[0].visageDetouree);
+  const placeVisage = await regie.evaluate(() => match.equipes[1].joueurs[0].visageDetouree);
+  assert.ok(Math.abs(placeVisage.x - 0.59) < 0.06 && placeVisage.y < 0.3 && placeVisage.t > 0.15 && placeVisage.t < 0.3, `visage mal placé : ${JSON.stringify(placeVisage)}`);
+  await regie.locator('.equipe:visible .vignette').first().click();
+  await regie.locator('.photo-visage').click({ position: { x: 20, y: 120 } });
+  assert.ok(await regie.evaluate((y) => match.equipes[1].joueurs[0].visageDetouree.y > y + 0.2, placeVisage.y), 'le cercle se déplace à la main');
+  await regie.evaluate((v) => { match.equipes[1].joueurs[0].visageDetouree = v; dessinerEquipes(); modifie(); }, placeVisage);
+  await regie.screenshot({ path: path.join(captures, 'visage.png') });
   await onglet(regie, 'vote');
   await regie.locator('.lien').fill('forms.gle/exemple');
 
@@ -113,6 +121,7 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   await regie.click('#annuler-direct');
   await ecran.waitForFunction(() => actuelle.classList.contains('formation') && !actuelle.classList.contains('designation'));
   // Avant leur entrée, les cartes attendent entièrement hors de l'écran, sur une ou deux rangées.
+  // La photo n'est pas mesurée : ce qui dépasse de son cadre est coupé.
   const visibles = await ecran.evaluate(() => {
     const { match, scene } = dernier;
     const vues = [];
@@ -120,7 +129,7 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
       for (const etoile of [scene.etoile, match.etoiles.findIndex((e) => e.de === 'public')]) {
         afficher({ match: { ...match, apparition }, scene: { type: 'annonce', etoile }, rejouer: true });
         for (const a of actuelle.getAnimations({ subtree: true })) { a.pause(); a.currentTime = 0; }
-        for (const e of actuelle.querySelectorAll('.carte, .carte *')) {
+        for (const e of actuelle.querySelectorAll('.carte, .carte *:not(.portrait *)')) {
           const r = e.getBoundingClientRect();
           if (r.width && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight) vues.push(`${apparition} ${etoile} ${e.className} ${Math.round(r.top)}`);
         }

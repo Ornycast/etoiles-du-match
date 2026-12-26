@@ -75,6 +75,20 @@ function portraitDe(joueur) {
   return img;
 }
 
+// Portrait dans son cadre. Le visage y prend toujours la même place et la même taille (voir .cadre) :
+// des photos très différentes donnent des portraits homogènes.
+function portraitCadre(joueur, cadrer) {
+  const portrait = element('div', 'portrait', joueur.photo ? undefined : joueur.numero || joueur.nom.trim()[0]);
+  if (!joueur.photo) return portrait;
+  const { visage } = photoDe(joueur);
+  portrait.append(portraitDe(joueur));
+  if (cadrer && visage) {
+    portrait.classList.add('cadre');
+    for (const cle of ['x', 'y', 't', 'r']) portrait.style.setProperty(`--v${cle}`, visage[cle]);
+  }
+  return portrait;
+}
+
 function teinter(e, couleur) {
   e.style.setProperty('--fond', couleur);
   e.style.setProperty('--texte', encre(couleur));
@@ -137,12 +151,11 @@ function infos(match, i) {
   };
 }
 
-function carteJoueur(joueur, rang, elue, couleurEtoile, rangs) {
+function carteJoueur(joueur, rang, elue, couleurEtoile, rangs, cadrer) {
   const carte = element('div', elue ? 'carte elue' : 'carte');
   carte.style.setProperty('--rang', rang);
   carte.dataset.joueur = joueur.id;
-  const portrait = element('div', 'portrait', joueur.photo ? undefined : joueur.numero || joueur.nom.trim()[0]);
-  if (joueur.photo) portrait.append(portraitDe(joueur));
+  const portrait = portraitCadre(joueur, cadrer);
   const nom = element('div', 'nom');
   nom.append(texteAjuste(joueur.nom.trim(), rangs === 1 ? 3.6 : 2.7, null, true));
   carte.append(portrait, nom);
@@ -224,7 +237,7 @@ const SCENES = {
       teinter(camp, equipe.couleur);
       const rangs = seule && joueurs.length <= 6 ? 1 : 2;
       camp.style.setProperty('--colonnes', Math.max(3, Math.ceil(joueurs.length / rangs)));
-      for (const joueur of joueurs) camp.append(carteJoueur(joueur, rang++, joueur.id === elu, couleurDonneur(match, etoile) || match.theme.accent, rangs));
+      for (const joueur of joueurs) camp.append(carteJoueur(joueur, rang++, joueur.id === elu, couleurDonneur(match, etoile) || match.theme.accent, rangs, match.cadrer !== false));
       camps.append(camp);
     }
     s.append(tete, camps);
@@ -344,15 +357,16 @@ const SCENES = {
   toutes(match) {
     const s = element('div');
     const remises = match.etoiles.map((_, i) => i).filter((i) => gagnant(match, match.etoiles[i]));
+    const avecPhotos = remises.some((i) => gagnant(match, match.etoiles[i]).photo);
     for (const i of remises) {
       const x = infos(match, i);
-      const bande = element('div', 'bande');
+      const bande = element('div', avecPhotos ? 'bande avec-visage' : 'bande');
       teinter(bande, x.couleur);
       const par = element('div', 'par');
       par.append(texteAjuste(x.titre, 2.8, null, false));
       const nom = element('div', 'nom');
       nom.append(texteAjuste(x.nom, 13, null, false));
-      bande.append(dessinEtoile(x.donneur || match.theme.accent), nom, par);
+      bande.append(dessinEtoile(x.donneur || match.theme.accent), ...(avecPhotos ? [portraitCadre(x, true)] : []), nom, par);
       s.append(bande);
     }
     return s;

@@ -97,7 +97,7 @@ button[aria-pressed=true] { border-color: var(--action); }
 .choix svg { width: 16px; flex: none; margin-left: auto; stroke: #fff; stroke-width: 6; }
 .joueurs { margin: 12px 0; display: grid; gap: 6px; }
 .joueur { display: grid; grid-template-columns: 46px 56px 1fr 28px; gap: 6px; align-items: center; }
-.joueur .discret { text-decoration: none; font-size: 20px; line-height: 1; }
+.joueur > .discret { text-decoration: none; font-size: 20px; line-height: 1; }
 .vignette { width: 46px; height: 46px; padding: 0; overflow: hidden; font-size: 13px; color: var(--second); }
 .vignette[data-etat=encours] { opacity: .55; }
 .options-photo { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 4px 0 10px; }
@@ -197,3 +197,12 @@ summary { cursor: pointer; padding: 6px 0; }
 #message button:hover { background: none; }
 #message[hidden] { display: none; }
 #panneau-vote .champ { margin-bottom: 12px; }
+
+/* Place du visage sur la photo */
+.case { display: flex; align-items: center; gap: 8px; }
+.reglage-visage { flex: 1 0 100%; display: flex; gap: 14px; align-items: center; }
+.reglage-visage > div:last-child { flex: 1; min-width: 0; display: grid; gap: 8px; }
+.photo-visage { position: relative; flex: none; overflow: hidden; border-radius: 4px; background: #5a6066; cursor: crosshair; touch-action: none; }
+.photo-visage img { display: block; max-width: 170px; max-height: 190px; user-select: none; }
+.cercle { position: absolute; aspect-ratio: .82; translate: -50% -50%; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #000, 0 0 0 999px #0006; pointer-events: none; }
+.cercle[hidden] { display: none; }

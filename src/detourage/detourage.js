@@ -8,7 +8,10 @@ const ECART = [0.229, 0.224, 0.225];
 
 ort.env.wasm.wasmPaths = new URL('./', import.meta.url).href;
 ort.env.wasm.numThreads = Math.min(4, navigator.hardwareConcurrency || 1);
-const session = ort.InferenceSession.create(new URL('modele.onnx', import.meta.url).href, { executionProviders: ['wasm'] });
+
+// Chaque modèle n'est chargé qu'au premier besoin.
+const sessions = {};
+const modele = (nom) => (sessions[nom] ??= ort.InferenceSession.create(new URL(nom, import.meta.url).href, { executionProviders: ['wasm'] }));
 
 function toile(largeur, hauteur) {
   const c = new OffscreenCanvas(largeur, hauteur);
@@ -26,7 +29,7 @@ async function masque(image, largeur, hauteur) {
   for (let i = 0; i < data.length; i += 4) max = Math.max(max, data[i], data[i + 1], data[i + 2]);
   for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) entree[c * n + i] = (data[i * 4 + c] / max - MOYENNE[c]) / ECART[c];
 
-  const s = await session;
+  const s = await modele('modele.onnx');
   const sortie = (await s.run({ [s.inputNames[0]]: new ort.Tensor('float32', entree, [1, 3, COTE, COTE]) }))[s.outputNames[0]].data;
   const pixels = new ImageData(COTE, COTE);
   for (let i = 0; i < n; i++) pixels.data[i * 4 + 3] = Math.min(1, Math.max(0, sortie[i])) * 255;
@@ -78,9 +81,50 @@ async function detourer(octets) {
   return new Uint8Array(await (await finale.canvas.convertToBlob({ type: 'image/png' })).arrayBuffer());
 }
 
-window.atelier.surTache(async ({ id, octets }) => {
+// Où est le visage, sans chercher à savoir de qui : modèle YuNet, sur la photo ajustée dans un carré.
+// Il voit mal les visages très grands : la photo est aussi essayée en plus petit.
+const CARRE = 640;
+async function chercherVisage(octets) {
+  const image = await createImageBitmap(new Blob([octets]), { imageOrientation: 'from-image' });
+  const s = await modele('visages.onnx');
+  let mieux = null;
+  for (const cote of [CARRE, CARRE / 2, CARRE / 4]) {
+    const echelle = cote / Math.max(image.width, image.height);
+    const [l, h] = [image.width * echelle, image.height * echelle];
+    const ctx = toile(CARRE, CARRE);
+    ctx.fillStyle = '#808080';
+    ctx.fillRect(0, 0, CARRE, CARRE);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(image, 0, 0, l, h);
+    const { data } = ctx.getImageData(0, 0, CARRE, CARRE);
+    const n = CARRE * CARRE;
+    const entree = new Float32Array(3 * n);
+    for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) entree[c * n + i] = data[i * 4 + 2 - c]; // bleu, vert, rouge
+    const sortie = await s.run({ [s.inputNames[0]]: new ort.Tensor('float32', entree, [1, 3, CARRE, CARRE]) });
+    for (const pas of [8, 16, 32]) {
+      const colonnes = CARRE / pas;
+      const [classe, objet, boite] = ['cls', 'obj', 'bbox'].map((nom) => sortie[`${nom}_${pas}`].data);
+      for (let i = 0; i < classe.length; i++) {
+        const sur = Math.sqrt(Math.max(0, classe[i]) * Math.max(0, objet[i]));
+        if (sur < 0.7) continue;
+        const t = Math.exp(boite[i * 4 + 3]) * pas / h;
+        // S'il y a plusieurs visages, le plus grand est celui de la personne photographiée.
+        const note = sur * sur * t;
+        if (mieux && note <= mieux.note) continue;
+        mieux = { note, t, x: ((i % colonnes) + boite[i * 4]) * pas / l, y: (Math.floor(i / colonnes) + boite[i * 4 + 1]) * pas / h, r: image.width / image.height };
+      }
+    }
+  }
+  if (!mieux) return null;
+  const { x, y, t, r } = mieux;
+  return { x, y, t, r };
+}
+
+const TRAVAUX = { detourer, visage: chercherVisage };
+
+window.atelier.surTache(async ({ id, travail, octets }) => {
   try {
-    window.atelier.rendre({ id, resultat: await detourer(octets) });
+    window.atelier.rendre({ id, resultat: await TRAVAUX[travail](octets) });
   } catch (erreur) {
     window.atelier.rendre({ id, erreur: String(erreur?.message || erreur) });
   }

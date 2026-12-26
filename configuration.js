@@ -9,7 +9,7 @@ const VALIDES = {
   'etoiles-du-match': (c) => Array.isArray(c?.equipes) && c.equipes.length === 2 && Array.isArray(c.etoiles),
   'etoiles-theme': (c) => typeof c?.nom === 'string' && typeof c.fond === 'string',
 };
-const NOM_IMAGE = /^[0-9a-f]{20}\.(jpg|jpeg|png|webp|gif|svg)$/;
+const NOM_IMAGE = /^[0-9a-f]{20}\.(jpg|jpeg|jfif|png|webp|avif|bmp|gif|svg)$/;
 
 function parcourir(valeur, changer) {
   if (typeof valeur === 'string') return changer(valeur);
