@@ -201,7 +201,7 @@ const SCENES = {
   ouverture(match) {
     const s = element('div');
     const rangee = element('div', 'rangee');
-    for (const etoile of match.etoiles) rangee.append(dessinEtoile(couleurDonneur(match, etoile) || match.theme.accent));
+    for (const etoile of match.etoiles.filter((e) => etapeActive(match, cleEtoile(e)))) rangee.append(dessinEtoile(couleurDonneur(match, etoile) || match.theme.accent));
     s.append(rangee, texteAjuste('Les étoiles du match', 17, 0.4, false));
     if (match.titre.trim()) s.append(element('p', '', match.titre));
     return s;
@@ -361,7 +361,7 @@ const SCENES = {
 
   toutes(match) {
     const s = element('div');
-    const remises = match.etoiles.map((_, i) => i).filter((i) => gagnant(match, match.etoiles[i]));
+    const remises = match.etoiles.map((_, i) => i).filter((i) => gagnant(match, match.etoiles[i]) && etapeActive(match, cleEtoile(match.etoiles[i])));
     const avecPhotos = remises.some((i) => gagnant(match, match.etoiles[i]).photo);
     for (const i of remises) {
       const x = infos(match, i);
@@ -433,7 +433,18 @@ function afficher(envoi) {
   ajusterTout();
   // Une correction pendant l'affichage remplace la scène sans rejouer l'animation.
   if (agrandir) agrandirCarte(ancienne, nouvelle);
-  if (ancienne) setTimeout(() => ancienne.remove(), agrandir ? DUREE_TRANSITION : change ? 900 : 0);
+  const vitesse = vitesseDe(match);
+  regler(nouvelle, vitesse);
+  if (agrandir) regler(ancienne, vitesse);
+  if (ancienne) setTimeout(() => ancienne.remove(), (agrandir ? DUREE_TRANSITION : change ? 900 : 0) / vitesse);
+}
+
+// Accélère ou ralentit les animations de passage, sans toucher au décor ni au compte à rebours.
+function regler(element, vitesse) {
+  if (vitesse === 1) return;
+  for (const a of element.getAnimations({ subtree: true })) {
+    if (a.animationName !== 'vide' && a.effect.getTiming().iterations !== Infinity) a.updatePlaybackRate(vitesse);
+  }
 }
 
 function jouerEffet({ match, scene, effet }) {

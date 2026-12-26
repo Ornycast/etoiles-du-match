@@ -51,6 +51,13 @@ section + section { border-left: 1px solid var(--trait); }
 .corps > h3:first-child { margin-top: 0; }
 #etoiles-prevues { list-style: none; padding: 0; display: grid; gap: 6px; }
 #etoiles-prevues li { display: flex; align-items: center; gap: 10px; min-height: 38px; }
+.vitesse { display: flex; align-items: center; gap: 10px; color: var(--second); }
+.vitesse input { flex: 1; min-width: 0; padding: 0; accent-color: var(--texte); }
+#vitesse-valeur { color: var(--second); font-weight: 400; }
+#etapes-reglables { list-style: none; padding: 0; display: grid; gap: 2px; margin-bottom: 14px; }
+#etapes-reglables .case { padding: 4px 0; }
+#etapes-reglables .suite { padding-left: 28px; }
+#etapes-reglables .case:has(:disabled) { color: var(--second); }
 .essai { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 #texte-carton { margin-top: 8px; }
 #commandes h2 { margin: 22px 0 6px; }

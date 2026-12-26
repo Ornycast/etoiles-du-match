@@ -30,12 +30,21 @@ const VUES_REGLAGE = [
 const vueChoisie = Object.fromEntries(Object.entries(VUES_RUBRIQUE).map(([rubrique, vues]) => [rubrique, rubrique === 'vote' ? 'vote' : vues[0]]));
 let personneSuivie = null;
 
+// Une étape de la liste « Étapes de la cérémonie » peut montrer un écran qui n'a pas de bouton sous l'aperçu.
+const etapeApercu = () => (ongletActif.rubrique === 'ceremonie' ? etapeSuivie : null);
+
 const vueApercu = () => (mode === 'preparer' ? vueChoisie[ongletActif.rubrique] : undefined);
 
 function equipeApercu() {
+  if (etapeApercu()?.equipe !== undefined) return etapeSuivie.equipe;
   const n = Number(ongletActif.equipes.slice(-1));
   const nommee = (e) => joueursNommes(match.equipes[e]).length > 0;
   return ongletActif.rubrique !== 'equipes' && !nommee(n) && nommee(1 - n) ? 1 - n : n;
+}
+
+function etoileApercu(n) {
+  const suivie = etapeApercu()?.etoile;
+  return match.etoiles[suivie] ? suivie : match.etoiles.findIndex((e) => e.de === 1 - n);
 }
 
 // Copie du match où chaque écran a de quoi s'afficher.
@@ -56,7 +65,7 @@ function matchExemple(vue, n) {
   });
   const copie = { ...match, equipes };
   copie.etoiles = match.etoiles.map((etoile, i) => {
-    const montree = vue === 'toutes' || (vue === 'personne' && etoile.de === 1 - n);
+    const montree = vue === 'toutes' || (vue === 'personne' && i === etoileApercu(n));
     if (!montree || (vue === 'toutes' && gagnant(match, etoile))) return etoile;
     if (vue === 'toutes') exemple ||= "Gagnants d'exemple.";
     const cible = vue === 'personne' ? n : equipesPossibles(etoile)[0];
@@ -72,7 +81,7 @@ function matchExemple(vue, n) {
 }
 
 function sceneApercu(vue, n) {
-  const etoile = match.etoiles.findIndex((e) => e.de === 1 - n);
+  const etoile = etoileApercu(n);
   const duree = match.dureeVote;
   return {
     equipe: { type: 'annonce', etoile },
@@ -97,7 +106,9 @@ function ceQueVoitLePublic() {
 const envoyerApercu = (envoi) => $('apercu').contentWindow.postMessage(envoi, '*');
 
 // Seule la régie reçoit cet envoi. « options » : une animation à jouer.
+let finEssai = null;
 function montrerApercu(options = {}) {
+  clearTimeout(finEssai);
   const vue = vueApercu();
   $('corps-public').classList.toggle('previsualisation', Boolean(vue));
   if (!vue) return envoyerApercu({ match, scene, ...options });
@@ -114,7 +125,7 @@ function dessinerVues(vue) {
   if ($('vues').dataset.rubrique !== ongletActif.rubrique) {
     $('vues').dataset.rubrique = ongletActif.rubrique;
     $('vues').replaceChildren(...vues.map((cle) => {
-      const bouton = creer('button', { type: 'button', textContent: VUES[cle], onclick: () => choisirVue(cle) });
+      const bouton = creer('button', { type: 'button', textContent: VUES[cle], onclick: () => { etapeSuivie = null; choisirVue(cle); } });
       bouton.dataset.vue = cle;
       return bouton;
     }));
@@ -129,6 +140,13 @@ function choisirVue(cle, options) {
 
 // Joue l'apparition dans l'aperçu sans rien changer sur l'écran du public.
 function essayerApparition() { choisirVue('equipe', { calme: false, rejouer: true }); }
+function essayerVitesse() {
+  const vue = vueApercu();
+  const n = equipeApercu();
+  envoyerApercu({ match: matchExemple(vue, n).copie, scene: { type: vue === 'attente' ? 'ouverture' : 'attente' }, calme: true });
+  clearTimeout(finEssai);
+  finEssai = setTimeout(() => montrerApercu({ calme: false, rejouer: true }), 500);
+}
 function essayerAnnulation() { montrerApercu({ calme: false, ...effetChoisi() }); }
 
 function suivreReglage({ target }) {

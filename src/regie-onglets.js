@@ -13,18 +13,21 @@ function listeOnglets() {
     rubrique: [rubrique('equipes', 'Équipes'), rubrique('ceremonie', 'Cérémonie'), rubrique('vote', 'Vote du public'),
       rubrique('apparence', 'Apparence'), rubrique('projection', 'Projection'), rubrique('verifier', 'Vérifier', aVerifier())],
     equipes: match.equipes.map((e, n) => ({ cle: `equipe${n}`, nom: nomEquipe(n), couleur: e.couleur, panneau: $('equipes').children[n] })),
+    // Une étoile désactivée n'a pas d'onglet, sauf si elle est à l'écran.
     etoiles: match.etoiles.map((e, i) => ({
       cle: `etoile${i}`, aide: annonceEtoile(match, e), nom: typeof e.de === 'number' ? nomEquipe(e.de) : e.de === 'public' ? 'Public' : titreEtoile(match, e),
-      couleur: couleurDonneur(match, e) || GLACE, etoile: true, direct: !masque(scene) && scene.etoile === i, panneau: $('liste').children[i],
+      couleur: couleurDonneur(match, e) || GLACE, etoile: true, direct: !masque(scene) && scene.etoile === i, panneau: $('liste').children[i], masque: !etapeActive(match, cleEtoile(e)),
     })),
   };
 }
 
 function majOnglets() {
   majModes();
-  for (const [partie, liste] of Object.entries(listeOnglets())) {
-    if (liste.some((o) => !o.panneau)) continue; // la page se dessine encore
-    if (!liste.some((o) => o.cle === ongletActif[partie])) ongletActif[partie] = liste[0].cle;
+  for (const [partie, tous] of Object.entries(listeOnglets())) {
+    if (tous.some((o) => !o.panneau)) continue; // la page se dessine encore
+    const liste = tous.filter((o) => !o.masque || o.direct);
+    for (const o of tous) if (!liste.includes(o)) o.panneau.hidden = true;
+    if (!liste.some((o) => o.cle === ongletActif[partie])) ongletActif[partie] = liste[0]?.cle;
     const barre = $(`onglets-${partie}`);
     const focus = barre.contains(document.activeElement) && document.activeElement.dataset.onglet;
     barre.replaceChildren(...liste.map(({ cle, nom, aide = nom, couleur, etoile, direct, points, panneau }) => {

@@ -23,7 +23,7 @@ function verifications() {
   const [a, b] = effectifs;
   if (a !== b) noter(false, `Équipes déséquilibrées : ${a} contre ${b}`, '', ['equipes', `equipe${a < b ? 0 : 1}`]);
 
-  if (match.etoiles.some((e) => e.de === 'public')) {
+  if (match.etoiles.some((e) => e.de === 'public') && etapeActive(match, 'vote')) {
     const vers = ['vote'];
     noter(voteVisible(), voteVisible() ? 'Lien de vote renseigné' : match.vote.trim() ? "Lien de vote invalide" : 'Lien de vote vide', voteVisible() ? '' : 'Le QR code ne sera pas affiché.', vers);
   }

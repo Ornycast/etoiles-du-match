@@ -171,6 +171,16 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   await apercuMontre('formation');
   await regie.waitForTimeout(3000);
   await regie.screenshot({ path: path.join(captures, 'previsualisation-apparence.png') });
+  // La vitesse règle toutes les animations de passage, et seulement elles.
+  await regie.locator('#vitesse').fill('50');
+  assert.equal(await regie.evaluate(() => match.vitesse), 0.5);
+  await previsu.waitForFunction(() => actuelle.classList.contains('attente'));
+  await previsu.waitForFunction(() => {
+    const passages = actuelle.getAnimations({ subtree: true });
+    return actuelle.classList.contains('formation') && passages.length > 0 && passages.every((a) => a.playbackRate === 0.5);
+  });
+  await regie.screenshot({ path: path.join(captures, 'vitesse.png') });
+  await regie.locator('#vitesse').fill('100');
   await regie.click('#essayer-annulation');
   await previsu.waitForFunction(() => effetEnCours);
   await jouer(regie);
@@ -342,6 +352,42 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   const noms = () => regie.evaluate(() => etapes().map((e) => e.nom));
   const [depart, nomsDepart] = [await etat(), await noms()];
   const gagnants = await regie.evaluate(() => match.etoiles.map((e) => gagnant(match, e)?.nom));
+  // Étapes désactivées : « Suivant » les saute, le déroulé ne les propose plus, et la configuration les retient.
+  await onglet(regie, 'ceremonie');
+  const cocher = (cle, oui) => regie.locator(`[data-reglage-etape="${cle}"]`).setChecked(oui);
+  await cocher('etoile-public', false);
+  await previsu.waitForFunction(() => actuelle.classList.contains('formation') && actuelle.textContent.includes('public'));
+  assert.ok(await regie.locator('[data-reglage-etape="grand-public"]').isDisabled(), 'pas de mise en grand sans étoile');
+  for (const cle of ['ouverture', 'grand-0', 'vote']) await cocher(cle, false);
+  await regie.screenshot({ path: path.join(captures, 'etapes.png') });
+  const chemin = () => regie.evaluate(() => {
+    const [avant, avantFilage] = [scene, filage];
+    if (!avantFilage) changerFilage(true);
+    const suite = [];
+    while (suite.length < 40) {
+      const s = suivante();
+      if (s) aller(s); else if (designableAuHasard().length) designerAuHasard(); else break;
+      suite.push(cleEtape(scene) + (scene.choisi ? '!' : ''));
+    }
+    const proposees = [...document.querySelectorAll('#etapes [data-etape]')].map((b) => b.dataset.etape);
+    const etoilesVues = document.querySelectorAll('#onglets-etoiles button').length;
+    changerFilage(false);
+    return { suite, proposees, etoilesVues };
+  });
+  assert.deepEqual(await chemin(), {
+    suite: ['annonce0', 'annonce0!', 'annonce1', 'annonce1!', 'revelation1', 'avant-vote', 'toutes'],
+    proposees: ['attente', 'annonce0', 'annonce1', 'revelation1', 'avant-vote', 'troupe0', 'troupe1', 'toutes'],
+    etoilesVues: 2,
+  });
+  await onglet(regie, 'ceremonie');
+  await cocher('vote', true);
+  await cocher('avant-vote', false);
+  await cocher('toutes', false);
+  await cocher('etoile-0', false);
+  assert.deepEqual((await chemin()).suite, ['annonce1', 'annonce1!', 'revelation1', 'vote']);
+  await regie.evaluate(() => inverserEquipes());
+  assert.deepEqual(await regie.evaluate(() => [...match.etapesMasquees].sort()), ['avant-vote', 'etoile-1', 'etoile-public', 'grand-1', 'ouverture', 'toutes'], 'les étapes suivent leur équipe');
+  await regie.evaluate((avant) => { inverserEquipes(); match.etapesMasquees = []; [match.equipes, match.etoiles] = JSON.parse(avant); dessinerEtoiles(); modifie(); }, depart);
   // Vérification avant match : effectifs, équilibre, photos, écran.
   await onglet(regie, 'verifier');
   const points = () => regie.locator('#verification .attention').allTextContents();

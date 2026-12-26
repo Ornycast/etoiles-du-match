@@ -53,6 +53,14 @@ function annonceEtoile(match, etoile) {
   return `L'étoile remise ${aLEquipe(match, 1 - etoile.de)} par ${avecArticle(match, etoile.de)}`;
 }
 
+// Les étapes désactivées sont nommées par ce qu'elles montrent : ouverture, etoile-0, grand-public, troupe-1…
+function cleEtoile(etoile) { return `etoile-${etoile.de}`; }
+function etapeActive(match, cle) { return !match.etapesMasquees?.includes(cle); }
+
+// Vitesse des transitions : 1 normale, 2 deux fois plus rapide.
+const VITESSE = { min: 0.25, max: 2 };
+function vitesseDe(match) { return Math.min(VITESSE.max, Math.max(VITESSE.min, Number(match.vitesse) || 1)); }
+
 function joueursNommes(equipe) { return equipe.joueurs.filter((j) => j.nom.trim()); }
 
 // Une équipe donne son étoile à l'équipe adverse ; les autres étoiles vont à n'importe qui.

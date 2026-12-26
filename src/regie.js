@@ -17,6 +17,8 @@ function matchNeuf() {
     texteAdresse: '',
     texteFinVote: 'Le vote est terminé',
     apparition: 'montee',
+    vitesse: 1,
+    etapesMasquees: [],
     cadrer: true,
     annulation: 'carton',
     texteCarton: 'Erreur de manipulation !',
@@ -53,25 +55,31 @@ const memeScene = (a, b) => a.type === b.type && a.etoile === b.etoile && a.equi
 // Rien ne s'enchaîne tout seul : la régie suit le rythme du maître ou de la maîtresse de cérémonie.
 function suivante(passer = false) {
   const ici = masque(scene) ? avantNoir : scene;
-  if (ici.type === 'attente') return { type: 'ouverture' };
-  if (ici.type === 'annonce' && !passer) return apresAnnonce(ici);
-  if (ici.type === 'avant-vote') return sceneVote();
+  const active = (cle) => etapeActive(match, cle);
+  if (ici.type === 'attente' && active('ouverture')) return { type: 'ouverture' };
+  // Sans mise en grand, l'étoile est finie dès que la personne est désignée.
+  const finie = ici.type === 'annonce' && ici.choisi && !miseEnGrand(ici.etoile) ? ici.etoile : -1;
+  if (ici.type === 'annonce' && !passer && finie < 0) return apresAnnonce(ici);
+  if (ici.type === 'avant-vote' && active('vote')) return sceneVote();
   if (ici.type === 'toutes') return null;
   if (ici.type === 'troupe' && troupeApres(ici.equipe)) return troupeApres(ici.equipe);
   // La régie peut commencer par l'équipe de son choix : on enchaîne sur celles qui restent.
-  const reste = match.etoiles.findIndex((_, i) => !remises.has(i));
-  if (reste >= 0) {
-    if (match.etoiles[reste].de === 'public') {
-      if (voteVisible() && !remises.has('vote')) return { type: 'avant-vote' };
-      if (!remises.has('troupes') && troupeApres(-1)) return troupeApres(-1);
+  const reste = match.etoiles.findIndex((e, i) => i !== finie && !remises.has(i) && active(cleEtoile(e)));
+  // Le vote et les pages des troupes viennent à la place de l'étoile du public, même si elle est désactivée.
+  const publique = match.etoiles.findIndex((e) => e.de === 'public');
+  if (publique >= 0 && (active('etoile-public') ? reste === publique : reste < 0 || reste > publique)) {
+    if (voteVisible() && !remises.has('vote')) {
+      if (active('avant-vote')) return { type: 'avant-vote' };
+      if (active('vote')) return sceneVote();
     }
-    return { type: 'annonce', etoile: reste };
+    if (!remises.has('troupes') && troupeApres(-1)) return troupeApres(-1);
   }
-  return match.etoiles.some((_, i) => remise(i)) ? { type: 'toutes' } : null;
+  if (reste >= 0) return { type: 'annonce', etoile: reste };
+  return active('toutes') && match.etoiles.some((_, i) => remise(i)) ? { type: 'toutes' } : null;
 }
 
 function troupeApres(n) {
-  const suite = match.equipes.findIndex((e, i) => i > n && !pageTroupe(e).vide);
+  const suite = match.equipes.findIndex((e, i) => i > n && !pageTroupe(e).vide && etapeActive(match, `troupe-${i}`));
   return suite < 0 ? null : { type: 'troupe', equipe: suite };
 }
 
@@ -106,7 +114,8 @@ let vues = new Set(); // étapes déjà montrées au public
 function dessinerEtapes() {
   const ici = masque(scene) ? avantNoir : scene;
   const active = document.activeElement?.dataset.etape;
-  $('etapes').replaceChildren(...etapes().map(({ nom, scene: s, bloque }) => {
+  const proposees = etapes().filter(({ scene: s }) => sceneActive(s) || cleEtape(s) === cleEtape(ici));
+  $('etapes').replaceChildren(...proposees.map(({ nom, scene: s, bloque }) => {
     const cle = cleEtape(s);
     const bouton = creer('button', { type: 'button', disabled: Boolean(bloque), title: bloque || '', onclick: () => allerEtape(s) }, creer('span', { textContent: nom }));
     bouton.dataset.etape = cle;
@@ -187,6 +196,8 @@ function montrer(nouvelle, options) {
     if (!scene.fin) lancerVote();
     voteEnCours = scene.fin ? scene : null;
   }
+  if (scene.type === 'avant-vote' && !etapeActive(match, 'vote')) remises.add('vote');
+  if (scene.type === 'annonce' && scene.choisi && !miseEnGrand(scene.etoile)) remises.add(scene.etoile);
   if (scene.type === 'troupe') remises.add('troupes');
   if (scene.type === 'revelation') remises.add(scene.etoile);
   // L'onglet de l'étoile présentée s'ouvre tout seul.
@@ -257,6 +268,7 @@ function majCommandes() {
   const attend = scene.type === 'annonce' && !remise(scene.etoile);
   $('passer').hidden = !attend;
   $('consigne').textContent = scene.type !== 'annonce' || !formation(match, match.etoiles[scene.etoile]).length ? ''
+    : scene.choisi && !miseEnGrand(scene.etoile) ? "Cliquez sur quelqu'un d'autre pour changer."
     : scene.choisi ? "Recliquez sur la personne pour l'afficher en grand, ou sur quelqu'un d'autre pour changer." : "Cliquez sur la personne dans l'aperçu pour la désigner.";
   $('precedent').disabled = !masque(scene) && historique.length === 0;
   majChrono();
@@ -322,6 +334,7 @@ function inverserEquipes() {
   match.etoiles.forEach((e, i) => { etoiles[etoileApres(i)] = typeof e.de === 'number' ? { ...e, de: 1 - e.de } : e; });
   match.etoiles = etoiles;
   match.equipes.reverse();
+  match.etapesMasquees = match.etapesMasquees.map((cle) => cle.replace(/-([01])$/, (_, n) => `-${1 - n}`));
 
   const suivre = (s) => {
     if (!s) return s;
@@ -883,7 +896,7 @@ function designer(i, id) {
   if (!enScene) return attribuer(i, dejaChoisi ? {} : { joueur: id });
   if (dejaChoisi && scene.choisi) {
     // Un double-clic involontaire ne doit pas dévoiler la personne avant l'annonce.
-    if (performance.now() - designeeA > DELAI_DOUBLE_CLIC) aller(suivante());
+    if (miseEnGrand(i) && performance.now() - designeeA > DELAI_DOUBLE_CLIC) aller(suivante());
     return;
   }
   designeeA = performance.now();
@@ -933,6 +946,7 @@ function dessinerEtoilesPrevues() {
 
 function dessinerEtoiles() {
   dessinerEtoilesPrevues();
+  dessinerEtapesReglables();
   $('liste').replaceChildren(...match.etoiles.map((etoile, i) => {
     const titre = creer('h3', {});
     titre.innerHTML = `<svg viewBox="0 0 100 97" aria-hidden="true"><path d="${ETOILE}"/></svg>`;
@@ -960,6 +974,12 @@ function dessinerEtoiles() {
   }));
 }
 
+function dessinerVitesse() {
+  const vitesse = vitesseDe(match);
+  $('vitesse').value = Math.round(vitesse * 100);
+  $('vitesse-valeur').textContent = vitesse === 1 ? 'Normale' : `${Math.round(vitesse * 100)} %`;
+}
+
 function majCarton() { $('texte-carton').hidden = match.annulation !== 'carton'; }
 
 function dessinerMatch() {
@@ -969,6 +989,7 @@ function dessinerMatch() {
   dessinerTheme();
   $('titre').value = match.titre;
   $('apparition').value = match.apparition;
+  dessinerVitesse();
   $('cadrer').checked = match.cadrer !== false;
   $('logo').textContent = match.logo ? 'Changer le logo' : 'Ajouter un logo';
   $('logo-retirer').hidden = !match.logo;
@@ -1061,6 +1082,7 @@ function chargerMatch(enregistre) {
   const neuf = matchNeuf();
   match = { ...neuf, ...enregistre, equipes: neuf.equipes.map((e, n) => ({ ...e, ...enregistre.equipes[n] })) };
   match.theme = themeValide(match.theme);
+  if (!Array.isArray(match.etapesMasquees)) match.etapesMasquees = [];
 }
 
 function toutRedessiner() {
@@ -1112,6 +1134,8 @@ $('ajouter').onclick = () => {
 $('apparition').append(...Object.entries(APPARITIONS).map(([cle, nom]) => new Option(nom, cle)));
 $('cadrer').onchange = () => { match.cadrer = $('cadrer').checked; modifie(); };
 $('apparition').onchange = () => { match.apparition = $('apparition').value; modifie(); essayerApparition(); };
+$('vitesse').oninput = () => { match.vitesse = $('vitesse').value / 100; dessinerVitesse(); modifie(); };
+$('vitesse').onchange = $('essayer-vitesse').onclick = essayerVitesse;
 $('annulation').append(...Object.entries(ANNULATIONS).map(([cle, nom]) => new Option(nom, cle)));
 $('annulation').onchange = () => { match.annulation = $('annulation').value; majCarton(); clearTimeout(minuterie); minuterie = setTimeout(enregistrer, 400); essayerAnnulation(); };
 $('texte-carton').oninput = () => { match.texteCarton = $('texte-carton').value; clearTimeout(minuterie); minuterie = setTimeout(enregistrer, 400); };

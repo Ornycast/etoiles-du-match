@@ -29,6 +29,9 @@
         <button id="logo" type="button"></button>
         <button id="logo-retirer" type="button" class="discret">Retirer le logo</button>
       </div>
+      <h3>Étapes de la cérémonie</h3>
+      <p class="aide">Décochez une étape pour la sauter.</p>
+      <ul id="etapes-reglables"></ul>
       <h3>Nouvelle remise</h3>
       <div class="rangee"><button id="effacer" type="button" title="Garde les équipes et tous les réglages">Effacer les gagnants</button></div>
       <details class="options-avancees" data-rubrique="ceremonie">
@@ -51,6 +54,11 @@
       <div class="essai">
         <select id="apparition"></select>
         <button id="essayer" type="button" title="Joue l'animation dans l'aperçu seulement">Essayer</button>
+      </div>
+      <h3><label for="vitesse">Vitesse des transitions</label> <output id="vitesse-valeur" for="vitesse"></output></h3>
+      <div class="essai">
+        <div class="vitesse"><span>Lente</span><input id="vitesse" type="range" min="25" max="200" step="5"><span>Rapide</span></div>
+        <button id="essayer-vitesse" type="button" title="Joue un changement d'écran dans l'aperçu seulement">Essayer</button>
       </div>
       <details class="options-avancees" data-rubrique="apparence">
         <summary>Options avancées <small>couleurs et police, taille des logos, photos, annulation</small></summary>
@@ -135,6 +143,7 @@
 <script src="commun.js"></script>
 <script src="regie-couleurs.js"></script>
 <script src="regie-onglets.js"></script>
+<script src="etapes.js"></script>
 <script src="regie-apercu.js"></script>
 <script src="filage.js"></script>
 <script src="verification.js"></script>
