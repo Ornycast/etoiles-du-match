@@ -7,49 +7,66 @@
 <link rel="stylesheet" href="regie.css">
 </head>
 <body>
+<header class="tete">
+  <h1>Étoiles du match</h1>
+  <div id="modes" role="group" aria-label="Mode de la régie"></div>
+  <button id="reglages-logiciel" type="button" popovertarget="parametres">Sauvegarde et mises à jour</button>
+</header>
 <div id="maj" role="status" hidden><span></span> <button id="maj-agir" type="button"></button> <button id="maj-tard" type="button" class="discret">Plus tard</button></div>
 <div id="filage" role="status" hidden><strong>Filage en cours</strong> <span>Les étoiles désignées sont fausses.</span> <button id="finir-filage" type="button">Terminer le filage</button></div>
 <main>
-  <section class="reglages" aria-label="Match et équipes">
-    <header><h2>Match et équipes</h2><button id="replier" type="button" aria-controls="preparation"></button></header>
-    <div id="onglets-preparation" class="onglets" role="tablist"></div>
-    <div id="preparation" class="corps">
-      <div id="equipes"></div>
-      <div id="panneau-match">
-        <label class="champ">Titre <input id="titre" maxlength="80"></label>
-        <div class="rangee">
-          <button id="logo" type="button"></button>
-          <button id="logo-retirer" type="button" class="discret">Retirer le logo</button>
-        </div>
-        <div id="logo-taille"></div>
-        <p class="sous-titre">Ordre des équipes</p>
-        <div class="ordre"><ol id="ordre"></ol><button id="inverser" type="button">Inverser</button></div>
-      </div>
-      <div id="theme"></div>
-    </div>
-  </section>
+  <nav id="onglets-rubrique" class="rubriques" role="tablist" aria-orientation="vertical" aria-label="Réglages"></nav>
 
-  <section class="etoiles" aria-label="Étoiles">
-    <header><h2>Étoiles</h2></header>
-    <div id="onglets-etoiles" class="onglets" role="tablist"></div>
-    <div class="corps">
-      <div id="liste"></div>
-      <div id="panneau-reglages">
-        <label class="champ" for="apparition">Apparition des joueuses et joueurs</label>
-        <div class="rangee essai">
-          <select id="apparition"></select>
-          <button id="essayer" type="button" title="Joue l'animation dans l'aperçu seulement">Essayer</button>
-        </div>
-        <div class="rangee">
-          <button id="ajouter" type="button">Ajouter une étoile</button>
-          <button id="effacer" type="button" class="discret">Effacer les gagnants</button>
-        </div>
+  <section class="reglages" aria-label="Réglages">
+    <div id="panneau-equipes">
+      <div class="barre-equipes"><div id="onglets-equipes" class="onglets" role="tablist"></div><button id="inverser" type="button" class="discret" title="La première équipe est à gauche et passe la première partout">Inverser l'ordre</button></div>
+      <div id="equipes" class="corps"></div>
+    </div>
+    <div id="panneau-ceremonie" class="corps">
+      <label class="champ">Titre du match <input id="titre" maxlength="80"></label>
+      <h3>Logo du match</h3>
+      <div class="rangee">
+        <button id="logo" type="button"></button>
+        <button id="logo-retirer" type="button" class="discret">Retirer le logo</button>
       </div>
+      <h3>Étoiles à remettre</h3>
+      <ul id="etoiles-prevues"></ul>
+      <div class="rangee">
+        <button id="ajouter" type="button">Ajouter une étoile</button>
+        <button id="effacer" type="button" class="discret">Effacer les gagnants</button>
+      </div>
+    </div>
+    <div id="panneau-vote" class="corps"></div>
+    <div id="panneau-apparence" class="corps">
+      <div id="theme"></div>
+      <h3>Taille des logos sur l'écran d'attente</h3>
+      <div id="tailles-logos"></div>
+      <h3><label for="apparition">Apparition des joueuses et joueurs</label></h3>
+      <div class="essai">
+        <select id="apparition"></select>
+        <button id="essayer" type="button" title="Joue l'animation dans l'aperçu seulement">Essayer</button>
+      </div>
+      <h3><label for="annulation">Animation d'annulation</label></h3>
+      <div class="essai">
+        <select id="annulation"></select>
+        <button id="essayer-annulation" type="button" title="Joue l'animation dans l'aperçu seulement">Essayer</button>
+      </div>
+      <input id="texte-carton" maxlength="80" aria-label="Texte du carton">
+    </div>
+    <div id="panneau-projection" class="corps">
+      <label class="champ">Projeter sur <select id="ecran"></select></label>
+      <div class="rangee"><button id="reperer" type="button" title="Affiche un grand numéro sur chaque écran">Repérer les écrans</button></div>
+    </div>
+    <div id="panneau-verifier" class="corps">
+      <h3 id="bilan-verification"></h3>
+      <ul id="verification"></ul>
+      <h3>Filage</h3>
+      <p class="aide">Le filage déroule toute la cérémonie avec de fausses étoiles, puis remet tout à zéro. Vos vraies étoiles ne changent pas.</p>
+      <div class="rangee"><button id="filer" type="button">Commencer un filage</button></div>
     </div>
   </section>
 
   <section class="public" aria-label="Écran public">
-    <header><h2>Écran public</h2><button id="reglages-logiciel" type="button" popovertarget="parametres">Paramètres</button></header>
     <div id="etat" class="ferme">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/><path class="barre" d="M2 2l20 20"/></svg>
       <div role="status"><strong id="etat-titre"></strong><p id="etat-ecran"></p></div>
@@ -57,48 +74,35 @@
     </div>
     <div class="corps" id="corps-public">
       <div id="ancre"><div id="cadre"><iframe id="apercu" src="public.html" title="Aperçu de l'écran public" tabindex="-1"></iframe></div></div>
-      <div id="chrono" class="rangee" hidden><strong></strong> <button id="prolonger" type="button">Ajouter 30 s</button></div>
-      <div class="consigne"><span id="consigne" role="status"></span><button id="passer" type="button" class="discret">Passer cette étoile</button></div>
-      <div class="avance">
-        <button id="precedent" type="button">Précédent</button>
-        <button id="suivant" type="button"></button>
-      </div>
-      <div class="rangee urgences">
-        <button id="annuler-direct" type="button">Annuler la sélection</button>
-        <button id="noir" type="button">Écran noir</button>
-        <button id="secours" type="button">Écran de secours</button>
-      </div>
-      <div class="barre-public"><div id="onglets-public" class="onglets" role="tablist"></div><button id="deplier" type="button" class="discret" aria-controls="details-public"></button></div>
-      <div id="details-public">
-        <div id="panneau-deroule">
-          <ol id="etapes"></ol>
-          <p class="aide">Flèches ou télécommande : avancer, reculer. Ctrl+Z : annuler la sélection. Touche S ou F9 : écran de secours, puis retour. Touche B : écran noir.</p>
+      <div id="commandes">
+        <div id="chrono" class="rangee" hidden><strong></strong> <button id="prolonger" type="button">Ajouter 30 s</button></div>
+        <div class="consigne"><span id="consigne" role="status"></span><button id="passer" type="button" class="discret">Passer cette étoile</button></div>
+        <div class="avance">
+          <button id="precedent" type="button">Précédent</button>
+          <button id="suivant" type="button"></button>
         </div>
-        <div id="panneau-avant">
-          <div class="rangee tete-avant"><h3 id="bilan-verification"></h3><button id="filer" type="button">Commencer un filage</button></div>
-          <ul id="verification"></ul>
-          <p class="aide">Le filage déroule toute la cérémonie avec de fausses étoiles, puis remet tout à zéro. Vos vraies étoiles ne changent pas.</p>
+        <div class="rangee urgences">
+          <button id="annuler-direct" type="button">Annuler la sélection</button>
+          <button id="noir" type="button">Écran noir</button>
+          <button id="secours" type="button">Écran de secours</button>
         </div>
-        <div id="panneau-annulation">
-          <p class="aide">Animation jouée quand vous annulez une sélection.</p>
-          <div class="annulation">
-            <select id="annulation" aria-label="Animation d'annulation"></select>
-            <button id="essayer-annulation" type="button" title="Joue l'animation dans l'aperçu seulement">Essayer</button>
-            <input id="texte-carton" maxlength="80" aria-label="Texte du carton">
-          </div>
-        </div>
-        <div id="panneau-projection">
-          <div class="projection">
-            <label class="champ">Projeter sur <select id="ecran"></select></label>
-            <button id="reperer" type="button" title="Affiche un grand numéro sur chaque écran">Repérer les écrans</button>
-          </div>
-        </div>
+        <h2>Qui reçoit l'étoile ?</h2>
+        <div id="onglets-etoiles" class="onglets" role="tablist"></div>
+        <div id="liste"></div>
       </div>
     </div>
   </section>
+
+  <section class="deroule" aria-label="Déroulé">
+    <header><h2>Déroulé</h2><button id="replier" type="button" aria-controls="corps-deroule"></button></header>
+    <div class="corps" id="corps-deroule">
+      <ol id="etapes"></ol>
+      <p class="aide">Flèches ou télécommande : avancer, reculer. Ctrl+Z : annuler la sélection. Touche S ou F9 : écran de secours, puis retour. Touche B : écran noir.</p>
+    </div>
+  </section>
 </main>
-<div id="parametres" popover aria-label="Paramètres">
-  <header><h2>Paramètres</h2><button type="button" popovertarget="parametres" popovertargetaction="hide">Fermer</button></header>
+<div id="parametres" popover aria-label="Sauvegarde et mises à jour">
+  <header><h2>Sauvegarde et mises à jour</h2><button type="button" popovertarget="parametres" popovertargetaction="hide">Fermer</button></header>
   <h3>Configuration complète</h3>
   <p>Un seul fichier garde les équipes, les logos, les photos, les étoiles, les textes et le thème.</p>
   <div class="rangee">

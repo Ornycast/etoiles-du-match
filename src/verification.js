@@ -7,13 +7,13 @@ function verifications() {
   const enumerer = (noms) => (noms.length > 4 ? `${noms.slice(0, 3).join(', ')} et ${noms.length - 3} autres` : new Intl.ListFormat('fr').format(noms));
 
   const autreEcran = etatEcrans.ecrans.some((e) => !e.regie);
-  if (etatEcrans.ouvert) noter(true, 'Écran public affiché', '', ['public', 'projection']);
-  else noter(false, autreEcran ? 'Écran public non affiché' : 'Aucun deuxième écran détecté', autreEcran ? "Ouvrez-le avant l'entrée du public." : 'Branchez le projecteur, puis choisissez « Étendre » (touches Windows + P).', ['public', 'projection']);
+  if (etatEcrans.ouvert) noter(true, 'Écran public affiché', '', ['projection']);
+  else noter(false, autreEcran ? 'Écran public non affiché' : 'Aucun deuxième écran détecté', autreEcran ? "Ouvrez-le avant l'entrée du public." : 'Branchez le projecteur, puis choisissez « Étendre » (touches Windows + P).', ['projection']);
 
   const effectifs = match.equipes.map((e) => joueursNommes(e).length);
   match.equipes.forEach((equipe, n) => {
     const nombre = effectifs[n];
-    const vers = ['preparation', `equipe${n}`];
+    const vers = ['equipes', `equipe${n}`];
     const habituel = nombre >= EFFECTIF.min && nombre <= EFFECTIF.max;
     noter(habituel, `${nomAffiche(match, n)} : ${nombre} joueureuse${nombre > 1 ? 's' : ''}`, habituel ? '' : `Effectif inhabituel : une équipe en compte ${EFFECTIF.min} ou ${EFFECTIF.max}.`, vers);
     const sansPhoto = joueursNommes(equipe).filter((j) => !j.photo).map((j) => j.nom.trim());
@@ -21,15 +21,14 @@ function verifications() {
     if (!equipe.logo) noter(false, `${nomAffiche(match, n)} : pas de logo`, '', vers);
   });
   const [a, b] = effectifs;
-  if (a !== b) noter(false, `Équipes déséquilibrées : ${a} contre ${b}`, '', ['preparation', `equipe${a < b ? 0 : 1}`]);
+  if (a !== b) noter(false, `Équipes déséquilibrées : ${a} contre ${b}`, '', ['equipes', `equipe${a < b ? 0 : 1}`]);
 
-  const i = match.etoiles.findIndex((e) => e.de === 'public');
-  if (i >= 0) {
-    const vers = ['etoiles', `etoile${i}`];
+  if (match.etoiles.some((e) => e.de === 'public')) {
+    const vers = ['vote'];
     noter(voteVisible(), voteVisible() ? 'Lien de vote renseigné' : match.vote.trim() ? "Lien de vote invalide" : 'Lien de vote vide', voteVisible() ? '' : 'Le QR code ne sera pas affiché.', vers);
   }
   const gagnants = sansFilage(match).etoiles.filter((e) => gagnant(match, e)).length;
-  if (gagnants && !remises.size) noter(false, `${gagnants} étoile${gagnants > 1 ? 's' : ''} déjà désignée${gagnants > 1 ? 's' : ''}`, '« Effacer les gagnants » repart de zéro.', ['etoiles', 'reglages']);
+  if (gagnants && !remises.size) noter(false, `${gagnants} étoile${gagnants > 1 ? 's' : ''} déjà désignée${gagnants > 1 ? 's' : ''}`, '« Effacer les gagnants » repart de zéro.', ['ceremonie']);
   return liste;
 }
 
@@ -45,10 +44,10 @@ function dessinerVerification() {
       creer('span', {}, creer('span', { textContent: texte }), ...(aide ? [creer('small', { textContent: aide })] : []))))));
 }
 
-function allerReglage(partie, cle) {
-  if (partie === 'preparation') replier(false);
-  if (partie === 'public') deplier(true);
-  ongletActif[partie] = cle;
+function allerReglage(rubrique, equipe) {
+  changerMode('preparer');
+  ongletActif.rubrique = rubrique;
+  if (equipe) ongletActif.equipes = equipe;
   majOnglets();
-  $(`onglets-${partie}`).querySelector(`[data-onglet="${cle}"]`).focus();
+  $(equipe ? 'onglets-equipes' : 'onglets-rubrique').querySelector('[aria-selected=true]').focus();
 }

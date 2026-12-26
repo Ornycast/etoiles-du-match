@@ -24,7 +24,7 @@ const attendre = (ms) => new Promise((r) => { setTimeout(r, ms); });
   const profil = fs.mkdtempSync(path.join(os.tmpdir(), 'etoiles-maj-'));
   const app = await _electron.launch({ executablePath: executable, args: [...args, `--user-data-dir=${profil}`] });
   const regie = await app.firstWindow();
-  await regie.waitForSelector('.une');
+  await regie.waitForSelector('.une', { state: 'attached' });
 
   // Une fausse réponse de GitHub, seule partie simulée.
   const publier = (version, empreinte) => app.evaluate(({ net }, p) => {

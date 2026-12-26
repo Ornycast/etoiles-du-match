@@ -14,13 +14,19 @@ fs.mkdirSync(captures, { recursive: true });
 const options = process.platform === 'linux' ? ['--no-sandbox'] : [];
 const erreurs = [];
 
-const onglet = (regie, cle) => regie.locator(`[data-onglet="${cle}"]`).click();
+const jouer = (regie) => regie.click('[data-mode=jouer]');
+async function onglet(regie, cle) {
+  const sorte = cle.replace(/\d$/, '');
+  await regie.click(`[data-mode=${sorte === 'etoile' ? 'jouer' : 'preparer'}]`);
+  if (sorte !== 'etoile') await regie.click(`[data-onglet="${sorte === 'equipe' ? 'equipes' : cle}"]`);
+  if (cle !== sorte) await regie.click(`[data-onglet="${cle}"]`);
+}
 
 async function lancer(profil) {
   const app = await _electron.launch({ executablePath: executable, args: [...options, `--user-data-dir=${path.join(travail, profil)}`] });
   const regie = await app.firstWindow();
   surveiller(regie);
-  await regie.waitForSelector('.une');
+  await regie.waitForSelector('.une', { state: 'attached' });
   return { app, regie };
 }
 function surveiller(page) {
@@ -51,22 +57,26 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   await regie.locator('.equipe .couleur').nth(1).click();
   await regie.locator('#palette .pastille[title="Bleu"]').click();
   assert.equal(await regie.evaluate(() => match.equipes[1].couleur), '#1450a3', 'une couleur prête est prise');
-  await regie.locator('.equipe').nth(1).locator('.taille-logo input').fill('180');
+  await onglet(regie, 'apparence');
+  await regie.locator('.taille-logo input').fill('180');
   assert.equal(await regie.evaluate(() => match.equipes[1].tailleLogo), 1.8, 'la taille du logo est réglée');
-  await onglet(regie, 'match');
+  await onglet(regie, 'ceremonie');
   await repondre(app, path.resolve(__dirname, 'logo.png'));
   await regie.click('#logo');
-  await regie.locator('#logo-taille input').fill('150');
+  await onglet(regie, 'apparence');
+  await regie.locator('.taille-logo input').first().fill('150');
   await regie.waitForTimeout(700);
   await regie.screenshot({ path: path.join(captures, 'taille-logos.png') });
+  await onglet(regie, 'ceremonie');
+  await regie.screenshot({ path: path.join(captures, 'ceremonie.png') });
   await regie.click('#logo-retirer');
   await onglet(regie, 'equipe1');
   await repondre(app, path.resolve(__dirname, 'photo.png'));
   await regie.locator('.equipe').nth(1).locator('.vignette').first().click();
   await regie.waitForFunction(() => match.equipes[1].joueurs[0].detouree || match.equipes[1].joueurs[0].garderFond, null, { timeout: 90000 });
   assert.ok(await regie.evaluate(() => match.equipes[1].joueurs[0].detouree), 'le fond de la photo est retiré');
-  await onglet(regie, 'etoile2');
-  await regie.locator('.une .lien').fill('forms.gle/exemple');
+  await onglet(regie, 'vote');
+  await regie.locator('.lien').fill('forms.gle/exemple');
 
   const ouverture = app.waitForEvent('window');
   await regie.click('#ouvrir');
@@ -84,14 +94,20 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   await regie.screenshot({ path: path.join(captures, 'onglets-debut.png') });
   await onglet(regie, 'projection');
   await regie.click('#reperer');
-  await onglet(regie, 'deroule');
+  await regie.screenshot({ path: path.join(captures, 'projection.png') });
+  await regie.keyboard.press('PageDown');
+  await regie.waitForFunction(() => scene.type === 'attente' && !document.querySelector('#message').hidden);
+  await jouer(regie);
   await suivant('ouverture', '1-ouverture');
   await suivant('formation', '2-equipe');
   const largeur = () => regie.evaluate(() => document.getElementById('cadre').clientWidth);
   const avant = await largeur();
   await regie.click('#replier');
   await regie.waitForFunction((l) => document.getElementById('cadre').clientWidth > l, avant);
-  assert.ok(!await regie.locator('#onglets-preparation').isVisible(), 'la préparation est repliée');
+  assert.ok(!await regie.locator('#etapes').isVisible(), 'le déroulé se replie');
+  assert.ok(!await regie.locator('.reglages').isVisible(), 'aucun réglage pendant la remise');
+  await regie.screenshot({ path: path.join(captures, 'deroule-replie.png') });
+  await regie.click('#replier');
   await regie.locator('.une').nth(0).locator('.choix').nth(1).click();
   await ecran.waitForFunction(() => actuelle.classList.contains('designation'));
   await regie.click('#annuler-direct');
@@ -154,23 +170,24 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   await suivant('formation', '4-autre-equipe');
   await regie.locator('.une').nth(1).locator('.choix').nth(0).click();
   await suivant('revelation', '5-etoile');
-  await onglet(regie, 'etoile2');
-  await regie.locator('.textes-vote summary').click();
+  await onglet(regie, 'vote');
   await regie.locator('[data-texte=texteVote]').fill('À vous de choisir !');
   await regie.locator('[data-texte=texteAdresse]').fill('Scannez le code');
   await regie.locator('[data-texte=texteFinVote]').fill('Merci à toutes et à tous');
+  await jouer(regie);
   await suivant('avant-vote', '6-annonce-du-vote');
   assert.ok(await regie.locator('#chrono').isHidden(), "le compte à rebours n'est pas lancé par l'annonce");
   await suivant('vote', '7-vote');
   const surEcran = () => ecran.evaluate(() => actuelle.textContent);
   assert.match(await surEcran(), /À vous de choisir !.*Scannez le code/, 'les textes du vote sont repris');
+  await onglet(regie, 'vote');
   await regie.locator('[data-texte=texteVote]').fill('Votez maintenant');
   await ecran.waitForFunction(() => actuelle.textContent.includes('Votez maintenant'));
   await regie.evaluate(() => { scene.fin = Date.now() - 1; diffuser(); });
   await ecran.waitForFunction(() => actuelle.classList.contains('clos') && actuelle.textContent.includes('Merci à toutes'));
   await regie.screenshot({ path: path.join(captures, 'textes-vote.png') });
-  await onglet(regie, 'etoile2');
-  await regie.locator('.presenter').nth(2).click();
+  await jouer(regie);
+  await regie.click('[data-etape=annonce2]');
   await regie.waitForSelector('#passer:not([hidden])');
   await regie.click('#passer');
   await ecran.waitForFunction(() => !actuelle.classList.contains('formation'));
@@ -187,7 +204,6 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   assert.equal(await regie.evaluate(() => scene.fin), fin, 'un vote en cours ne repart pas de zéro');
   assert.equal(await etape('vote').getAttribute('aria-current'), 'step');
   assert.ok(await etape('troupe0').isDisabled(), 'une page vide ne peut pas être montrée');
-  await regie.click('#replier');
   await onglet(regie, 'equipe0');
   const troupe = regie.locator('.equipe').nth(0).locator('details').filter({ hasText: 'Site, réseaux' });
   await troupe.locator('summary').click();
@@ -204,9 +220,11 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   assert.match(await troupe.locator('.bilan-qr').textContent(), /Collez l'adresse complète/);
   await troupe.locator('[type=radio]').nth(1).check();
   assert.equal(await cible(), 'https://www.instagram.com/les_rouges', 'le compte Instagram porte le QR code');
+  await jouer(regie);
   await etape('troupe0').click();
   await ecran.waitForFunction(() => actuelle.querySelector('figcaption')?.textContent === 'Instagram');
   await regie.waitForTimeout(1200);
+  await onglet(regie, 'equipe0');
   await troupe.locator('.bilan-qr').scrollIntoViewIfNeeded();
   await regie.screenshot({ path: path.join(captures, 'qr-troupe.png') });
   await troupe.locator('[type=radio]').last().check();
@@ -216,7 +234,7 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   assert.equal(await cible(), 'https://www.exemple.fr/', 'le site reprend le QR code quand le réseau est retiré');
   await troupe.getByLabel('Retirer cette ligne').first().click();
   await troupe.getByLabel('Site', { exact: true }).fill('');
-  await regie.click('#replier');
+  await jouer(regie);
   await etape('vote').click();
   await regie.click('#secours');
   await ecran.waitForFunction(() => actuelle.classList.contains('secours'));
@@ -234,9 +252,6 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
 
   const fichier = path.join(travail, 'Match.etoiles');
   await repondre(app, fichier);
-  await regie.click('#deplier');
-  assert.ok(!await regie.locator('#etapes').isVisible(), 'le déroulé se replie');
-  await regie.click('#replier');
   await regie.click('#reglages-logiciel');
   await regie.waitForTimeout(100);
   await regie.screenshot({ path: path.join(captures, 'parametres.png') });
@@ -249,8 +264,7 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   const [depart, nomsDepart] = [await etat(), await noms()];
   const gagnants = await regie.evaluate(() => match.etoiles.map((e) => gagnant(match, e)?.nom));
   // Vérification avant match : effectifs, équilibre, photos, écran.
-  await regie.click('#deplier');
-  await onglet(regie, 'avant');
+  await onglet(regie, 'verifier');
   const points = () => regie.locator('#verification .attention').allTextContents();
   assert.ok((await points()).some((t) => /3 joueureuses.*Effectif inhabituel/.test(t)), 'moins de 5 personnes : effectif inhabituel');
   assert.ok((await points()).some((t) => t.includes('Photo manquante : Marie Tremblay, Karim Benali et Zoé Petit')));
@@ -261,12 +275,11 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   assert.ok((await points()).some((t) => /7 joueureuses.*Effectif inhabituel/.test(t)), 'plus de 6 personnes : effectif inhabituel');
   await regie.evaluate((avant) => { [match.equipes, match.etoiles] = JSON.parse(avant); modifie(); }, depart);
   await regie.waitForTimeout(300);
-  await regie.locator('#panneau-avant .aide').scrollIntoViewIfNeeded();
   await regie.screenshot({ path: path.join(captures, 'avant-match.png') });
 
   // Filage : toute la cérémonie au seul bouton « Suivant », sans toucher aux vraies étoiles, même sur le disque.
   await regie.click('#filer');
-  assert.ok(await regie.locator('#filage').isVisible());
+  assert.ok(await regie.locator('#filage').isVisible() && await regie.locator('#suivant').isVisible(), 'le filage ouvre le mode de la remise');
   assert.deepEqual(await regie.evaluate(() => [scene.type, match.etoiles.some((_, i) => remise(i))]), ['attente', false]);
   const suite = [];
   while (await regie.locator('#suivant').isEnabled() && suite.length < 40) {
@@ -279,9 +292,9 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   await regie.screenshot({ path: path.join(captures, 'filage.png') });
   const garde = await regie.evaluate(() => pont.lire());
   assert.deepEqual(garde.etoiles, JSON.parse(depart)[1], 'les fausses étoiles ne sont jamais enregistrées');
-  await onglet(regie, 'reglages');
+  await onglet(regie, 'ceremonie');
   await regie.click('#effacer');
-  await onglet(regie, 'match');
+  await onglet(regie, 'equipe0');
   await regie.locator('#inverser').click();
   await regie.locator('#inverser').click();
   await regie.click('#finir-filage');
@@ -289,9 +302,9 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   assert.deepEqual(JSON.parse(await etat()).slice(0, 2), JSON.parse(depart).slice(0, 2), 'les vraies étoiles reviennent intactes');
   assert.ok(await regie.locator('#message button').isHidden(), "aucun « Annuler » ne ramène de fausses étoiles");
 
-  await onglet(regie, 'match');
+  await onglet(regie, 'equipe0');
   await regie.locator('#inverser').click();
-  assert.deepEqual(await regie.locator('#ordre li').allTextContents(), ['Les Bleus', 'Les Rouges']);
+  assert.deepEqual(await regie.locator('#onglets-equipes button').allTextContents(), ['Bleus', 'Rouges']);
   assert.deepEqual(await regie.evaluate(() => match.etoiles.map((e) => gagnant(match, e)?.nom)), [gagnants[1], gagnants[0], gagnants[2]], 'chaque étoile remise suit son équipe');
   const inverses = await noms();
   assert.deepEqual([inverses[2], inverses[4]], ['Étoile remise par les Bleus', 'Étoile remise par les Rouges']);

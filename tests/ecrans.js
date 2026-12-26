@@ -12,7 +12,7 @@ const args = [...(process.platform === 'linux' ? ['--no-sandbox'] : []), `--user
 async function lancer() {
   const app = await _electron.launch({ executablePath: path.resolve(process.argv[2]), args });
   const regie = await app.firstWindow();
-  await regie.waitForSelector('.une');
+  await regie.waitForSelector('.une', { state: 'attached' });
   await app.evaluate(({ screen }) => {
     const ecran = (id, label, x, width, height) => ({ id, label, bounds: { x, y: 0, width, height }, size: { width, height } });
     globalThis.liste = [ecran(1, 'Portable', 0, 1280, 800), ecran(2, 'Projecteur', 1280, 800, 600), ecran(3, 'Retour', -800, 800, 600)];

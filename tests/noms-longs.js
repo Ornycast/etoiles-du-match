@@ -61,7 +61,7 @@ function controler() {
 (async () => {
   const app = await _electron.launch({ executablePath: path.resolve(process.argv[2]), args: [...args, `--user-data-dir=${profil}`] });
   const regie = await app.firstWindow();
-  await regie.waitForSelector('.une');
+  await regie.waitForSelector('.une', { state: 'attached' });
   await regie.waitForTimeout(500);
   const cadre = regie.frames().find((f) => f.url().includes('public.html'));
   await cadre.addStyleTag({ content: '*, .anime, .anime * { animation: none !important; }' });

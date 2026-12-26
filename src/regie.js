@@ -270,7 +270,6 @@ function majCommandes() {
   dessinerVerification();
   majOnglets();
   for (const type of ['noir', 'secours']) $(type).setAttribute('aria-pressed', scene.type === type);
-  document.querySelectorAll('.presenter').forEach((b, i) => b.setAttribute('aria-pressed', scene.etoile === i));
 }
 
 function enregistrer() {
@@ -356,6 +355,7 @@ function inverserEquipes() {
   const ouverts = [...detailsOuverts];
   detailsOuverts.clear();
   for (const n of ouverts) detailsOuverts.add(1 - n);
+  ongletActif.equipes = ongletActif.equipes === 'equipe0' ? 'equipe1' : 'equipe0';
   ongletActif.etoiles = ongletActif.etoiles.replace(/\d+$/, (i) => etoileApres(Number(i)));
 
   dessinerEquipes();
@@ -543,7 +543,7 @@ function creer(balise, proprietes, ...enfants) {
 }
 
 // Taille du logo d'une équipe ou du match, en pourcentage de la taille d'origine.
-function reglageLogo(objet, max) {
+function reglageLogo(nom, objet, max) {
   const valeur = creer('output', {});
   const curseur = creer('input', { type: 'range', min: 50, max, step: 5, value: Math.round((objet.tailleLogo ?? 1) * 100) });
   const lire = () => { valeur.textContent = `${curseur.value} %`; };
@@ -551,7 +551,13 @@ function reglageLogo(objet, max) {
   curseur.ondblclick = () => { curseur.value = 100; curseur.oninput(); };
   curseur.title = 'Double-clic pour revenir à 100 %';
   lire();
-  return creer('label', { className: 'taille-logo' }, "Taille sur l'écran d'attente", valeur, curseur);
+  return creer('label', { className: 'taille-logo' }, nom, valeur, curseur);
+}
+
+function dessinerTaillesLogos() {
+  const reglages = [[match.titre.trim() || 'Match', match, 150], ...match.equipes.map((e, n) => [nomAffiche(match, n), e, 180])].filter(([, objet]) => objet.logo);
+  $('tailles-logos').replaceChildren(...(reglages.length ? reglages.map((r) => reglageLogo(...r))
+    : [creer('p', { className: 'aide', textContent: "Ajoutez le logo du match ou d'une équipe pour régler sa taille ici." })]));
 }
 
 function dessinerEquipes() {
@@ -592,10 +598,11 @@ function dessinerEquipes() {
       $('equipes').children[n].querySelector('.joueur:last-of-type .nom-joueur').focus();
     } });
     return creer('div', { className: 'equipe' }, choixEquipe(n),
-      creer('div', { className: 'nom' }, couleur, article, nom), logo, ...(equipe.logo ? [reglageLogo(equipe, 180)] : []),
+      creer('div', { className: 'nom' }, couleur, article, nom), logo,
       creer('div', { className: 'joueurs' }, ...equipe.joueurs.map((j, rang) => ligneJoueur(equipe, j, rang))), ajouter, detailsTroupe(equipe),
       creer('button', { type: 'button', className: 'discret oublier', textContent: 'Supprimer cette équipe', onclick: () => oublierEquipe(n) }));
   }));
+  dessinerTaillesLogos();
 }
 
 const detailsOuverts = new Set();
@@ -729,33 +736,29 @@ function ligneJoueur(equipe, joueur, rang) {
   return ligne;
 }
 
-let textesVoteOuverts = false;
-function textesVote() {
-  const champ = (cle, nom, indication) => {
-    const e = creer('input', { value: match[cle], maxLength: 100, placeholder: indication });
-    e.dataset.texte = cle;
-    e.oninput = () => { match[cle] = e.value; modifie(); };
-    return creer('label', { className: 'champ' }, nom, e);
-  };
-  const details = creer('details', { className: 'textes-vote', open: textesVoteOuverts }, creer('summary', { textContent: "Textes de l'écran de vote" }),
-    champ('texteAvantVote', 'Annonce, avant le QR code', 'Aucun texte'),
-    champ('texteSousAvantVote', "Sous l'annonce", 'Aucun texte, par exemple : préparez vos téléphones'),
-    champ('texteVote', 'Pendant le vote', 'Aucun texte'),
-    champ('texteAdresse', 'Sous ce texte', "L'adresse du formulaire"),
-    champ('texteFinVote', 'Une fois le temps écoulé', "L'étoile seule"));
-  details.ontoggle = () => { textesVoteOuverts = details.open; };
-  return details;
-}
-
-function champVote() {
-  const lien = creer('input', { className: 'lien', type: 'url', value: match.vote, placeholder: 'Adresse du formulaire de vote', ariaLabel: 'Adresse du formulaire de vote', spellcheck: false });
+function dessinerVote() {
+  const lien = creer('input', { className: 'lien', type: 'url', value: match.vote, placeholder: 'forms.gle/…', spellcheck: false });
   const erreur = creer('p', { className: 'erreur', textContent: "Cette adresse n'est pas valide, le QR code ne sera pas affiché." });
   const verifier = () => { erreur.hidden = !match.vote.trim() || adresseVote(match) !== ''; };
   lien.oninput = () => { match.vote = lien.value; verifier(); modifie(); };
   verifier();
   const duree = creer('input', { type: 'number', min: 0, max: 3600, step: 5, value: match.dureeVote });
   duree.oninput = () => { match.dureeVote = Math.min(3600, Math.max(0, Math.round(Number(duree.value) || 0))); modifie(); };
-  return [lien, erreur, creer('label', { className: 'duree', title: "À la fin, le QR code et l'adresse disparaissent" }, 'Durée du vote', duree, 'secondes (0 : sans limite)'), textesVote()];
+  const texte = (cle, nom, indication) => {
+    const e = creer('input', { value: match[cle], maxLength: 100, placeholder: indication });
+    e.dataset.texte = cle;
+    e.oninput = () => { match[cle] = e.value; modifie(); };
+    return creer('label', { className: 'champ' }, nom, e);
+  };
+  $('panneau-vote').replaceChildren(
+    creer('label', { className: 'champ' }, 'Adresse du formulaire de vote', lien), erreur,
+    creer('label', { className: 'duree', title: "À la fin, le QR code et l'adresse disparaissent" }, 'Durée du vote', duree, 'secondes (0 : sans limite)'),
+    creer('h3', { textContent: "Textes de l'écran de vote" }),
+    texte('texteAvantVote', 'Annonce, avant le QR code', 'Aucun texte'),
+    texte('texteSousAvantVote', "Sous l'annonce", 'Aucun texte, par exemple : préparez vos téléphones'),
+    texte('texteVote', 'Pendant le vote', 'Aucun texte'),
+    texte('texteAdresse', 'Sous ce texte', "L'adresse du formulaire"),
+    texte('texteFinVote', 'Une fois le temps écoulé', "L'étoile seule"));
 }
 
 function retirerEtoile(i) {
@@ -817,22 +820,29 @@ function boutonJoueur(etoile, i, joueur) {
   return bouton;
 }
 
+// Les étoiles de la soirée : celles des équipes et du public sont fixes, les autres ont un titre libre.
+function dessinerEtoilesPrevues() {
+  $('etoiles-prevues').replaceChildren(...match.etoiles.map((etoile, i) => {
+    if (etoile.de !== 'autre') return creer('li', {}, creer('span', { textContent: titreEtoile(match, etoile) }));
+    const libelle = creer('input', { className: 'titre-libre', value: etoile.titre, maxLength: 50, placeholder: "Titre, par exemple Étoile de l'arbitre", ariaLabel: "Titre de l'étoile" });
+    libelle.oninput = () => {
+      match.etoiles[i].titre = libelle.value;
+      $('liste').children[i].querySelector('h3 span').textContent = titreEtoile(match, match.etoiles[i]);
+      modifie();
+    };
+    return creer('li', {}, libelle, creer('button', { type: 'button', className: 'discret', textContent: 'Retirer', onclick: () => retirerEtoile(i) }));
+  }));
+}
+
 function dessinerEtoiles() {
+  dessinerEtoilesPrevues();
   $('liste').replaceChildren(...match.etoiles.map((etoile, i) => {
     const titre = creer('h3', {});
     titre.innerHTML = `<svg viewBox="0 0 100 97" aria-hidden="true"><path d="${ETOILE}"/></svg>`;
     titre.style.setProperty('--teinte', couleurDonneur(match, etoile) || GLACE);
     const intitule = creer('span', { textContent: annonceEtoile(match, etoile) });
-    titre.append(intitule, creer('button', { type: 'button', className: 'presenter', textContent: 'Présenter',
-      ariaLabel: `Présenter : ${annonceEtoile(match, etoile)}`, onclick: () => aller({ type: 'annonce', etoile: i }) }));
+    titre.append(intitule);
     const bloc = creer('div', { className: 'une' }, titre);
-
-    if (etoile.de === 'autre') {
-      const libelle = creer('input', { className: 'titre-libre', value: etoile.titre, maxLength: 50, placeholder: "Titre, par exemple Étoile de l'arbitre", ariaLabel: "Titre de l'étoile" });
-      libelle.oninput = () => { match.etoiles[i].titre = libelle.value; intitule.textContent = titreEtoile(match, match.etoiles[i]); modifie(); };
-      bloc.append(libelle);
-    }
-    if (etoile.de === 'public') bloc.append(...champVote());
 
     for (const n of equipesPossibles(etoile)) {
       const equipe = match.equipes[n];
@@ -843,7 +853,6 @@ function dessinerEtoiles() {
 
     const pied = creer('div', { className: 'rangee' }, creer('button', { type: 'button', className: 'discret', ariaPressed: String(etoile.autre), textContent: 'Autre personne',
       onclick: () => { attribuer(i, { autre: !etoile.autre }); $('liste').children[i].querySelector('.autre')?.focus(); } }));
-    if (etoile.de === 'autre') pied.append(creer('button', { type: 'button', className: 'discret', textContent: "Retirer l'étoile", onclick: () => retirerEtoile(i) }));
     bloc.append(pied);
     if (etoile.autre) {
       const libre = creer('input', { className: 'autre', value: etoile.nom, maxLength: 60, placeholder: 'Nom à afficher', ariaLabel: 'Nom à afficher' });
@@ -865,7 +874,8 @@ function dessinerMatch() {
   $('apparition').value = match.apparition;
   $('logo').textContent = match.logo ? 'Changer le logo' : 'Ajouter un logo';
   $('logo-retirer').hidden = !match.logo;
-  $('logo-taille').replaceChildren(...(match.logo ? [reglageLogo(match, 150)] : []));
+  dessinerTaillesLogos();
+  dessinerVote();
 }
 
 function majEcrans(etat) {
@@ -894,8 +904,8 @@ function majEcrans(etat) {
 function dimensionnerApercu() {
   const cible = etatEcrans.ecrans.find((e) => e.id === etatEcrans.cible) || { largeur: 1280, hauteur: 720 };
   const cadre = $('cadre');
-  // Assez grand pour y cliquer, sans repousser les commandes hors de l'écran.
-  const echelle = Math.min(cadre.parentElement.clientWidth, innerHeight * 0.56 * (cible.largeur / cible.hauteur)) / cible.largeur;
+  // Assez grand pour y cliquer, sans repousser les commandes hors de l'écran. Déroulé replié, il grandit encore.
+  const echelle = Math.min(cadre.parentElement.clientWidth, innerHeight * (mode === 'jouer' && document.querySelector('main').classList.contains('replie') ? 0.595 : 0.56) * (cible.largeur / cible.hauteur)) / cible.largeur;
   cadre.style.width = `${cible.largeur * echelle}px`;
   cadre.style.height = `${cible.hauteur * echelle}px`;
   Object.assign($('apercu').style, { width: `${cible.largeur}px`, height: `${cible.hauteur}px`, transform: `scale(${echelle})` });
@@ -916,7 +926,10 @@ function reduireApercu() {
 }
 
 function touche(cle) {
-  if (cle === 'ArrowRight' || cle === 'PageDown') avancer();
+  const avance = ['ArrowRight', 'PageDown', 'ArrowLeft', 'PageUp'].includes(cle);
+  // Pendant les réglages, une touche ou une télécommande ne doit pas faire avancer la remise.
+  if (avance && mode !== 'jouer') avertir(`Les étapes avancent en mode « ${MODES.jouer} ».`, () => changerMode('jouer'), MODES.jouer);
+  else if (cle === 'ArrowRight' || cle === 'PageDown') avancer();
   else if (cle === 'ArrowLeft' || cle === 'PageUp') reculer();
   else if (cle === 'b' || cle === 'B') aller({ type: 'noir' });
   else if (cle === 'Ctrl+Z') annulerSelection();
@@ -988,7 +1001,7 @@ $('ajouter').onclick = () => {
   ongletActif.etoiles = `etoile${match.etoiles.length - 1}`;
   dessinerEtoiles();
   modifie();
-  $('liste').lastElementChild.querySelector('.titre-libre').focus();
+  $('etoiles-prevues').lastElementChild.querySelector('.titre-libre').focus();
 };
 $('apparition').append(...Object.entries(APPARITIONS).map(([cle, nom]) => new Option(nom, cle)));
 $('apparition').onchange = () => { match.apparition = $('apparition').value; modifie(); essayerApparition(); };

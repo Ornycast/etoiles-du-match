@@ -19,6 +19,7 @@ function changerFilage(oui) {
   recommencer();
   dessinerEtoiles();
   modifie();
+  changerMode(oui ? 'jouer' : 'preparer');
   avertir(oui ? 'Le filage commence. « Suivant » désigne quelqu\'un au hasard si vous ne choisissez personne.' : "Filage terminé. L'écran est revenu à l'attente, sans aucune fausse étoile.");
 }
 

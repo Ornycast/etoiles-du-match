@@ -1,32 +1,27 @@
-// Onglets des trois parties de la régie. Les panneaux restent dans la page, un seul est visible par partie.
-const ongletActif = { preparation: 'equipe0', etoiles: 'etoile0', public: 'deroule' };
+// La régie a deux modes : l'un réunit tous les réglages, l'autre ne garde que la remise des étoiles.
+// Changer de mode ne change rien pour le public. Pour renommer un mode, ces deux noms suffisent.
+const MODES = { preparer: 'Réglages', jouer: 'Affichage' };
+let mode = 'preparer';
+
+// Les panneaux restent dans la page, un seul est visible par barre d'onglets.
+const ongletActif = { rubrique: 'equipes', equipes: 'equipe0', etoiles: 'etoile0' };
 
 function listeOnglets() {
   const nomEquipe = (n) => match.equipes[n].nom.trim() || `Équipe ${n + 1}`;
+  const rubrique = (cle, nom, points) => ({ cle, nom, points, panneau: $(`panneau-${cle}`) });
   return {
-    preparation: [
-      ...match.equipes.map((e, n) => ({ cle: `equipe${n}`, nom: nomEquipe(n), couleur: e.couleur, panneau: $('equipes').children[n] })),
-      { cle: 'match', nom: 'Match', panneau: $('panneau-match') },
-      { cle: 'theme', nom: 'Thème', panneau: $('theme') },
-    ],
-    etoiles: [
-      ...match.etoiles.map((e, i) => ({
-        cle: `etoile${i}`, aide: annonceEtoile(match, e), nom: typeof e.de === 'number' ? nomEquipe(e.de) : e.de === 'public' ? 'Public' : titreEtoile(match, e),
-        couleur: couleurDonneur(match, e) || GLACE, etoile: true, direct: !masque(scene) && scene.etoile === i, panneau: $('liste').children[i],
-      })),
-      { cle: 'reglages', nom: 'Réglages', panneau: $('panneau-reglages') },
-    ],
-    public: [
-      { cle: 'deroule', nom: 'Déroulé', panneau: $('panneau-deroule') },
-      { cle: 'avant', nom: 'Avant match', points: aVerifier(), panneau: $('panneau-avant') },
-      { cle: 'annulation', nom: 'Annulation', panneau: $('panneau-annulation') },
-      { cle: 'projection', nom: 'Projection', panneau: $('panneau-projection') },
-    ],
+    rubrique: [rubrique('equipes', 'Équipes'), rubrique('ceremonie', 'Cérémonie'), rubrique('vote', 'Vote du public'),
+      rubrique('apparence', 'Apparence'), rubrique('projection', 'Projection'), rubrique('verifier', 'Vérifier', aVerifier())],
+    equipes: match.equipes.map((e, n) => ({ cle: `equipe${n}`, nom: nomEquipe(n), couleur: e.couleur, panneau: $('equipes').children[n] })),
+    etoiles: match.etoiles.map((e, i) => ({
+      cle: `etoile${i}`, aide: annonceEtoile(match, e), nom: typeof e.de === 'number' ? nomEquipe(e.de) : e.de === 'public' ? 'Public' : titreEtoile(match, e),
+      couleur: couleurDonneur(match, e) || GLACE, etoile: true, direct: !masque(scene) && scene.etoile === i, panneau: $('liste').children[i],
+    })),
   };
 }
 
 function majOnglets() {
-  $('ordre').replaceChildren(...match.equipes.map((_, n) => creer('li', { textContent: nomAffiche(match, n) })));
+  majModes();
   for (const [partie, liste] of Object.entries(listeOnglets())) {
     if (liste.some((o) => !o.panneau)) continue; // la page se dessine encore
     if (!liste.some((o) => o.cle === ongletActif[partie])) ongletActif[partie] = liste[0].cle;
@@ -44,37 +39,53 @@ function majOnglets() {
         bouton.append(marque);
       }
       bouton.append(creer('span', { className: 'intitule', textContent: nom }));
-      if (points) bouton.append(creer('span', { className: 'points', textContent: String(points), ariaLabel: `${points} à regarder` }));
+      if (points) bouton.append(pastille(points));
       return bouton;
     }));
     if (focus) barre.querySelector(`[data-onglet="${focus}"]`)?.focus();
   }
 }
 
+const pastille = (points) => creer('span', { className: 'points', textContent: String(points), ariaLabel: `${points} à regarder` });
+
 function choisirOnglet(partie, cle) {
-  if (partie === 'public') deplier(ongletActif.public !== cle || $('details-public').hidden);
   ongletActif[partie] = cle;
   majOnglets();
 }
 
-// Sous les commandes, l'onglet ouvert se replie d'un clic pour ne garder que l'aperçu et « Suivant ».
-function deplier(oui) {
-  $('details-public').hidden = !oui;
-  $('deplier').textContent = oui ? 'Replier' : 'Déplier';
-  $('deplier').setAttribute('aria-expanded', oui);
-  $('onglets-public').classList.toggle('ferme', !oui);
-  localStorage.setItem('details', oui ? 'oui' : 'non');
+function majModes() {
+  for (const bouton of $('modes').children) {
+    bouton.setAttribute('aria-pressed', bouton.dataset.mode === mode);
+    bouton.querySelector('.points')?.remove();
+    if (bouton.dataset.mode === 'preparer' && aVerifier()) bouton.append(pastille(aVerifier()));
+  }
 }
 
+function changerMode(nouveau) {
+  mode = nouveau;
+  document.querySelector('main').dataset.mode = mode;
+  majModes();
+  if ($('annuler').textContent === MODES.jouer) $('message').hidden = true; // l'invitation à changer de mode a servi
+  $('corps-public').scrollTop = 0;
+  dimensionnerApercu();
+}
+
+// Le déroulé replié laisse toute la largeur à l'aperçu.
 function replier(oui) {
   document.querySelector('main').classList.toggle('replie', oui);
-  $('replier').textContent = oui ? 'Match et équipes' : 'Replier';
+  $('replier').textContent = oui ? 'Déroulé' : 'Replier';
   $('replier').setAttribute('aria-expanded', !oui);
-  localStorage.setItem('replie', oui ? 'oui' : '');
+  localStorage.setItem('deroule-replie', oui ? 'oui' : '');
+  dimensionnerApercu();
 }
+
 function preparerOnglets() {
+  $('modes').append(...Object.entries(MODES).map(([cle, nom]) => {
+    const bouton = creer('button', { type: 'button', onclick: () => changerMode(cle) }, nom);
+    bouton.dataset.mode = cle;
+    return bouton;
+  }));
   $('replier').onclick = () => replier(!document.querySelector('main').classList.contains('replie'));
-  $('deplier').onclick = () => deplier($('details-public').hidden);
-  replier(localStorage.getItem('replie') === 'oui');
-  deplier(localStorage.getItem('details') !== 'non');
+  replier(localStorage.getItem('deroule-replie') === 'oui');
+  document.querySelector('main').dataset.mode = mode;
 }
