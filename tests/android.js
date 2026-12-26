@@ -106,14 +106,8 @@ async function fichierWindows() {
   let page = await ouvrirPage(appareil);
 
   // La nouvelle version est proposée toute seule, car la détection est cochée par défaut.
-  const proposee = () => page.waitForSelector('#maj:not([hidden])', { timeout: 15000 });
-  await proposee().catch(() => {
-    // Réseau pas encore prêt à l'ouverture : la recherche reprend en revenant sur l'application.
-    adb('shell', 'input', 'keyevent', 'KEYCODE_HOME');
-    adb('shell', 'sleep', '2');
-    adb('shell', 'am', 'start', '-n', `${PAQUET}/.Regie`);
-    return proposee();
-  }).catch(async () => {
+  // Le réseau du téléphone simulé peut arriver après l'ouverture : la recherche reprend alors toute seule.
+  await page.waitForSelector('#maj:not([hidden])', { timeout: 120000 }).catch(async () => {
     throw new Error(`Mise à jour non proposée : ${await page.evaluate(() => pont.chercherMaj().catch(String))}`);
   });
   assert.match(await page.locator('#maj').innerText(), /99\.0\.0 est disponible/);
