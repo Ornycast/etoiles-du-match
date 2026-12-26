@@ -25,6 +25,11 @@ auto.onchange = () => {
 };
 $('maj-chercher').before(creer('label', { className: 'case' }, auto, 'Détecter automatiquement les nouvelles versions'));
 
+// Le téléphone n'avait pas encore de réseau à l'ouverture : on cherche de nouveau quand on revient sur l'application.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && !majVerifiee && majAutomatique()) chercherMaj(false);
+});
+
 // Toucher un choix de la barre du bas ramène le réglage en haut.
 $('onglets-rubrique').addEventListener('click', () => { document.querySelector('.reglages > :not([hidden])').scrollTop = 0; });
 

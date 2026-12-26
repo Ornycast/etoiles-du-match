@@ -1,6 +1,7 @@
 // Proposition de mise à jour. Le bandeau disparaît tant que l'écran public est ouvert.
 let maj = null; // { version, etat: 'proposee' | 'telechargement' | 'prete' | 'echec', pourcent }
 let majReportee = false;
+let majVerifiee = false; // une recherche a abouti
 
 function dessinerMaj() {
   $('maj').hidden = !maj || majReportee || Boolean(etatEcrans?.ouvert);
@@ -28,6 +29,7 @@ async function chercherMaj(demandee) {
   if (maj && maj.etat !== 'proposee') { majReportee = false; return dessinerMaj(); }
   try {
     const version = await pont.chercherMaj();
+    majVerifiee = true;
     if (!version) {
       if (demandee) avertir('Vous avez la dernière version.');
       return;
