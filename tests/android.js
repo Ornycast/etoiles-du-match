@@ -188,8 +188,11 @@ async function fichierWindows() {
   await toucher(/^Soiree Windows/);
   await attendre(2000);
   photographier('ouvrir-avec');
-  await toucher(/^Étoiles du match$/);
-  await toucher(/^(just once|une seule fois)$/i);
+  // Android demande avec quoi ouvrir le fichier si une autre application l'accepte aussi.
+  if (await page.evaluate(() => match.titre) !== 'Match fait sur Windows') {
+    await toucher(/^Étoiles du match$/);
+    await toucher(/^(just once|une seule fois)$/i);
+  }
   await page.waitForFunction(() => match.titre === 'Match fait sur Windows', null, { timeout: 20000 });
 
   // Clavier ouvert, puis téléphone couché.
