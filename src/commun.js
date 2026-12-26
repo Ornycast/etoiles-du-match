@@ -68,6 +68,34 @@ function formation(match, etoile) {
 
 const RESEAUX = ['Instagram', 'Facebook', 'TikTok', 'YouTube', 'Threads', 'Bluesky', 'LinkedIn', 'Autre'];
 
+const PROFILS = {
+  Instagram: (nom) => `https://www.instagram.com/${nom}`,
+  Facebook: (nom) => `https://www.facebook.com/${nom}`,
+  TikTok: (nom) => `https://www.tiktok.com/@${nom}`,
+  YouTube: (nom) => `https://www.youtube.com/@${nom}`,
+  Threads: (nom) => `https://www.threads.com/@${nom}`,
+  Bluesky: (nom) => `https://bsky.app/profile/${nom.includes('.') ? nom : `${nom}.bsky.social`}`,
+  LinkedIn: (nom) => `https://www.linkedin.com/company/${nom}`,
+};
+
+// Un compte seul (« @compte ») donne l'adresse de son profil ; une adresse est gardée telle quelle.
+function adresseReseau({ reseau, compte }) {
+  const saisie = compte.trim();
+  if (!PROFILS[reseau] || /^www\.|\//i.test(saisie)) return adresseComplete(saisie);
+  const nom = saisie.replace(/^@/, '');
+  return /^[\p{L}\p{N}._-]+$/u.test(nom) ? new URL(PROFILS[reseau](nom)).href : '';
+}
+
+function nomReseau(r) { return r.reseau === 'Autre' ? 'Lien' : r.reseau; }
+
+// Ce que le QR code de la page d'une troupe ouvre : son site, sauf autre choix. Un seul réseau porte « qr ».
+function cibleQr(equipe) {
+  if (equipe.qr === 'aucun') return null;
+  const reseau = equipe.qr === 'reseau' && equipe.reseaux.find((r) => r.qr);
+  if (reseau) return { nom: nomReseau(reseau), saisie: reseau.compte.trim(), adresse: adresseReseau(reseau) };
+  return { nom: 'Site', saisie: equipe.site.trim(), adresse: adresseComplete(equipe.site) };
+}
+
 // Seulement ce qui est rempli : tous les champs de la page d'une troupe sont facultatifs.
 function pageTroupe(equipe) {
   const reseaux = equipe.reseaux.filter((r) => r.compte.trim());

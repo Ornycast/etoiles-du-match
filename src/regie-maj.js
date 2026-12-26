@@ -31,6 +31,7 @@ async function chercherMaj(demandee) {
     }
     if (demandee || maj?.version !== version) majReportee = false;
     maj = { version, etat: 'proposee' };
+    if (demandee) $('parametres').hidePopover();
     dessinerMaj();
     if (demandee && etatEcrans?.ouvert) avertir(`La version ${version} est disponible. Fermez l'écran public pour l'installer.`);
   } catch {

@@ -325,11 +325,15 @@ const SCENES = {
     }
     if (page.site || page.reseaux.length) {
       const adresses = element('div', 'adresses');
-      const complete = adresseComplete(page.site);
-      if (complete) adresses.append(codeQr(complete));
+      const cible = cibleQr(equipe);
+      if (cible?.adresse) {
+        const code = element('figure');
+        code.append(codeQr(cible.adresse), element('figcaption', '', cible.nom));
+        adresses.append(code);
+      }
       const liste = element('dl');
       if (page.site) liste.append(element('dt', '', 'Site'), adresseAjustee(page.site));
-      for (const r of page.reseaux) liste.append(element('dt', '', r.reseau === 'Autre' ? 'Lien' : r.reseau), adresseAjustee(r.compte.trim()));
+      for (const r of page.reseaux) liste.append(element('dt', '', nomReseau(r)), adresseAjustee(r.compte.trim()));
       adresses.append(liste);
       pile.append(adresses);
     }

@@ -25,6 +25,7 @@ function listeOnglets() {
 }
 
 function majOnglets() {
+  $('ordre').replaceChildren(...match.equipes.map((_, n) => creer('li', { textContent: nomAffiche(match, n) })));
   for (const [partie, liste] of Object.entries(listeOnglets())) {
     if (liste.some((o) => !o.panneau)) continue; // la page se dessine encore
     if (!liste.some((o) => o.cle === ongletActif[partie])) ongletActif[partie] = liste[0].cle;

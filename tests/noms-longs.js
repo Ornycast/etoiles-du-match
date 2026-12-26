@@ -94,8 +94,9 @@ function controler() {
             etoiles: [etoile(0, '1-0'), etoile(1, '0-0'), etoile('public', '1-1')],
             equipes: noms.equipes.map((nom, n) => ({
               id: `${n}`, article: 'les', nom, couleur: n ? '#1450a3' : '#ff9f55', logo: avecLogo ? logo : '', tailleLogo: avecLogo === 'max' ? 1.8 : avecLogo || 1, joueurs: joueurs(n),
+              qr: n ? 'reseau' : 'site',
               site: 'https://www.compagnie-des-saltimbanques-extraordinaires.fr/spectacles',
-              reseaux: [{ reseau: 'Instagram', compte: '@compagniedessaltimbanquesextra' }, { reseau: 'Facebook', compte: 'facebook.com/compagniedessaltimbanques' }],
+              reseaux: [{ reseau: 'Instagram', compte: '@compagniedessaltimbanquesextra' }, { reseau: 'Facebook', compte: 'facebook.com/compagniedessaltimbanques', qr: true }],
               dates: n ? [] : Array.from({ length: 5 }, () => ({ quand: 'Mercredi 23 septembre 2027 à 20 h 30', lieu: 'Théâtre municipal de Saint-Germain-en-Laye, grande salle' })),
             })),
           };

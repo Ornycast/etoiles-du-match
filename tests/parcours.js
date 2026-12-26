@@ -187,26 +187,86 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   assert.equal(await regie.evaluate(() => scene.fin), fin, 'un vote en cours ne repart pas de zéro');
   assert.equal(await etape('vote').getAttribute('aria-current'), 'step');
   assert.ok(await etape('troupe0').isDisabled(), 'une page vide ne peut pas être montrée');
+  await regie.click('#replier');
+  await onglet(regie, 'equipe0');
+  const troupe = regie.locator('.equipe').nth(0).locator('details').filter({ hasText: 'Site, réseaux' });
+  await troupe.locator('summary').click();
+  await troupe.getByLabel('Site', { exact: true }).fill('www.exemple.fr');
+  for (const [i, compte] of ['@les_rouges', 'Les Rouges officiel'].entries()) {
+    await troupe.getByText('Ajouter un réseau').click();
+    await troupe.getByPlaceholder('@compte').nth(i).fill(compte);
+  }
+  await troupe.locator('select').nth(1).selectOption('Facebook');
+  const cible = () => regie.evaluate(() => cibleQr(match.equipes[0])?.adresse);
+  assert.equal(await cible(), 'https://www.exemple.fr/', 'le site porte le QR code au départ');
+  await troupe.locator('[type=radio]').nth(2).check();
+  assert.equal(await cible(), '', "un nom avec des espaces n'est pas une adresse");
+  assert.match(await troupe.locator('.bilan-qr').textContent(), /Collez l'adresse complète/);
+  await troupe.locator('[type=radio]').nth(1).check();
+  assert.equal(await cible(), 'https://www.instagram.com/les_rouges', 'le compte Instagram porte le QR code');
+  await etape('troupe0').click();
+  await ecran.waitForFunction(() => actuelle.querySelector('figcaption')?.textContent === 'Instagram');
+  await regie.waitForTimeout(1200);
+  await troupe.locator('.bilan-qr').scrollIntoViewIfNeeded();
+  await regie.screenshot({ path: path.join(captures, 'qr-troupe.png') });
+  await troupe.locator('[type=radio]').last().check();
+  await ecran.waitForFunction(() => !actuelle.querySelector('figure'));
+  await troupe.locator('[type=radio]').nth(1).check();
+  await troupe.getByLabel('Retirer cette ligne').first().click();
+  assert.equal(await cible(), 'https://www.exemple.fr/', 'le site reprend le QR code quand le réseau est retiré');
+  await troupe.getByLabel('Retirer cette ligne').first().click();
+  await troupe.getByLabel('Site', { exact: true }).fill('');
+  await regie.click('#replier');
+  await etape('vote').click();
   await regie.click('#secours');
   await ecran.waitForFunction(() => actuelle.classList.contains('secours'));
   await regie.click('#secours');
   await ecran.waitForFunction(() => actuelle.classList.contains('vote'));
   await regie.locator('#etapes').scrollIntoViewIfNeeded();
   await regie.screenshot({ path: path.join(captures, 'regie.png') });
+  // Tout en bas, l'aperçu reste entier dans la fenêtre et se laisse encore cliquer.
+  await regie.evaluate(() => { const c = document.getElementById('corps-public'); c.scrollTop = c.scrollHeight; });
+  await regie.waitForFunction(() => document.getElementById('ancre').classList.contains('reduit'));
+  const [apercu, zone] = await regie.evaluate(() => ['cadre', 'corps-public'].map((id) => document.getElementById(id).getBoundingClientRect().toJSON()));
+  assert.ok(apercu.top >= zone.top && apercu.bottom < zone.bottom && apercu.height > 100, "l'aperçu reste entier en bas de page");
+  assert.equal(await regie.evaluate(({ x, y }) => document.elementFromPoint(x, y).id, { x: apercu.x + apercu.width / 2, y: apercu.y + apercu.height / 2 }), 'apercu');
+  await regie.screenshot({ path: path.join(captures, 'apercu-reduit.png') });
 
   const fichier = path.join(travail, 'Match.etoiles');
   await repondre(app, fichier);
   await regie.click('#deplier');
   assert.ok(!await regie.locator('#etapes').isVisible(), 'le déroulé se replie');
   await regie.click('#replier');
-  await onglet(regie, 'match');
+  await regie.click('#reglages-logiciel');
+  await regie.waitForTimeout(100);
+  await regie.screenshot({ path: path.join(captures, 'parametres.png') });
   await regie.click('#exporter');
   await regie.waitForFunction(() => document.querySelector('#message span').textContent.includes('sauvegardée'));
+
+  // Inverser les équipes fait suivre les étoiles remises, les pages et le déroulé ; inverser deux fois ne change rien.
+  const etat = () => regie.evaluate(() => JSON.stringify([match.equipes, match.etoiles, scene, [...remises], [...vues].sort(), historique.map((h) => h.scene)]));
+  const noms = () => regie.evaluate(() => etapes().map((e) => e.nom));
+  const [depart, nomsDepart] = [await etat(), await noms()];
+  const gagnants = await regie.evaluate(() => match.etoiles.map((e) => gagnant(match, e)?.nom));
+  await onglet(regie, 'match');
+  await regie.locator('#inverser').click();
+  assert.deepEqual(await regie.locator('#ordre li').allTextContents(), ['Les Bleus', 'Les Rouges']);
+  assert.deepEqual(await regie.evaluate(() => match.etoiles.map((e) => gagnant(match, e)?.nom)), [gagnants[1], gagnants[0], gagnants[2]], 'chaque étoile remise suit son équipe');
+  const inverses = await noms();
+  assert.deepEqual([inverses[2], inverses[4]], ['Étoile remise par les Bleus', 'Étoile remise par les Rouges']);
+  assert.deepEqual(inverses.filter((n) => n.startsWith('Page')), ['Page des Bleus', 'Page des Rouges']);
+  await regie.evaluate(() => allerEtape({ type: 'attente' }));
+  await ecran.waitForFunction(() => actuelle.classList.contains('attente') && actuelle.querySelector('.camp').textContent.includes('Bleus'));
+  await regie.waitForTimeout(1200);
+  await regie.screenshot({ path: path.join(captures, 'ordre-equipes.png') });
+  await regie.locator('#inverser').click();
+  assert.deepEqual(await noms(), nomsDepart);
+  assert.deepEqual(JSON.parse(await etat()).slice(0, 2), JSON.parse(depart).slice(0, 2), 'inverser deux fois ne change rien');
   await app.close();
 
   ({ app, regie } = await lancer('deux'));
   await repondre(app, fichier);
-  await onglet(regie, 'match');
+  await regie.click('#reglages-logiciel');
   await regie.click('#importer');
   await regie.waitForFunction(() => match.equipes[1].joueurs[0].nom === 'Camille Lefèvre' && match.texteFinVote === 'Merci à toutes et à tous');
   await regie.waitForFunction(() => [...document.querySelectorAll('.vignette img, .equipe .rangee img')].length === 2

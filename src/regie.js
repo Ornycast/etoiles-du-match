@@ -27,7 +27,7 @@ function matchNeuf() {
 }
 function etoileVide(de, titre = '') { return { de, titre, joueur: null, autre: false, nom: '' }; }
 function equipeNeuve(nom, couleur) {
-  return { id: crypto.randomUUID(), article: 'les', nom, couleur, logo: '', tailleLogo: 1, joueurs: Array.from({ length: 6 }, joueurVide), site: '', reseaux: [], dates: [] };
+  return { id: crypto.randomUUID(), article: 'les', nom, couleur, logo: '', tailleLogo: 1, joueurs: Array.from({ length: 6 }, joueurVide), site: '', reseaux: [], dates: [], qr: 'site' };
 }
 function joueurVide() { return { id: crypto.randomUUID(), nom: '', numero: '', photo: '', detouree: '', garderFond: false }; }
 
@@ -325,6 +325,41 @@ function changerEquipe(n, equipe) {
   detourerPhotosEnAttente();
 }
 
+// La première équipe est à gauche et passe la première partout. Les étoiles déjà remises suivent leur équipe,
+// même au milieu de la présentation.
+function inverserEquipes() {
+  const places = match.etoiles.flatMap((e, i) => (typeof e.de === 'number' ? [i] : []));
+  const etoileApres = (i) => (places.includes(i) ? places[places.length - 1 - places.indexOf(i)] : i);
+  const etoiles = [];
+  match.etoiles.forEach((e, i) => { etoiles[etoileApres(i)] = typeof e.de === 'number' ? { ...e, de: 1 - e.de } : e; });
+  match.etoiles = etoiles;
+  match.equipes.reverse();
+
+  const suivre = (s) => {
+    if (!s) return s;
+    if (s.etoile !== undefined) return { ...s, etoile: etoileApres(s.etoile) };
+    return s.equipe === undefined ? s : { ...s, equipe: 1 - s.equipe };
+  };
+  const suivreRemises = (r) => new Set([...r].map((i) => (typeof i === 'number' ? etoileApres(i) : i)));
+  const cles = new Map([...match.etoiles.keys()].flatMap((etoile) => ['annonce', 'revelation'].map((type) => ({ type, etoile })))
+    .concat([0, 1].map((equipe) => ({ type: 'troupe', equipe }))).map((s) => [cleEtape(s), cleEtape(suivre(s))]));
+  scene = suivre(scene);
+  avantNoir = suivre(avantNoir);
+  historique = historique.map((h) => ({ scene: suivre(h.scene), remises: suivreRemises(h.remises) }));
+  remises = suivreRemises(remises);
+  vues = new Set([...vues].map((cle) => cles.get(cle) ?? cle));
+  const ouverts = [...detailsOuverts];
+  detailsOuverts.clear();
+  for (const n of ouverts) detailsOuverts.add(1 - n);
+  ongletActif.etoiles = ongletActif.etoiles.replace(/\d+$/, (i) => etoileApres(Number(i)));
+
+  dessinerEquipes();
+  dessinerEtoiles();
+  // L'écran en cours change de côté sans rejouer son entrée.
+  diffuser({ calme: true });
+  modifie();
+}
+
 function choixEquipe(n) {
   const enregistrees = Object.values(match.bibliotheque).filter((e) => e.nom.trim() && !match.equipes.some((x) => x.id === e.id));
   const choix = creer('select', { className: 'equipe-choisie', ariaLabel: `Changer l'équipe ${n + 1}` },
@@ -559,39 +594,72 @@ function dessinerEquipes() {
 }
 
 const detailsOuverts = new Set();
+// Une puce par adresse : une seule porte le QR code de la page de la troupe.
+function choixQr(equipe, groupe) {
+  const bilan = creer('p', { className: 'bilan-qr' });
+  const puces = [];
+  const choisie = (cible) => {
+    const reseau = equipe.qr === 'reseau' && equipe.reseaux.find((r) => r.qr);
+    return cible === (reseau || (equipe.qr === 'aucun' ? 'aucun' : 'site'));
+  };
+  const majQr = () => {
+    for (const { e, cible } of puces) e.checked = choisie(cible);
+    const cible = cibleQr(equipe);
+    bilan.textContent = !cible ? '' : cible.adresse ? `Le QR code ouvre ${decodeURI(cible.adresse)}`
+      : cible.saisie ? `Pas de QR code : « ${cible.saisie} » n'est pas une adresse. Collez l'adresse complète de la page.`
+        : `Pas de QR code tant que ce champ est vide (${cible.nom}).`;
+  };
+  const puce = (cible) => {
+    const e = creer('input', { type: 'radio', name: groupe, checked: choisie(cible), title: 'Mettre le QR code ici', ariaLabel: 'Mettre le QR code ici' });
+    e.onchange = () => {
+      for (const r of equipe.reseaux) r.qr = r === cible;
+      equipe.qr = typeof cible === 'string' ? cible : 'reseau';
+      majQr();
+      modifie();
+    };
+    puces.push({ e, cible });
+    return e;
+  };
+  return { puce, majQr, bilan };
+}
+
 function detailsTroupe(equipe) {
   const n = match.equipes.indexOf(equipe);
   const details = creer('details', { open: detailsOuverts.has(n) }, creer('summary', { textContent: 'Site, réseaux et prochaines dates' }));
   details.ontoggle = () => (details.open ? detailsOuverts.add(n) : detailsOuverts.delete(n));
   const site = creer('input', { value: equipe.site, placeholder: 'www.exemple.fr', ariaLabel: 'Site', spellcheck: false });
-  site.oninput = () => { equipe.site = site.value; modifie(); };
+  site.oninput = () => { equipe.site = site.value; modifie(); majQr(); };
+  const { puce, majQr, bilan } = choixQr(equipe, `qr-${n}`);
 
   const lignes = (liste, champs) => {
     const boite = creer('div', {});
     const dessiner = () => boite.replaceChildren(...liste.map((x) => creer('div', { className: 'paire' }, ...champs(x),
       creer('button', { type: 'button', className: 'discret', textContent: '×', title: 'Retirer', ariaLabel: 'Retirer cette ligne',
-        onclick: () => { liste.splice(liste.indexOf(x), 1); dessiner(); modifie(); } }))));
+        onclick: () => { liste.splice(liste.indexOf(x), 1); dessiner(); modifie(); majQr(); } }))));
     dessiner();
     return { boite, ajouter: (x) => { liste.push(x); dessiner(); modifie(); boite.lastElementChild.querySelector('select, input').focus(); } };
   };
   const texte = (x, cle, placeholder) => {
     const e = creer('input', { value: x[cle], placeholder, ariaLabel: placeholder, maxLength: 80, spellcheck: false });
-    e.oninput = () => { x[cle] = e.value; modifie(); };
+    e.oninput = () => { x[cle] = e.value; modifie(); majQr(); };
     return e;
   };
   const reseaux = lignes(equipe.reseaux, (r) => {
     const choix = creer('select', { ariaLabel: 'Réseau' }, ...RESEAUX.map((x) => new Option(x, x, false, x === r.reseau)));
-    choix.onchange = () => { r.reseau = choix.value; modifie(); };
-    return [choix, texte(r, 'compte', '@compte')];
+    choix.onchange = () => { r.reseau = choix.value; modifie(); majQr(); };
+    return [puce(r), choix, texte(r, 'compte', '@compte')];
   });
   const dates = lignes(equipe.dates, (d) => [texte(d, 'quand', 'Date et heure'), texte(d, 'lieu', 'Lieu')]);
   details.append(
-    creer('label', { className: 'champ' }, 'Site', site),
+    creer('p', { className: 'sous-titre', textContent: 'Cochez la puce de ce que le QR code doit ouvrir.' }),
+    creer('div', { className: 'paire site' }, puce('site'), creer('span', { textContent: 'Site' }), site),
     creer('p', { className: 'sous-titre', textContent: 'Réseaux sociaux' }), reseaux.boite,
     creer('button', { type: 'button', textContent: 'Ajouter un réseau', onclick: () => reseaux.ajouter({ reseau: 'Instagram', compte: '' }) }),
+    creer('label', { className: 'sans-qr' }, puce('aucun'), 'Pas de QR code'), bilan,
     creer('p', { className: 'sous-titre', textContent: 'Prochaines dates (5 au maximum à l\'écran)' }), dates.boite,
     creer('button', { type: 'button', textContent: 'Ajouter une date', onclick: () => dates.ajouter({ quand: '', lieu: '' }) }),
   );
+  majQr();
   return details;
 }
 
@@ -815,10 +883,24 @@ function dimensionnerApercu() {
   const cible = etatEcrans.ecrans.find((e) => e.id === etatEcrans.cible) || { largeur: 1280, hauteur: 720 };
   const cadre = $('cadre');
   // Assez grand pour y cliquer, sans repousser les commandes hors de l'écran.
-  const echelle = Math.min(cadre.parentElement.clientWidth - 40, innerHeight * 0.56 * (cible.largeur / cible.hauteur)) / cible.largeur;
+  const echelle = Math.min(cadre.parentElement.clientWidth, innerHeight * 0.56 * (cible.largeur / cible.hauteur)) / cible.largeur;
   cadre.style.width = `${cible.largeur * echelle}px`;
   cadre.style.height = `${cible.hauteur * echelle}px`;
   Object.assign($('apercu').style, { width: `${cible.largeur}px`, height: `${cible.hauteur}px`, transform: `scale(${echelle})` });
+  reduireApercu();
+}
+
+// Le cadre garde sa place dans la page et n'est réduit qu'à l'œil : rien ne saute pendant le défilement.
+function reduireApercu() {
+  const cadre = $('cadre');
+  const corps = $('corps-public');
+  const hauteur = cadre.offsetHeight;
+  const passe = corps.scrollTop - $('etat-ecran').offsetHeight;
+  const taille = Math.min(1, Math.max(0.5, 1 - passe / hauteur));
+  cadre.style.transform = taille < 1 ? `scale(${taille})` : '';
+  $('ancre').classList.toggle('reduit', taille < 1);
+  $('ancre').style.setProperty('--haut', `${hauteur * taille}px`);
+  corps.style.scrollPaddingTop = `${hauteur * 0.5 + 24}px`;
 }
 
 function touche(cle) {
@@ -845,6 +927,7 @@ addEventListener('keydown', (evt) => {
 pont.surTouche(touche);
 pont.surEcrans(majEcrans);
 new ResizeObserver(dimensionnerApercu).observe($('cadre').parentElement);
+$('corps-public').onscroll = reduireApercu;
 
 
 addEventListener('beforeunload', () => { if (minuterie) enregistrer(); });
@@ -905,6 +988,7 @@ $('essayer').onclick = essayerApparition;
 $('prolonger').onclick = prolongerVote;
 setInterval(majChrono, 200);
 $('logo').onclick = () => prendreImage((a) => { match.logo = a; dessinerMatch(); modifie(); });
+$('inverser').onclick = inverserEquipes;
 $('logo-retirer').onclick = () => { match.logo = ''; dessinerMatch(); modifie(); };
 $('effacer').onclick = () => {
   const avant = match.etoiles;

@@ -126,6 +126,8 @@ body { font-family: var(--police), sans-serif; font-weight: 700; line-height: 1;
 .troupe .adresses dl { flex: 1; min-width: 0; }
 .troupe .sans-dates .adresses dl { width: 100%; }
 .troupe .adresses { display: flex; align-items: center; gap: calc(3 * var(--u) * var(--r, 1)); }
+.troupe figure { flex: none; }
+.troupe figcaption { margin-top: calc(.6 * var(--u) * var(--r, 1)); text-align: center; font-weight: 900; font-size: calc(2.2 * var(--u) * var(--r, 1) * var(--k)); }
 .troupe .adresses svg { background: #fff; padding: calc(1 * var(--u) * var(--r, 1)); width: calc(14 * var(--u) * var(--r, 1)); height: auto; flex: none; display: block; }
 .troupe dl { align-items: center; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: calc(.9 * var(--u) * var(--r, 1)) calc(2 * var(--u) * var(--r, 1)); font-size: calc(2.7 * var(--u) * var(--r, 1) * var(--k)); }
 .troupe dd { font-weight: 900; margin: 0; overflow-wrap: anywhere; }

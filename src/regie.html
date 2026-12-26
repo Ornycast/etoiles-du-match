@@ -21,12 +21,8 @@
           <button id="logo-retirer" type="button" class="discret">Retirer le logo</button>
         </div>
         <div id="logo-taille"></div>
-        <h3>Configuration complète</h3>
-        <div class="rangee configuration">
-          <button id="exporter" type="button">Sauvegarder…</button>
-          <button id="importer" type="button">Importer…</button>
-        </div>
-        <p class="version"><span id="version"></span> <button id="maj-chercher" type="button" class="discret">Rechercher une mise à jour</button></p>
+        <p class="sous-titre">Ordre des équipes</p>
+        <div class="ordre"><ol id="ordre"></ol><button id="inverser" type="button">Inverser</button></div>
       </div>
       <div id="theme"></div>
     </div>
@@ -52,10 +48,10 @@
   </section>
 
   <section class="public" aria-label="Écran public">
-    <header><h2>Écran public</h2><button id="ouvrir" type="button"></button></header>
-    <div class="corps">
+    <header><h2>Écran public</h2><button id="reglages-logiciel" type="button" popovertarget="parametres">Paramètres</button><button id="ouvrir" type="button"></button></header>
+    <div class="corps" id="corps-public">
       <p id="etat-ecran" role="status"></p>
-      <div id="cadre"><iframe id="apercu" src="public.html" title="Aperçu de l'écran public" tabindex="-1"></iframe></div>
+      <div id="ancre"><div id="cadre"><iframe id="apercu" src="public.html" title="Aperçu de l'écran public" tabindex="-1"></iframe></div></div>
       <div id="chrono" class="rangee" hidden><strong></strong> <button id="prolonger" type="button">Ajouter 30 s</button></div>
       <div class="consigne"><span id="consigne" role="status"></span><button id="passer" type="button" class="discret">Passer cette étoile</button></div>
       <div class="avance">
@@ -91,6 +87,18 @@
     </div>
   </section>
 </main>
+<div id="parametres" popover aria-label="Paramètres">
+  <header><h2>Paramètres</h2><button type="button" popovertarget="parametres" popovertargetaction="hide">Fermer</button></header>
+  <h3>Configuration complète</h3>
+  <p>Un seul fichier garde les équipes, les logos, les photos, les étoiles, les textes et le thème.</p>
+  <div class="rangee">
+    <button id="exporter" type="button">Sauvegarder…</button>
+    <button id="importer" type="button">Importer…</button>
+  </div>
+  <h3>Version et mises à jour</h3>
+  <p id="version"></p>
+  <button id="maj-chercher" type="button">Rechercher une mise à jour</button>
+</div>
 <div id="message" role="status" hidden><span></span> <button type="button" id="annuler">Annuler</button></div>
 <script src="improjector/themes.js"></script>
 <script src="themes.js"></script>
