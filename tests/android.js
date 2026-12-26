@@ -124,7 +124,7 @@ async function fichierWindows() {
   await page.evaluate(() => document.querySelector('.vignette').click());
   await attendre(2500);
   photographier('choix-photo');
-  await toucher(/^(Files|Fichiers|Photos & videos|Photos)$/i, { delai: 6000 }).catch(() => {});
+  await toucher(/^(Media picker|Files|Fichiers|Photos)$/i);
   await attendre(1500);
   photographier('choix-photo-2');
   await toucher(/portrait|^Photo (taken|prise)/i);
