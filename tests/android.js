@@ -39,11 +39,14 @@ async function toucher(motif, { delai = 30000, dernier = false } = {}) {
   let vus = [];
   while (Date.now() < fin) {
     vus = elements().filter((e) => e.paquet !== PAQUET);
-    const trouves = vus.filter((e) => e.textes.some((t) => motif.test(t)));
+    // Le lanceur du téléphone simulé peut être lent, sans rapport avec l'application : on lui laisse le temps.
+    const lent = vus.some((e) => e.textes.some((t) => /isn't responding|ne répond pas/.test(t)));
+    const trouves = vus.filter((e) => e.textes.some((t) => (lent ? /^(wait|attendre)$/i : motif).test(t)));
     if (trouves.length) {
       const { x, y } = trouves.at(dernier ? -1 : 0);
       adb('shell', 'input', 'tap', String(Math.round(x)), String(Math.round(y)));
       await attendre(1200);
+      if (lent) continue;
       return;
     }
     await attendre(500);
@@ -92,6 +95,7 @@ async function fichierWindows() {
   }
   // Un lanceur lent au démarrage ne doit pas couvrir l'application d'un message.
   adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1');
+  await attendre(15000);
   adb('push', await fichierWindows(), '/sdcard/Download/');
   adb('push', path.join(__dirname, 'photos', 'serree.jpg'), '/sdcard/Download/portrait.jpg');
   adb('shell', 'content', 'call', '--uri', 'content://media', '--method', 'scan_volume', '--arg', 'external_primary');
