@@ -4,7 +4,14 @@ const ecouter = (canal) => (rappel) => ipcRenderer.on(canal, (_evt, valeur) => r
 
 contextBridge.exposeInMainWorld('pont', {
   lire: () => ipcRenderer.invoke('lire'),
-  enregistrer: (match) => ipcRenderer.sendSync('enregistrer', match),
+  enregistrer: (match, nonEnregistre) => ipcRenderer.sendSync('enregistrer', match, nonEnregistre),
+  fichier: {
+    ...Object.fromEntries(['etat', 'reprendre', 'ouvrir', 'enregistrer', 'plusTard', 'abandonner', 'garder', 'versions', 'version']
+      .map((action) => [action, (...valeurs) => ipcRenderer.invoke(`fichier-${action}`, ...valeurs)])),
+    quitterRecu: () => ipcRenderer.send('quitter-recu'),
+    quitter: () => ipcRenderer.send('quitter'),
+    surQuitter: ecouter('demander-quitter'),
+  },
   choisirImage: () => ipcRenderer.invoke('choisir-image'),
   lireImage: (adresse) => ipcRenderer.invoke('lire-image', adresse),
   detourer: (adresse) => ipcRenderer.invoke('detourer', adresse),

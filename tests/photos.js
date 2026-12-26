@@ -20,6 +20,7 @@ fs.mkdirSync(captures, { recursive: true });
   const erreurs = [];
   regie.on('pageerror', (e) => erreurs.push(String(e)));
   await regie.waitForSelector('.une', { state: 'attached' });
+  await regie.click('[data-reponse=plus-tard]');
   const joueur = (i) => regie.evaluate((n) => match.equipes[0].joueurs[n], i);
   const ajouter = async (i, fichier) => {
     await app.evaluate(({ dialog }, r) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [r] }); }, fichier);

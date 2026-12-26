@@ -29,6 +29,7 @@ async function lancer(profil) {
   const regie = await app.firstWindow();
   surveiller(regie);
   await regie.waitForSelector('.une', { state: 'attached' });
+  await regie.click('[data-reponse=plus-tard]');
   return { app, regie };
 }
 function surveiller(page) {
@@ -272,7 +273,15 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   await onglet(regie, 'vote');
   await regie.locator('[data-texte=texteVote]').fill('Votez maintenant');
   await ecran.waitForFunction(() => actuelle.textContent.includes('Votez maintenant'));
-  await regie.evaluate(() => { scene.fin = Date.now() - 1; diffuser(); });
+  await jouer(regie);
+  await regie.screenshot({ path: path.join(captures, 'chrono.png') });
+  await regie.click('#terminer-vote');
+  await ecran.waitForFunction(() => actuelle.classList.contains('clos'));
+  assert.ok(await regie.locator('#terminer-vote').isDisabled());
+  await regie.click('#prolonger');
+  await ecran.waitForFunction(() => actuelle.classList.contains('vote') && !actuelle.classList.contains('clos'));
+  await regie.click('#terminer-vote');
+  await onglet(regie, 'vote');
   await ecran.waitForFunction(() => actuelle.classList.contains('clos') && actuelle.textContent.includes('Merci à toutes'));
   await regie.screenshot({ path: path.join(captures, 'textes-vote.png') });
   await jouer(regie);
@@ -345,7 +354,7 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   await regie.waitForTimeout(100);
   await regie.screenshot({ path: path.join(captures, 'parametres.png') });
   await regie.click('#exporter');
-  await regie.waitForFunction(() => document.querySelector('#message span').textContent.includes('sauvegardée'));
+  await regie.waitForFunction(() => document.querySelector('#message span').textContent.includes('Enregistré dans'));
 
   // Inverser les équipes fait suivre les étoiles remises, les pages et le déroulé ; inverser deux fois ne change rien.
   const etat = () => regie.evaluate(() => JSON.stringify([match.equipes, match.etoiles, scene, [...remises], [...vues].sort(), historique.map((h) => h.scene)]));

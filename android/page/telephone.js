@@ -15,7 +15,7 @@ const boutonEnvoyer = () => creer('button', { type: 'button', className: 'envoye
 $('reglages-logiciel').before(boutonEnvoyer());
 
 const configurationComplete = $('exporter').closest('.rangee');
-configurationComplete.previousElementSibling.textContent = "« Envoyer » transmet au PC un seul fichier, avec les équipes, les logos, les photos, les textes et le thème. Sur le PC : « Sauvegarde et mises à jour », puis « Importer… ». Un fichier sauvegardé sur le PC s'ouvre aussi ici.";
+configurationComplete.previousElementSibling.textContent = "« Envoyer » transmet au PC un seul fichier, avec les équipes, les logos, les photos, les textes et le thème. Sur le PC : « Sauvegarde et mises à jour », puis « Ouvrir… ». Un fichier sauvegardé sur le PC s'ouvre aussi ici.";
 configurationComplete.prepend(boutonEnvoyer());
 
 const auto = creer('input', { type: 'checkbox', id: 'maj-auto', checked: majAutomatique() });

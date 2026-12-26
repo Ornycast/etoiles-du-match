@@ -10,6 +10,10 @@
 <header class="tete">
   <h1>Étoiles du match</h1>
   <div id="modes" role="group" aria-label="Mode de la régie"></div>
+  <div id="fichier" hidden>
+    <div><span id="fichier-nom"></span><small id="fichier-etat" role="status"></small></div>
+    <button id="enregistrer-fichier" type="button" title="Ctrl + S">Enregistrer</button>
+  </div>
   <button id="reglages-logiciel" type="button" popovertarget="parametres">Sauvegarde et mises à jour</button>
 </header>
 <div id="maj" role="status" hidden><span></span> <button id="maj-agir" type="button"></button> <button id="maj-tard" type="button" class="discret">Plus tard</button></div>
@@ -99,7 +103,7 @@
       <div id="ancre"><div id="cadre"><iframe id="apercu" src="public.html" title="Aperçu de l'écran public" tabindex="-1"></iframe></div></div>
       <div id="vues" role="group" aria-label="Écran à prévisualiser"></div>
       <div id="commandes">
-        <div id="chrono" class="rangee" hidden><strong></strong> <button id="prolonger" type="button">Ajouter 30 s</button></div>
+        <div id="chrono" class="rangee" hidden><strong></strong> <button id="prolonger" type="button">Ajouter 30 s</button> <button id="terminer-vote" type="button" title="Le QR code et l'adresse disparaissent tout de suite. « Ajouter 30 s » rouvre le vote.">Terminer maintenant</button></div>
         <div class="consigne"><span id="consigne" role="status"></span><button id="passer" type="button" class="discret">Passer cette étoile</button></div>
         <div class="avance">
           <button id="precedent" type="button">Précédent</button>
@@ -127,12 +131,21 @@
 </main>
 <div id="parametres" popover aria-label="Sauvegarde et mises à jour">
   <header><h2>Sauvegarde et mises à jour</h2><button type="button" popovertarget="parametres" popovertargetaction="hide">Fermer</button></header>
-  <h3>Configuration complète</h3>
+  <h3 id="titre-configuration">Configuration complète</h3>
+  <p id="fichier-chemin" hidden></p>
   <p>Un seul fichier garde les équipes, les logos, les photos, les étoiles, les textes et le thème.</p>
   <div class="rangee">
     <button id="exporter" type="button">Sauvegarder…</button>
     <button id="importer" type="button">Importer…</button>
+    <button id="nouveau-fichier" type="button" hidden>Nouveau…</button>
   </div>
+  <h3 id="titre-recents" hidden>Fichiers récents</h3>
+  <ul id="fichiers-recents" class="fichiers"></ul>
+  <details id="bloc-versions" hidden>
+    <summary>Versions précédentes</summary>
+    <p>Gardées sur cet ordinateur. Reprendre une version ne change pas votre fichier tant que vous n'enregistrez pas.</p>
+    <ul id="versions" class="fichiers"></ul>
+  </details>
   <h3>Version et mises à jour</h3>
   <p id="version"></p>
   <button id="maj-chercher" type="button">Rechercher une mise à jour</button>
@@ -145,6 +158,11 @@
     <button id="fermer-public" type="button">Fermer l'écran</button>
   </div>
 </dialog>
+<dialog id="question" aria-labelledby="question-titre">
+  <h2 id="question-titre"></h2>
+  <div id="question-texte"></div>
+  <div id="question-reponses" class="rangee"></div>
+</dialog>
 <div id="message" role="status" hidden><span></span> <button type="button" id="annuler">Annuler</button></div>
 <script src="improjector/themes.js"></script>
 <script src="themes.js"></script>
@@ -155,6 +173,7 @@
 <script src="regie-apercu.js"></script>
 <script src="filage.js"></script>
 <script src="verification.js"></script>
+<script src="fichier.js"></script>
 <script src="regie.js"></script>
 <script src="regie-maj.js"></script>
 </body>

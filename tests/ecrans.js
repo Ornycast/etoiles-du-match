@@ -9,10 +9,11 @@ const path = require('node:path');
 
 const args = [...(process.platform === 'linux' ? ['--no-sandbox'] : []), `--user-data-dir=${fs.mkdtempSync(path.join(os.tmpdir(), 'etoiles-ecrans-'))}`];
 
-async function lancer() {
+async function lancer(premiere) {
   const app = await _electron.launch({ executablePath: path.resolve(process.argv[2]), args });
   const regie = await app.firstWindow();
   await regie.waitForSelector('.une', { state: 'attached' });
+  if (premiere) await regie.click('[data-reponse=plus-tard]');
   await app.evaluate(({ screen }) => {
     const ecran = (id, label, x, width, height) => ({ id, label, bounds: { x, y: 0, width, height }, size: { width, height } });
     globalThis.liste = [ecran(1, 'Portable', 0, 1280, 800), ecran(2, 'Projecteur', 1280, 800, 600), ecran(3, 'Retour', -800, 800, 600)];
@@ -28,7 +29,7 @@ const choisi = (regie) => regie.evaluate(() => document.querySelector('#ecran').
 const dit = (regie, texte) => regie.waitForFunction((t) => document.querySelector('#etat').textContent.includes(t), texte);
 
 (async () => {
-  let { app, regie } = await lancer();
+  let { app, regie } = await lancer(true);
   assert.equal(await choisi(regie), '2. Projecteur, 800 × 600 (à droite)');
   await app.evaluate(({ BrowserWindow }) => {
     globalThis.places = [];

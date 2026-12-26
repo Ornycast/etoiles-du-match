@@ -1,6 +1,6 @@
 {
   "name": "etoiles-du-match",
-  "version": "1.13.1",
+  "version": "1.14.0",
   "description": "Affichage des étoiles d'un match d'improvisation sur un deuxième écran",
   "main": "main.js",
   "scripts": {
@@ -33,6 +33,7 @@
       "preload.js",
       "configuration.js",
       "detourage.js",
+      "fichier.js",
       "mise-a-jour.js",
       "detourage-preload.js",
       "src/**"
