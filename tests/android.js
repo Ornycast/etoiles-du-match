@@ -138,9 +138,12 @@ async function fichierWindows() {
   await toucher(/^(Media picker|Files|Fichiers|Photos)$/i);
   await attendre(1500);
   photographier('choix-photo-2');
-  await toucher(/portrait|^Photo (taken|prise)/i);
+  // Un premier toucher se perd si la grille des photos se charge encore.
+  for (let i = 0; i < 4 && !await page.evaluate(() => match.equipes[0].joueurs[0].photo); i += 1) {
+    await toucher(/portrait|^Photo (taken|prise)/i, { delai: 15000 }).catch((e) => { if (!i) throw e; });
+    await page.waitForFunction(() => match.equipes[0].joueurs[0].photo, null, { timeout: 5000 }).catch(() => {});
+  }
   const debut = Date.now();
-  await page.waitForFunction(() => match.equipes[0].joueurs[0].photo, null, { timeout: 30000 });
   await page.waitForFunction(() => match.equipes[0].joueurs[0].visageDetouree, null, { timeout: 180000 });
   console.log(`Photo détourée et cadrée en ${Math.round((Date.now() - debut) / 1000)} s`);
   await attendre(1500);
