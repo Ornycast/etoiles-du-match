@@ -1,4 +1,4 @@
-name: Installateur Windows
+name: Windows et Android
 on:
   push:
     branches: [main]
@@ -79,6 +79,34 @@ jobs:
         run: |
           $v = "v$((Get-Content package.json -Raw | ConvertFrom-Json).version)"
           gh release view $v 2>$null
-          if ($LASTEXITCODE -ne 0) { gh release create $v --title "Étoiles du match $v" --notes "Installateur Windows fabriqué et testé automatiquement." }
+          if ($LASTEXITCODE -ne 0) { gh release create $v --title "Étoiles du match $v" --notes "Installateur Windows et application Android fabriqués et testés automatiquement." }
           gh release upload $v dist/Etoiles-du-match-Installation.exe dist/Etoiles-du-match-Installation-legere.exe --clobber
           if ($LASTEXITCODE -ne 0) { throw 'Publication impossible' }
+  android:
+    uses: ./.github/workflows/android.yml
+    permissions:
+      contents: read
+    secrets:
+      ANDROID_CLE: ${{ secrets.ANDROID_CLE }}
+  # L'application Android rejoint la version publiée par Windows : une seule publication, pour ne pas gêner les mises à jour.
+  publier-android:
+    needs: [windows, android]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: application-android
+        continue-on-error: true
+      - uses: actions/checkout@v4
+        with:
+          path: depot
+      - name: Publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [ ! -f Etoiles-du-match-Android.apk ]; then
+            echo "::warning::Application Android non signée : rien à publier."
+            exit 0
+          fi
+          gh release upload "v$(jq -r .version depot/package.json)" Etoiles-du-match-Android.apk --clobber

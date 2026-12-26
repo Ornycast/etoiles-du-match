@@ -89,12 +89,18 @@ async function fichierWindows() {
   adb('shell', 'content', 'call', '--uri', 'content://media', '--method', 'scan_volume', '--arg', 'external_primary');
   adb('install', '-r', application);
   const versionInstallee = () => /versionName=(\S+)/.exec(adb('shell', 'dumpsys', 'package', PAQUET))[1];
+  // Juste après le démarrage du téléphone simulé, son réseau n'est pas toujours prêt.
+  for (let i = 0; i < 60; i += 1) {
+    try { adb('shell', 'toybox nc -z -w 2 10.0.2.2 8123 || ping -c 1 -W 2 10.0.2.2'); break; } catch { await attendre(1000); }
+  }
   adb('shell', 'am', 'start', '-n', `${PAQUET}/.Regie`);
   const [appareil] = await _android.devices();
   let page = await ouvrirPage(appareil);
 
   // La nouvelle version est proposée toute seule, car la détection est cochée par défaut.
-  await page.waitForSelector('#maj:not([hidden])');
+  await page.waitForSelector('#maj:not([hidden])').catch(async () => {
+    throw new Error(`Mise à jour non proposée : ${await page.evaluate(() => pont.chercherMaj().catch(String))}`);
+  });
   assert.match(await page.locator('#maj').innerText(), /99\.0\.0 est disponible/);
   assert.ok(await page.evaluate(() => document.getElementById('maj-auto').checked));
   photographier('accueil');
