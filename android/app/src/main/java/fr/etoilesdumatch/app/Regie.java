@@ -3,6 +3,7 @@ package fr.etoilesdumatch.app;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.graphics.Color;
@@ -323,7 +324,9 @@ public class Regie extends Activity {
             Intent envoi = new Intent(Intent.ACTION_SEND).setType("application/octet-stream").putExtra(Intent.EXTRA_STREAM, adresse)
                 .putExtra(Intent.EXTRA_SUBJECT, nom).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             envoi.setClipData(ClipData.newRawUri(nom, adresse));
-            runOnUiThread(() -> startActivity(Intent.createChooser(envoi, "Envoyer la configuration")));
+            Intent choix = Intent.createChooser(envoi, "Envoyer la configuration")
+                .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new ComponentName[] { getComponentName() });
+            runOnUiThread(() -> startActivity(choix));
             repondre(demande, null, null);
           } else {
             aEnregistrer = fichier;

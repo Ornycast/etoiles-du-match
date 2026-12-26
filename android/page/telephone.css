@@ -19,6 +19,7 @@ main[data-mode] { display: flex; flex-direction: column; min-height: 0; }
 
 #corps-public { padding: 0; overflow: hidden; }
 #ancre { position: static; padding: 0; margin: 0 auto; width: 100%; }
+#ancre::before { display: none; }
 #etat + .previsualisation #cadre, #etat.ferme + .previsualisation #cadre { outline: 0; }
 #annotation { gap: 0 8px; padding: 5px 12px; font-size: 13px; line-height: 1.25; }
 #annotation strong { padding: 1px 7px; }

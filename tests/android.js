@@ -113,7 +113,7 @@ async function fichierWindows() {
   // Aucun réglage de projection, et rien ne dépasse de l'écran.
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#onglets-rubrique .intitule')].map((e) => e.textContent)),
     ['Équipes', 'Cérémonie', 'Vote du public', 'Apparence', 'Vérifier']);
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= screen.width));
 
   await page.evaluate(() => {
     const [nom] = document.querySelectorAll('.equipe .nom-joueur');
@@ -181,7 +181,8 @@ async function fichierWindows() {
   await toucher(/^Soiree Windows/);
   await attendre(2000);
   photographier('ouvrir-avec');
-  if (!adb('shell', 'dumpsys', 'activity', 'activities').match(new RegExp(`(topResumedActivity|ResumedActivity).*${PAQUET}`))) await toucher(/^(just once|une seule fois)$/i, { delai: 8000 });
+  await toucher(/^Étoiles du match$/);
+  await toucher(/^(just once|une seule fois)$/i);
   await page.waitForFunction(() => match.titre === 'Match fait sur Windows', null, { timeout: 20000 });
 
   // Clavier ouvert, puis téléphone couché.
