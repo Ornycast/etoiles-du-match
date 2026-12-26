@@ -84,15 +84,17 @@ async function fichierWindows() {
       digest: `sha256:${crypto.createHash('sha256').update(apk).digest('hex')}`, browser_download_url: 'http://10.0.2.2:8123/apk' }] }));
   }).listen(8123);
 
+  // Juste après le démarrage du téléphone simulé, ses fichiers et son réseau ne sont pas toujours prêts.
+  for (const essai of ['mkdir -p /sdcard/Download/essai && rmdir /sdcard/Download/essai', 'ping -c 1 -W 2 10.0.2.2']) {
+    for (let i = 0; ; i += 1) {
+      try { adb('shell', essai); break; } catch (e) { if (i === 60) throw e; await attendre(1000); }
+    }
+  }
   adb('push', await fichierWindows(), '/sdcard/Download/');
   adb('push', path.join(__dirname, 'photos', 'serree.jpg'), '/sdcard/Download/portrait.jpg');
   adb('shell', 'content', 'call', '--uri', 'content://media', '--method', 'scan_volume', '--arg', 'external_primary');
   adb('install', '-r', application);
   const versionInstallee = () => /versionName=(\S+)/.exec(adb('shell', 'dumpsys', 'package', PAQUET))[1];
-  // Juste après le démarrage du téléphone simulé, son réseau n'est pas toujours prêt.
-  for (let i = 0; i < 60; i += 1) {
-    try { adb('shell', 'toybox nc -z -w 2 10.0.2.2 8123 || ping -c 1 -W 2 10.0.2.2'); break; } catch { await attendre(1000); }
-  }
   adb('shell', 'am', 'start', '-n', `${PAQUET}/.Regie`);
   const [appareil] = await _android.devices();
   let page = await ouvrirPage(appareil);
