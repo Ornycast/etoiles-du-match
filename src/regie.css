@@ -136,6 +136,15 @@ button[aria-pressed=true] { border-color: var(--action); }
 #etat.attention { background: #55400f; border-color: #a87f1f; color: #ffeec2; }
 #etat.affiche svg { color: #6fd08c; }
 #etat.ferme + .corps #cadre { outline: 4px solid #d9493c; }
+/* En « Réglages », l'aperçu est annoté : ce n'est pas ce que voit le public. */
+#annotation { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding-bottom: 12px; color: var(--second); }
+#annotation strong { padding: 2px 10px; border-radius: 4px; background: #f3c14b; color: #15171a; font-weight: 600; }
+#corps-public:not(.previsualisation) > :is(#annotation, #vues) { display: none; }
+#etat + .previsualisation #cadre, #etat.ferme + .previsualisation #cadre { outline: 3px dashed #f3c14b; }
+.previsualisation #apercu { pointer-events: none; }
+#vues { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+#vues button { padding: 6px 12px; }
+#vues [aria-pressed=true] { background: var(--action); color: #15171a; }
 #filage { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 12px; padding: 8px 14px; background: #f3c14b; color: #15171a; }
 #filage[hidden] { display: none; }
 #filage button { background: #15171a; color: #fff; }

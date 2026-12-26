@@ -46,6 +46,27 @@ jobs:
           $dossier = "$env:LOCALAPPDATA\Programs\EtoilesDuMatch"
           Start-Process -Wait "$dossier\Desinstaller.exe" "/S _?=$dossier"
           if (Test-Path "$dossier\etoiles-du-match.exe") { throw 'Le logiciel est encore là' }
+      - name: Contrôler l'installateur léger
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $attendue = (gh release view --json tagName --jq .tagName).TrimStart('v')
+          $p = Start-Process -Wait -PassThru dist\Etoiles-du-match-Installation-legere.exe /S
+          if ($p.ExitCode -ne 0) { throw "Installation légère : code $($p.ExitCode)" }
+          $installee = (Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\EtoilesDuMatch).DisplayVersion
+          if ($installee -ne $attendue) { throw "Version $installee installée au lieu de $attendue" }
+          $taille = (Get-Item dist\Etoiles-du-match-Installation-legere.exe).Length
+          "Version $installee installée par un fichier de $([math]::Round($taille / 1KB)) Ko"
+          # Fenêtre visible : une photo pendant le téléchargement.
+          $p = Start-Process -PassThru dist\Etoiles-du-match-Installation-legere.exe
+          Start-Sleep -Milliseconds 2500
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $e = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $i = New-Object System.Drawing.Bitmap $e.Width, $e.Height
+          [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size)
+          $i.Save("$pwd\captures\installateur-leger.png")
+          taskkill /PID $p.Id /T /F
+          exit 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -59,5 +80,5 @@ jobs:
           $v = "v$((Get-Content package.json -Raw | ConvertFrom-Json).version)"
           gh release view $v 2>$null
           if ($LASTEXITCODE -ne 0) { gh release create $v --title "Étoiles du match $v" --notes "Installateur Windows fabriqué et testé automatiquement." }
-          gh release upload $v dist/Etoiles-du-match-Installation.exe --clobber
+          gh release upload $v dist/Etoiles-du-match-Installation.exe dist/Etoiles-du-match-Installation-legere.exe --clobber
           if ($LASTEXITCODE -ne 0) { throw 'Publication impossible' }

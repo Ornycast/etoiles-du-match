@@ -299,6 +299,11 @@ const SCENES = {
       jauge.style.animationDuration = `${scene.duree}s`;
       jauge.style.animationDelay = `${(scene.fin - Date.now()) / 1000 - scene.duree}s`;
       s.append(jauge);
+      if (scene.fige) {
+        chrono.textContent = tempsRestant(scene).texte;
+        jauge.style.animation = 'none';
+        return s;
+      }
       s.battre = () => {
         const { secondes, texte: reste } = tempsRestant(scene);
         chrono.textContent = reste;

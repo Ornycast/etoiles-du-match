@@ -171,12 +171,9 @@ function nomScene(s) {
   return s.choisi ? `désigner ${nom}` : `${nom} en grand`;
 }
 
-let finEssai = null;
 function diffuser(options = {}) {
-  clearTimeout(finEssai);
-  const envoi = { match, scene, ...options };
-  pont.afficher(envoi);
-  $('apercu').contentWindow.postMessage(envoi, '*');
+  pont.afficher({ match, scene, ...options });
+  montrerApercu(vueApercu() ? {} : options);
 }
 
 function montrer(nouvelle, options) {
@@ -249,10 +246,6 @@ function annulerSelection() {
   minuterie = setTimeout(enregistrer, 400);
 }
 
-function essayerAnnulation() {
-  $('apercu').contentWindow.postMessage({ match, scene, ...effetChoisi() }, '*');
-}
-
 function majCommandes() {
   $('annuler-direct').disabled = !annulable();
   const ici = masque(scene) ? avantNoir : scene;
@@ -278,16 +271,6 @@ function enregistrer() {
   minuterie = null;
   archiver();
   if (!pont.enregistrer(sansFilage(match))) avertir("Le match n'a pas pu être enregistré sur cet ordinateur.");
-}
-
-// Joue l'apparition dans l'aperçu sans rien changer sur l'écran du public.
-function essayerApparition() {
-  const etoile = match.etoiles.findIndex((e) => formation(match, e).length > 0);
-  if (etoile < 0) return avertir("Entrez d'abord les noms d'une équipe.");
-  const montrerApercu = (envoi) => $('apercu').contentWindow.postMessage(envoi, '*');
-  clearTimeout(finEssai);
-  montrerApercu({ match, scene: { type: 'annonce', etoile }, rejouer: true });
-  finEssai = setTimeout(() => montrerApercu({ match, scene }), 4000);
 }
 
 function encoreValable(s) {
@@ -815,6 +798,7 @@ function ligneJoueur(equipe, joueur, rang) {
   const poignee = creer('button', { type: 'button', className: 'poignee', title: 'Glisser pour changer l\'ordre, ou flèches haut et bas', ariaLabel: `${qui} : changer l'ordre` });
   poignee.innerHTML = '<svg viewBox="0 0 10 16" aria-hidden="true"><path d="M3 3h0M7 3h0M3 8h0M7 8h0M3 13h0M7 13h0"/></svg>';
   const ligne = creer('div', { className: 'joueur' }, poignee, photo, numero, nom, retirer);
+  ligne.dataset.joueur = joueur.id;
   poignee.onkeydown = (evt) => {
     const vers = rang + { ArrowUp: -1, ArrowDown: 1 }[evt.key];
     if (Number.isNaN(vers)) return;
@@ -1007,12 +991,13 @@ function majEcrans(etat) {
     etat.absent && "L'écran choisi n'est plus branché.",
     cible?.regie && 'Cet écran affiche aussi la régie : elle sera recouverte. Échap pour la retrouver.',
     seul && 'Un seul écran détecté. Pour en ajouter un, choisissez « Étendre » dans Windows (touches Windows + P).',
-    !etat.ouvert && !etat.absent && !cible?.regie && !seul && "Le public ne voit pas encore l'image ci-dessous.",
+    !etat.ouvert && !etat.absent && !cible?.regie && !seul && "Le public ne voit encore rien.",
   ].filter(Boolean).join(' ');
   $('ouvrir').textContent = etat.ouvert ? "Fermer l'écran" : "Afficher l'écran";
   dessinerVerification();
   majOnglets();
   dimensionnerApercu();
+  montrerApercu({ calme: true });
 }
 
 function dimensionnerApercu() {
@@ -1128,8 +1113,9 @@ $('apparition').append(...Object.entries(APPARITIONS).map(([cle, nom]) => new Op
 $('cadrer').onchange = () => { match.cadrer = $('cadrer').checked; modifie(); };
 $('apparition').onchange = () => { match.apparition = $('apparition').value; modifie(); essayerApparition(); };
 $('annulation').append(...Object.entries(ANNULATIONS).map(([cle, nom]) => new Option(nom, cle)));
-$('annulation').onchange = () => { match.annulation = $('annulation').value; majCarton(); clearTimeout(minuterie); minuterie = setTimeout(enregistrer, 400); };
+$('annulation').onchange = () => { match.annulation = $('annulation').value; majCarton(); clearTimeout(minuterie); minuterie = setTimeout(enregistrer, 400); essayerAnnulation(); };
 $('texte-carton').oninput = () => { match.texteCarton = $('texte-carton').value; clearTimeout(minuterie); minuterie = setTimeout(enregistrer, 400); };
+$('texte-carton').onchange = essayerAnnulation;
 $('annuler-direct').onclick = annulerSelection;
 $('essayer-annulation').onclick = essayerAnnulation;
 $('essayer').onclick = essayerApparition;
@@ -1179,6 +1165,6 @@ async function demarrer() {
 addEventListener('message', (evt) => {
   if (evt.source !== $('apercu').contentWindow) return;
   if (evt.data === 'apercu-pret') diffuser();
-  else if (evt.data?.designer && scene.type === 'annonce') designer(scene.etoile, evt.data.designer);
+  else if (evt.data?.designer && !vueApercu() && scene.type === 'annonce') designer(scene.etoile, evt.data.designer);
 });
 demarrer();

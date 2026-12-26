@@ -49,5 +49,6 @@ function allerReglage(rubrique, equipe) {
   ongletActif.rubrique = rubrique;
   if (equipe) ongletActif.equipes = equipe;
   majOnglets();
+  montrerApercu({ calme: true });
   $(equipe ? 'onglets-equipes' : 'onglets-rubrique').querySelector('[aria-selected=true]').focus();
 }

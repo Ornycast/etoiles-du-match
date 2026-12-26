@@ -51,6 +51,7 @@ const pastille = (points) => creer('span', { className: 'points', textContent: S
 function choisirOnglet(partie, cle) {
   ongletActif[partie] = cle;
   majOnglets();
+  montrerApercu({ calme: true });
 }
 
 function majModes() {
@@ -68,6 +69,7 @@ function changerMode(nouveau) {
   if ($('annuler').textContent === MODES.jouer) $('message').hidden = true; // l'invitation à changer de mode a servi
   $('corps-public').scrollTop = 0;
   dimensionnerApercu();
+  montrerApercu({ calme: true });
 }
 
 // Le déroulé replié laisse toute la largeur à l'aperçu.

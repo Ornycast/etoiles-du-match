@@ -2,7 +2,7 @@
 
 Affiche sur un deuxième écran la remise des étoiles d'un match d'improvisation.
 
-- **Télécharger** : rubrique « Releases » de ce dépôt, fichier `Etoiles-du-match-Installation.exe`.
+- **Télécharger** : rubrique « Releases » de ce dépôt, fichier `Etoiles-du-match-Installation.exe`, ou `Etoiles-du-match-Installation-legere.exe`, qui télécharge lui-même la dernière version.
 - **Lancer depuis le code** : `npm install`, puis `npm start`.
 - **Fabriquer l'installateur Windows** : `npm run windows` (demande [NSIS](https://nsis.sourceforge.io)).
 - **Version Linux** : `npm run linux`.

@@ -1,11 +1,11 @@
 {
   "name": "etoiles-du-match",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "description": "Affichage des étoiles d'un match d'improvisation sur un deuxième écran",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "windows": "electron-builder --win && makensis -V2 -INPUTCHARSET UTF8 scripts/installateur.nsi",
+    "windows": "electron-builder --win && makensis -V2 -INPUTCHARSET UTF8 scripts/installateur.nsi && makensis -V2 -INPUTCHARSET UTF8 scripts/installateur-leger.nsi",
     "linux": "electron-builder --linux",
     "test": "node tests/parcours.js"
   },

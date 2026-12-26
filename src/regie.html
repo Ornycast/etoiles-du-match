@@ -87,7 +87,9 @@
       <button id="ouvrir" type="button"></button>
     </div>
     <div class="corps" id="corps-public">
+      <div id="annotation"><strong>Prévisualisation</strong> <span id="annotation-texte"></span></div>
       <div id="ancre"><div id="cadre"><iframe id="apercu" src="public.html" title="Aperçu de l'écran public" tabindex="-1"></iframe></div></div>
+      <div id="vues" role="group" aria-label="Écran à prévisualiser"></div>
       <div id="commandes">
         <div id="chrono" class="rangee" hidden><strong></strong> <button id="prolonger" type="button">Ajouter 30 s</button></div>
         <div class="consigne"><span id="consigne" role="status"></span><button id="passer" type="button" class="discret">Passer cette étoile</button></div>
@@ -133,6 +135,7 @@
 <script src="commun.js"></script>
 <script src="regie-couleurs.js"></script>
 <script src="regie-onglets.js"></script>
+<script src="regie-apercu.js"></script>
 <script src="filage.js"></script>
 <script src="verification.js"></script>
 <script src="regie.js"></script>

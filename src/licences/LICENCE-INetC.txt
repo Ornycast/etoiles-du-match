@@ -1,0 +1,4 @@
+INetC, extension NSIS de téléchargement (scripts/nsis/INetC.dll), utilisée par l'installateur léger.
+Version compilée distribuée par electron-builder (nsis-resources 3.4.1).
+Source : https://nsis.sourceforge.io/Inetc_plug-in et https://github.com/DigitalMediaServer/NSIS-INetC-plugin
+Sans licence propre, elle suit celle de NSIS (zlib/libpng) : https://nsis.sourceforge.io/License
