@@ -3,6 +3,7 @@
 process.env.PLAYWRIGHT_SKIP_NAVIGATION_CHECK = '1';
 const { _electron } = require('playwright-core');
 const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -35,6 +36,15 @@ async function quitterPar(app, regie, cle) {
   const fin = app.waitForEvent('close');
   await croix(app);
   if (cle) await repondre(regie, cle);
+  await fin;
+}
+
+// Arrêt brutal, avec tous les processus : sous Windows, tuer le premier laisse les autres en vie.
+async function planter(app) {
+  const processus = app.process();
+  const fin = new Promise((resoudre) => { processus.once('exit', resoudre); });
+  if (process.platform === 'win32') execFileSync('taskkill', ['/F', '/T', '/PID', String(processus.pid)]);
+  else processus.kill('SIGKILL');
   await fin;
 }
 
@@ -109,9 +119,7 @@ async function quitterPar(app, regie, cle) {
   // Panne : le travail non enregistré est proposé.
   await titrer(regie, 'Avant la panne');
   await regie.waitForTimeout(700);
-  const arret = app.waitForEvent('close');
-  app.process().kill('SIGKILL');
-  await arret;
+  await planter(app);
   ({ app, regie } = await lancer());
   await regie.waitForSelector('#question[open]');
   assert.match(await regie.locator('#question').textContent(), /Récupérer/);
