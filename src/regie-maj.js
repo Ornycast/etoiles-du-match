@@ -49,7 +49,7 @@ $('maj-chercher').onclick = () => chercherMaj(true);
 $('maj-tard').onclick = () => { majReportee = true; dessinerMaj(); };
 $('maj-agir').onclick = async () => {
   try {
-    if (maj.etat === 'prete') return await pont.installerMaj();
+    if (maj.etat === 'prete') return await confirmerInstallation() && await pont.installerMaj();
     etatMaj('telechargement');
     etatMaj(await pont.telechargerMaj() ? 'prete' : 'proposee');
   } catch { etatMaj('echec'); }

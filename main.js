@@ -5,12 +5,14 @@ const path = require('node:path');
 const { fileURLToPath, pathToFileURL } = require('node:url');
 const configuration = require('./configuration');
 const detourage = require('./detourage');
+const fichier = require('./fichier');
 const miseAJour = require('./mise-a-jour');
 
 const MAC = process.platform === 'darwin';
 let regie = null;
 let ecranPublic = null;
 let enQuittant = false;
+let sansReponse = null;
 let ecranChoisi = null;
 let dernierEnvoi = null;
 let veille = null;
@@ -195,6 +197,15 @@ function ouvrirRegie() {
   bloquerNavigation(regie);
   regie.loadFile(path.join(__dirname, 'src', 'regie.html'));
   regie.on('moved', informer);
+  // La régie décide : écran public encore affiché, modifications non enregistrées. Si elle ne répond plus, on ferme.
+  regie.on('close', (evt) => {
+    if (enQuittant || regie.webContents.isCrashed()) return;
+    evt.preventDefault();
+    if (regie.isMinimized()) regie.restore();
+    clearTimeout(sansReponse);
+    sansReponse = setTimeout(() => { if (regie) regie.destroy(); }, 4000);
+    regie.webContents.send('demander-quitter');
+  });
   regie.on('closed', () => {
     regie = null;
     fermerPublic();
@@ -209,7 +220,10 @@ function changementEcrans() {
   else informer();
 }
 
-ipcMain.handle('lire', () => {
+ipcMain.on('quitter-recu', () => clearTimeout(sansReponse));
+ipcMain.on('quitter', () => app.quit());
+
+const lireTravail = () => {
   try {
     return JSON.parse(fs.readFileSync(fichierMatch(), 'utf8'));
   } catch (erreur) {
@@ -219,13 +233,15 @@ ipcMain.handle('lire', () => {
     }
     return null;
   }
-});
+};
+ipcMain.handle('lire', lireTravail);
 
-ipcMain.on('enregistrer', (evt, match) => {
+ipcMain.on('enregistrer', (evt, match, nonEnregistre) => {
   try {
     const provisoire = `${fichierMatch()}.tmp`;
     fs.writeFileSync(provisoire, JSON.stringify(match, null, 2));
     fs.renameSync(provisoire, fichierMatch());
+    fichier.noter(match, Boolean(nonEnregistre));
     evt.returnValue = true;
   } catch {
     evt.returnValue = false;
@@ -335,6 +351,7 @@ function menuMac() {
 
 app.whenReady().then(() => {
   detourage.installer();
+  fichier.installer(() => regie, ipcMain, lireTravail);
   miseAJour.nettoyer();
   lireEcranChoisi();
   if (MAC) menuMac();

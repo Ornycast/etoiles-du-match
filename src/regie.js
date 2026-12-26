@@ -145,10 +145,19 @@ function prolongerVote() {
   majChrono();
 }
 
+// Comme si le temps était écoulé. « Ajouter 30 s » rouvre le vote en cas d'erreur.
+function terminerVote() {
+  const s = masque(scene) ? avantNoir : scene;
+  s.fin = Date.now();
+  diffuser();
+  majChrono();
+}
+
 function majChrono() {
   const s = masque(scene) ? avantNoir : scene;
   $('chrono').hidden = s.type !== 'vote' || !s.fin;
   if ($('chrono').hidden) return;
+  $('terminer-vote').disabled = voteClos(s);
   $('chrono').firstElementChild.textContent = voteClos(s) ? 'Vote terminé' : `Fin du vote dans ${tempsRestant(s).texte}`;
 }
 
@@ -282,7 +291,8 @@ function enregistrer() {
   clearTimeout(minuterie);
   minuterie = null;
   archiver();
-  if (!pont.enregistrer(sansFilage(match))) avertir("Le match n'a pas pu être enregistré sur cet ordinateur.");
+  if (!pont.enregistrer(sansFilage(match), fichierModifie())) avertir("Le match n'a pas pu être enregistré sur cet ordinateur.");
+  dessinerFichier();
 }
 
 function encoreValable(s) {
@@ -1148,6 +1158,7 @@ $('annuler-direct').onclick = annulerSelection;
 $('essayer-annulation').onclick = essayerAnnulation;
 $('essayer').onclick = essayerApparition;
 $('prolonger').onclick = prolongerVote;
+$('terminer-vote').onclick = terminerVote;
 setInterval(majChrono, 200);
 $('logo').onclick = () => prendreImage((a) => { match.logo = a; dessinerMatch(); modifie(); });
 $('filer').onclick = () => changerFilage(true);
@@ -1179,8 +1190,9 @@ $('secours').onclick = () => aller({ type: 'secours' });
 $('noir').onclick = () => aller({ type: 'noir' });
 
 preparerOnglets();
+preparerFichier();
 async function demarrer() {
-  const enregistre = await pont.lire();
+  const enregistre = await lireAuDepart();
   if (enregistre && Array.isArray(enregistre.equipes) && Array.isArray(enregistre.etoiles)) chargerMatch(enregistre);
   // Chaque remise se fait en direct : on repart sans les gagnants de la fois précédente.
   const anciennes = match.etoiles;
@@ -1195,6 +1207,7 @@ async function demarrer() {
   detourerPhotosEnAttente();
   pont.demanderEcrans();
   diffuser();
+  await finirDepart();
 }
 // L'aperçu peut finir de se charger avant ou après la régie : il se signale quand il est prêt.
 addEventListener('message', (evt) => {

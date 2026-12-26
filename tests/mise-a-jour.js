@@ -25,6 +25,7 @@ const attendre = (ms) => new Promise((r) => { setTimeout(r, ms); });
   const app = await _electron.launch({ executablePath: executable, args: [...args, `--user-data-dir=${profil}`] });
   const regie = await app.firstWindow();
   await regie.waitForSelector('.une', { state: 'attached' });
+  await regie.click('[data-reponse=plus-tard]');
 
   // Une fausse réponse de GitHub, seule partie simulée.
   const publier = (version, empreinte) => app.evaluate(({ net }, p) => {

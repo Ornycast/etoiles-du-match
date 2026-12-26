@@ -128,10 +128,10 @@ button[aria-pressed=true] { border-color: var(--action); }
 .vignette img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; display: block; }
 
 #ouvrir { font-weight: 600; }
-#confirmer-fermeture { margin: auto; max-width: 420px; padding: 22px 24px; border: 1px solid var(--trait); border-radius: 8px; background: var(--zone); color: var(--texte); }
-#confirmer-fermeture::backdrop { background: #000a; }
-#confirmer-fermeture p { margin: 8px 0 20px; color: var(--second); }
-#fermer-public { background: #a3231a; border-color: #d9493c; color: #fff; }
+#confirmer-fermeture, #question { margin: auto; max-width: 420px; padding: 22px 24px; border: 1px solid var(--trait); border-radius: 8px; background: var(--zone); color: var(--texte); }
+#confirmer-fermeture::backdrop, #question::backdrop { background: #000a; }
+#confirmer-fermeture p, #question p { margin: 8px 0 20px; color: var(--second); }
+#fermer-public, #question .danger { background: #a3231a; border-color: #d9493c; color: #fff; }
 .consigne { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; min-height: 42px; margin-top: 8px; }
 .consigne [hidden] { display: none; }
 /* État de l'écran public : toujours visible, avec un texte et un dessin en plus de la couleur. */
@@ -240,3 +240,22 @@ summary { cursor: pointer; padding: 6px 0; }
 .options-avancees[open] > summary, .options-avancees > summary:hover { color: var(--texte); }
 .options-avancees > h3 { margin-top: 20px; }
 .options-avancees > summary small { font-weight: 400; margin-left: 6px; }
+
+/* Fichier de configuration */
+#question { max-width: 500px; }
+#question p { margin: 8px 0 0; }
+#question-reponses { margin: 22px 0 0; }
+#question .principal, #fichier.modifie #enregistrer-fichier { background: var(--action); color: #15171a; font-weight: 600; }
+#fichier { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 12px; }
+#fichier[hidden] { display: none; }
+#fichier > div { min-width: 0; text-align: right; line-height: 1.2; }
+#fichier :is(span, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#fichier small { color: var(--second); font-size: 13px; }
+#fichier.modifie small { color: #f3c14b; }
+#fichier button { flex: none; }
+#parametres { max-height: calc(100vh - 80px); overflow-y: auto; }
+#fichier-chemin { overflow-wrap: anywhere; }
+.fichiers { list-style: none; padding: 0; display: grid; gap: 4px; margin-bottom: 12px; }
+.fichiers button { width: 100%; text-align: left; padding: 6px 10px; }
+.fichiers :is(span, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fichiers small { color: var(--second); font-size: 13px; }
