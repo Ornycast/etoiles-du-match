@@ -1,17 +1,28 @@
 # Étoiles du match
 
-Affiche sur un deuxième écran la remise des étoiles d'un match d'improvisation.
+Affiche sur un deuxième écran la remise des étoiles d'un match d'improvisation : les équipes, le vote du public avec son QR code, puis les personnes récompensées.
 
-- **Guide d'utilisation** : [docs/guide.md](docs/guide.md), avec captures d'écran (prise en main, réglages avancés, application Android).
-- **Télécharger** : rubrique « Releases » de ce dépôt, fichier `Etoiles-du-match-Installation.exe`, ou `Etoiles-du-match-Installation-legere.exe`, qui télécharge lui-même la dernière version.
-- **Préparer un match sur un téléphone** : `Etoiles-du-match-Android.apk`, au même endroit (Android 9 ou plus récent). L'application règle le match avec l'aperçu, sans projection, et échange ses fichiers `.etoiles` avec la version Windows.
-- **Lancer depuis le code** : `npm install`, puis `npm start`.
-- **Fabriquer l'installateur Windows** : `npm run windows` (demande [NSIS](https://nsis.sourceforge.io)).
-- **Version Linux** : `npm run linux`.
-- **Version Android** : dossier `android`, qui reprend les pages de `src` ; `gradle assembleDebug` (Gradle 8.14, SDK Android 36). Le secret `ANDROID_CLE` du dépôt contient la clé de signature.
-- **Tester** : `npm test -- <exécutable>`, puis `node tests/<nom>.js <exécutable>` pour `ecrans`, `fichier`, `noms-longs` et `mise-a-jour`.
+![Mode Affichage : aperçu de l'écran public, bouton Suivant et déroulé](docs/images/affichage.png)
 
-Chaque envoi sur `main` fabrique et teste l'installateur sous Windows, puis met à jour la version publiée. L'application Android est testée sur un téléphone simulé et ajoutée à la même version.
+## Télécharger
+
+| Pour | Fichier |
+| --- | --- |
+| Windows | [Installation complète](https://github.com/Ornycast/etoiles-du-match/releases/latest/download/Etoiles-du-match-Installation.exe) (146 Mo) |
+| Windows, avec internet pendant l'installation | [Installation légère](https://github.com/Ornycast/etoiles-du-match/releases/latest/download/Etoiles-du-match-Installation-legere.exe) (0,2 Mo) |
+| Android 9 ou plus récent | [Application Android](https://github.com/Ornycast/etoiles-du-match/releases/latest/download/Etoiles-du-match-Android.apk) (48 Mo), pour préparer un match sur téléphone, sans projection |
+
+Toutes les versions sont sur la [page des versions](https://github.com/Ornycast/etoiles-du-match/releases).
+
+## Guide d'utilisation
+
+1. [Prise en main rapide](docs/prise-en-main.md) : installer, préparer les équipes, projeter et remettre les étoiles.
+2. [Guide avancé](docs/guide-avance.md) : chaque réglage en détail, touches, sauvegarde et questions fréquentes.
+3. [Application Android](docs/application-android.md) : préparer un match sur téléphone et l'envoyer au PC.
+
+Pour modifier ou fabriquer le logiciel : [Développement](docs/developpement.md).
+
+## Licences
 
 Les ambiances du dossier `src/improjector` sont adaptées d'[Improjector](http://www.improjector.fr), de Cyril Gauthier et Thomas Melchiorri, et partagées sous licence [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr) : pas d'usage commercial, même licence pour les adaptations. Les modifications sont décrites dans `src/improjector/LICENCE.md`.
 

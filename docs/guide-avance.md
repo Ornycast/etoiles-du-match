@@ -1,82 +1,23 @@
-# Guide d’utilisation d’Étoiles du match
+[Accueil](../README.md) · [Prise en main rapide](prise-en-main.md) · **Guide avancé** · [Application Android](application-android.md)
 
-Ce guide décrit la version 1.14, pour Windows, et l’application Android qui sert à préparer un match sur téléphone. La première partie suffit pour jouer un match. La deuxième détaille chaque réglage. La dernière présente l’application Android. Les équipes et les noms des captures sont fictifs ; la photo d’exemple est un portrait de la NASA, du domaine public.
+# Guide avancé
 
-**Sommaire :** [Prise en main rapide et points clefs](#prise-en-main-rapide-et-points-clefs) · [Guide avancé](#guide-avancé) · [Application Android](#application-android)
-
-## Prise en main rapide et points clefs
-
-Le logiciel a deux modes, en haut de la fenêtre. **Réglages** sert avant le match. **Affichage** sert pendant la remise des étoiles. Passer de l’un à l’autre ne change rien pour le public.
-
-### 1. Installer
-
-1. Téléchargez **Etoiles-du-match-Installation.exe** sur la [page des versions](https://github.com/Ornycast/etoiles-du-match/releases/latest). Le fichier **Etoiles-du-match-Installation-legere.exe** est beaucoup plus petit : il va chercher la dernière version sur internet pendant l’installation.
-2. Ouvrez le fichier. Si Windows affiche un avertissement, cliquez sur **Informations complémentaires**, puis sur **Exécuter quand même**.
-3. Lancez **Étoiles du match** depuis le bureau.
-4. Choisissez **Créer un nouveau fichier** ou **Ouvrir un fichier existant**. Ce fichier contient toute votre configuration. Il peut être dans un dossier synchronisé, comme Google Drive.
-
-![Premier lancement : créer un fichier de configuration ou en ouvrir un](images/premier-lancement.png)
-
-### 2. Préparer les équipes
-
-1. Dans **Réglages**, ouvrez **Équipes**, puis l’onglet de la première équipe.
-2. Tapez son nom, choisissez l’article (les, la, le, l’) et la couleur, et ajoutez le logo.
-3. Pour chaque personne, entrez le numéro et le nom, puis cliquez sur **Photo**. Le fond est retiré tout seul.
-4. Faites de même pour l’autre équipe.
-
-![Rubrique Équipes : couleur, nom, logo, liste des personnes et prévisualisation](images/equipes.png)
-
-Cliquez sur **Enregistrer**, en haut de la fenêtre, ou appuyez sur Ctrl+S. Votre fichier ne change que lorsque vous le demandez.
-
-### 3. Préparer le vote du public
-
-Ouvrez **Vote du public**, collez l’adresse de votre formulaire et choisissez la durée du vote. Le logiciel crée le QR code. Vous dépouillez les réponses dans votre formulaire.
-
-![Rubrique Vote du public : adresse du formulaire et durée](images/vote.png)
-
-### 4. Projeter et vérifier
-
-1. Branchez le projecteur, appuyez sur **Windows + P** et choisissez **Étendre**.
-2. Cliquez sur **Afficher l’écran**. Le bandeau rouge disparaît dès que l’écran public est affiché.
-3. Ouvrez **Vérifier**. Cliquez sur un point orange pour aller au réglage concerné.
-
-![Rubrique Vérifier : points à regarder avant le match](images/verifier.png)
-
-### 5. Remettre les étoiles
-
-1. Passez en mode **Affichage**.
-2. Cliquez sur **Suivant** au rythme de la cérémonie. Le bouton annonce toujours l’écran qui vient.
-3. Quand une équipe annonce son choix, cliquez sur la personne dans l’aperçu.
-4. Cliquez une seconde fois sur elle pour l’afficher en grand.
-
-![Mode Affichage : aperçu, bouton Suivant et déroulé](images/affichage.png)
-
-![Écran public : la personne qui reçoit l'étoile](images/ecran-gagnant.png)
-
-La cérémonie se termine par le récapitulatif des étoiles.
-
-![Écran public : toutes les étoiles](images/ecran-toutes-les-etoiles.png)
-
-### En cas de pépin
-
-| Situation | Que faire |
-| --- | --- |
-| Mauvaise personne désignée | **Annuler la sélection**, ou Ctrl+Z |
-| Écran affiché trop tôt | **Précédent**, ou flèche gauche |
-| Imprévu sur scène | **Écran de secours**, ou touche S. La même touche ramène à l’écran d’avant |
-| Besoin de ne rien montrer | **Écran noir**, ou touche B |
-| Le public ne voit rien | Regardez le bandeau au-dessus de l’aperçu, puis **Afficher l’écran** |
-| Le vote est trop court | **Ajouter 30 s**, sous l’aperçu |
-| Tout le monde a déjà voté | **Terminer maintenant**, sous l’aperçu |
-| Le logiciel s’est fermé tout seul | Relancez-le, puis choisissez **Récupérer les modifications** |
-
-## Guide avancé
+- [Équipes](#équipes)
+- [Cérémonie](#cérémonie)
+- [Vote du public](#vote-du-public)
+- [Apparence](#apparence)
+- [Projection](#projection)
+- [Vérifier et filage](#vérifier-et-filage)
+- [Mode Affichage](#mode-affichage)
+- [Touches et télécommande](#touches-et-télécommande)
+- [Sauvegarde et mises à jour](#sauvegarde-et-mises-à-jour)
+- [Questions fréquentes](#questions-fréquentes)
 
 Chaque rubrique de **Réglages** montre l’essentiel. Les réglages rares sont repliés sous **Options avancées**, et le logiciel retient ce que vous avez déplié.
 
 À droite, l’étiquette **Prévisualisation** signale une image que le public ne voit pas. Elle montre en direct l’effet du réglage en cours. Les boutons placés dessous changent l’écran montré.
 
-### Équipes
+## Équipes
 
 **Ordre des équipes.** La première équipe est à gauche et passe la première partout. **Inverser l’ordre** échange les deux, sans perdre les étoiles déjà remises.
 
@@ -86,7 +27,7 @@ Chaque rubrique de **Réglages** montre l’essentiel. Les réglages rares sont 
 
 **Équipes déjà enregistrées.** Les équipes sont gardées d’un match à l’autre. **Changer d’équipe** permet d’en reprendre une ou d’en créer une nouvelle.
 
-#### Photos
+### Photos
 
 Le logiciel lit les images JPG, PNG, WebP, AVIF, BMP, GIF et SVG. Il ne lit ni le HEIC des iPhone ni le TIFF : convertissez-les en JPG. Un PNG déjà détouré garde sa découpe.
 
@@ -97,7 +38,7 @@ Le détourage et la recherche du visage se font sur l’ordinateur, sans interne
 
 ![Réglage d'une photo : fond et place du visage](images/photo.png)
 
-#### Page de la troupe
+### Page de la troupe
 
 Dépliez **Site, réseaux et prochaines dates**. La puce choisit l’adresse ouverte par le QR code. Une équipe sans aucune de ces informations n’a pas de page.
 
@@ -105,7 +46,7 @@ Dépliez **Site, réseaux et prochaines dates**. La puce choisit l’adresse ouv
 
 ![Écran public : page de la troupe](images/ecran-troupe.png)
 
-### Cérémonie
+## Cérémonie
 
 Le titre et le logo du match apparaissent sur l’écran d’attente. L’écran de secours montre le logo, ou le titre s’il n’y a pas de logo. **Effacer les gagnants** prépare une nouvelle remise en gardant tous les réglages.
 
@@ -115,7 +56,7 @@ Dans les options avancées, **Ajouter une étoile** crée une étoile de plus av
 
 ![Rubrique Cérémonie : étapes à cocher ou décocher](images/ceremonie.png)
 
-### Vote du public
+## Vote du public
 
 Le compte à rebours démarre quand le QR code s’affiche. À la fin, le QR code et l’adresse disparaissent. Une durée de 0 laisse le vote ouvert sans limite. Sans adresse valide, les écrans de vote sont sautés.
 
@@ -123,7 +64,7 @@ Les options avancées changent tous les textes des écrans de vote.
 
 ![Rubrique Vote du public, options avancées ouvertes](images/vote-options.png)
 
-### Apparence
+## Apparence
 
 Choisissez un thème et la manière dont les cartes arrivent. **Essayer** joue l’animation dans l’aperçu seulement.
 
@@ -139,7 +80,7 @@ Options avancées :
 
 ![Rubrique Apparence : thème, vitesse et options avancées](images/apparence.png)
 
-### Projection
+## Projection
 
 Choisissez l’écran dans la liste. **Repérer les écrans** affiche un grand numéro sur chacun. **Dans une fenêtre à déplacer** convient quand il n’y a qu’un seul écran.
 
@@ -149,7 +90,7 @@ Le bandeau au-dessus de l’aperçu change de couleur : rouge si le public ne vo
 
 Le logiciel demande toujours une confirmation avant de fermer l’écran public.
 
-### Vérifier et filage
+## Vérifier et filage
 
 La vérification signale notamment une équipe de moins de 5 ou de plus de 6 personnes, des équipes déséquilibrées, une photo ou un logo manquant et un lien de vote vide. Elle ne bloque jamais rien.
 
@@ -157,7 +98,7 @@ La vérification signale notamment une équipe de moins de 5 ou de plus de 6 per
 
 ![Filage en cours](images/filage.png)
 
-### Mode Affichage
+## Mode Affichage
 
 **Déroulé.** La liste à droite montre toutes les étapes. Cliquez sur l’une d’elles pour y aller directement. Une étape grisée attend une information, par exemple la personne désignée. **Replier** agrandit l’aperçu.
 
@@ -177,7 +118,7 @@ Rien ne s’enchaîne tout seul, sauf la fin du compte à rebours. Voici l’ord
 6. Étoile du public
 7. Toutes les étoiles
 
-### Touches et télécommande
+## Touches et télécommande
 
 | Touche | Action | Où |
 | --- | --- | --- |
@@ -190,7 +131,7 @@ Rien ne s’enchaîne tout seul, sauf la fin du compte à rebours. Voici l’ord
 
 Une télécommande de présentation envoie les touches Page suivante et Page précédente. Quand vous écrivez dans un champ, seule F9 agit.
 
-### Sauvegarde et mises à jour
+## Sauvegarde et mises à jour
 
 Un seul fichier garde les équipes, les logos, les photos, les étoiles, les textes et le thème. Son nom et son état sont affichés en haut de la fenêtre. Le logiciel rouvre ce fichier à chaque lancement.
 
@@ -205,28 +146,28 @@ Un seul fichier garde les équipes, les logos, les photos, les étoiles, les tex
 
 ![Fenêtre Sauvegarde et mises à jour](images/sauvegarde.png)
 
-#### Quitter le logiciel
+### Quitter le logiciel
 
 Le logiciel demande une confirmation si des modifications ne sont pas enregistrées ou si l’écran public est encore affiché.
 
 ![Quitter : enregistrer, quitter sans enregistrer ou annuler](images/quitter.png)
 
-#### Sauvegarde automatique
+### Sauvegarde automatique
 
 Votre travail est aussi gardé à part sur l’ordinateur, sans toucher à votre fichier. Si le logiciel se ferme à cause d’un problème, il propose au lancement suivant de **Récupérer les modifications**.
 
-#### Fichier sur un Drive
+### Fichier sur un Drive
 
 Placez le fichier dans le dossier synchronisé de votre Drive pour le retrouver sur un autre ordinateur.
 
 - **Fichier modifié ailleurs** : au moment d’enregistrer, le logiciel vous prévient. Vous pouvez créer un autre fichier ou remplacer l’autre version, qui reste dans les versions précédentes.
 - **Drive inaccessible** : le logiciel ouvre la dernière copie gardée sur l’ordinateur et le signale.
 
-#### Mises à jour
+### Mises à jour
 
 Le logiciel cherche les nouvelles versions au lancement. Un bandeau propose de télécharger puis d’installer, et vos réglages sont conservés. Ce bandeau reste masqué tant que l’écran public est ouvert. Sans internet, le logiciel fonctionne normalement.
 
-### Questions fréquentes
+## Questions fréquentes
 
 | Question | Réponse |
 | --- | --- |
@@ -236,48 +177,6 @@ Le logiciel cherche les nouvelles versions au lancement. Un bandeau propose de t
 | Une page de troupe est grisée | Remplissez son site, un réseau ou une date |
 | Le fond d’une photo est mal retiré | Prenez une photo où la personne se détache du fond, ou décochez **Retirer le fond** |
 
-## Application Android
+---
 
-L’application sert à préparer un match sur téléphone, avec la prévisualisation. La projection et la remise des étoiles se font sur le PC. Les deux échangent un fichier, sans liaison directe.
-
-### Installer l’application
-
-1. Sur le téléphone, ouvrez la [page des versions](https://github.com/Ornycast/etoiles-du-match/releases/latest) et touchez **Etoiles-du-match-Android.apk** (environ 48 Mo).
-2. Ouvrez le fichier téléchargé. Android demande d’autoriser l’installation, car l’application ne vient pas du Play Store. Acceptez, puis touchez **Installer**.
-
-Il faut Android 9 ou plus récent.
-
-### Préparer le match
-
-Les rubriques sont en bas de l’écran : **Équipes**, **Cérémonie**, **Vote du public**, **Apparence** et **Vérifier**. Elles contiennent les mêmes réglages que sur le PC. La prévisualisation reste en haut.
-
-![Application Android : rubrique Équipes, rubrique Cérémonie et fenêtre Fichiers](images/android.png)
-
-**Photo** ouvre l’appareil photo ou la galerie. Le fond est retiré sur le téléphone, sans connexion.
-
-Sur le téléphone, tout est enregistré au fil de la saisie. Désinstaller l’application efface ce travail : envoyez d’abord le fichier.
-
-### Du téléphone au PC
-
-1. Sur le téléphone, touchez **Envoyer** et choisissez une application : courriel, Drive, Quick Share. Vous pouvez aussi passer par **Fichiers**, puis **Enregistrer sur le téléphone**.
-2. Sur le PC, récupérez le fichier. Ouvrez **Sauvegarde et mises à jour**, puis cliquez sur **Ouvrir…**.
-
-Les équipes et les thèmes déjà présents sur le PC sont gardés.
-
-### Du PC au téléphone
-
-1. Sur le PC, enregistrez, puis envoyez le fichier au téléphone par Drive ou par courriel.
-2. Sur le téléphone, touchez **Fichiers**, puis **Ouvrir un fichier**.
-
-Le match en cours sur le téléphone est remplacé. **Annuler** s’affiche quelques secondes.
-
-### Mettre à jour l’application
-
-L’application cherche les nouvelles versions à l’ouverture. Touchez **Télécharger**, puis **Installer**. Android demande une confirmation à chaque fois, et vos réglages sont conservés. Pour arrêter cette recherche, décochez **Détecter automatiquement les nouvelles versions** dans **Fichiers**.
-
-### Ce qui reste sur le PC
-
-- La projection et le choix de l’écran
-- Le mode **Affichage**, avec le déroulé et le filage
-- La pipette de couleur
-- Le choix d’un fichier par défaut, les versions précédentes et les fichiers récents
+*Guide de la version 1.14. Les équipes et les noms des captures sont fictifs ; la photo d’exemple est un portrait de la NASA, du domaine public.*
