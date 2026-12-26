@@ -90,6 +90,8 @@ async function fichierWindows() {
       try { adb('shell', essai); break; } catch (e) { if (i === 60) throw e; await attendre(1000); }
     }
   }
+  // Un lanceur lent au démarrage ne doit pas couvrir l'application d'un message.
+  adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1');
   adb('push', await fichierWindows(), '/sdcard/Download/');
   adb('push', path.join(__dirname, 'photos', 'serree.jpg'), '/sdcard/Download/portrait.jpg');
   adb('shell', 'content', 'call', '--uri', 'content://media', '--method', 'scan_volume', '--arg', 'external_primary');

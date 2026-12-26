@@ -60,10 +60,14 @@ jobs:
       - name: Montrer les captures dans le journal
         if: always()
         run: |
-          sudo apt-get install -y -q imagemagick > /dev/null
-          for f in captures/android-*.png; do
-            convert "$f" -resize 360x -quality 60 /tmp/c.jpg && echo "CAPTURE $(basename $f .png) $(base64 -w0 /tmp/c.jpg)"
-          done
+          pip install -q --break-system-packages pillow
+          python3 -c "
+          import glob, os, io, base64
+          from PIL import Image
+          for f in sorted(glob.glob('captures/android-*.png'), key=os.path.getmtime):
+              i = Image.open(f).convert('RGB'); i.thumbnail((800, 800)); b = io.BytesIO(); i.save(b, 'JPEG', quality=60)
+              print('CAPTURE', os.path.basename(f)[:-4], base64.b64encode(b.getvalue()).decode())
+          "
       - name: Fabriquer l'application à publier
         env:
           ANDROID_CLE: ${{ secrets.ANDROID_CLE }}
