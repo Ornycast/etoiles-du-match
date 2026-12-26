@@ -489,7 +489,8 @@ function dessinerTheme() {
     creer('button', { type: 'button', textContent: 'Importer un thème…', onclick: importerTheme }));
   if (!themeDOrigine()) actions.append(creer('button', { type: 'button', className: 'discret', textContent: 'Supprimer ce thème', onclick: supprimerTheme }));
   const credit = t.decor === 'aucun' ? '' : creer('p', { className: 'aide', textContent: "D'après Improjector, de Cyril Gauthier et Thomas Melchiorri, licence CC BY-NC-SA. Fonds redessinés, polices remplacées." });
-  $('theme').replaceChildren(creer('label', { className: 'champ' }, "Thème de l'écran public", choix), credit, details, actions);
+  $('theme').replaceChildren(creer('label', { className: 'champ' }, "Thème de l'écran public", choix), credit);
+  $('theme-avance').replaceChildren(details, actions);
   majLisibilite();
 }
 
@@ -620,7 +621,8 @@ function dessinerEquipes() {
     } });
     return creer('div', { className: 'equipe' }, choixEquipe(n),
       creer('div', { className: 'nom' }, couleur, article, nom), logo,
-      creer('div', { className: 'joueurs' }, ...equipe.joueurs.map((j, rang) => ligneJoueur(equipe, j, rang))), ajouter, detailsTroupe(equipe),
+      creer('div', { className: 'joueurs' }, ...equipe.joueurs.map((j, rang) => ligneJoueur(equipe, j, rang))),
+      creer('div', { className: 'rangee' }, ajouter, creer('button', { type: 'button', textContent: 'Trier par numéro', onclick: () => trierParNumero(equipe) })), detailsTroupe(equipe),
       creer('button', { type: 'button', className: 'discret oublier', textContent: 'Supprimer cette équipe', onclick: () => oublierEquipe(n) }));
   }));
   dessinerTaillesLogos();
@@ -763,6 +765,28 @@ function optionsPhoto(joueur) {
     detourages.has(joueur.id) ? '' : reglageVisage(joueur));
 }
 
+// L'ordre de la liste est celui des cartes à l'écran.
+function ordonner(equipe, joueurs) {
+  equipe.joueurs = joueurs;
+  dessinerEquipes();
+  dessinerEtoiles();
+  modifie();
+}
+
+// Les personnes sans numéro passent après les autres, et les lignes vides à la fin.
+function trierParNumero(equipe) {
+  const avant = equipe.joueurs;
+  const place = (j) => {
+    const numero = Number.parseInt(j.numero, 10);
+    if (!Number.isNaN(numero)) return numero;
+    return j.nom.trim() || j.photo ? 10000 : 20000;
+  };
+  const apres = [...avant].sort((a, b) => place(a) - place(b));
+  if (apres.every((j, i) => j === avant[i])) return avertir(avant.some((j) => j.numero) ? 'Les numéros sont déjà dans l\'ordre.' : 'Aucun numéro à trier.');
+  ordonner(equipe, apres);
+  avertir('Équipe triée par numéro.', () => ordonner(equipe, avant));
+}
+
 function ligneJoueur(equipe, joueur, rang) {
   const qui = `Personne ${rang + 1}`;
   const photo = creer('button', { type: 'button', className: 'vignette', title: joueur.photo ? 'Régler la photo' : 'Ajouter une photo',
@@ -788,7 +812,38 @@ function ligneJoueur(equipe, joueur, rang) {
     redessiner();
     if (joueur.nom.trim() || joueur.photo) avertir(`${joueur.nom.trim() || qui} ne fait plus partie de l'équipe.`, () => { equipe.joueurs = avant; redessiner(); });
   } });
-  const ligne = creer('div', { className: 'joueur' }, photo, numero, nom, retirer);
+  const poignee = creer('button', { type: 'button', className: 'poignee', title: 'Glisser pour changer l\'ordre, ou flèches haut et bas', ariaLabel: `${qui} : changer l'ordre` });
+  poignee.innerHTML = '<svg viewBox="0 0 10 16" aria-hidden="true"><path d="M3 3h0M7 3h0M3 8h0M7 8h0M3 13h0M7 13h0"/></svg>';
+  const ligne = creer('div', { className: 'joueur' }, poignee, photo, numero, nom, retirer);
+  poignee.onkeydown = (evt) => {
+    const vers = rang + { ArrowUp: -1, ArrowDown: 1 }[evt.key];
+    if (Number.isNaN(vers)) return;
+    evt.preventDefault();
+    if (vers < 0 || vers >= equipe.joueurs.length) return;
+    const joueurs = equipe.joueurs.filter((j) => j !== joueur);
+    joueurs.splice(vers, 0, joueur);
+    ordonner(equipe, joueurs);
+    $('equipes').children[match.equipes.indexOf(equipe)].querySelectorAll('.poignee')[vers].focus();
+  };
+  // La ligne suit le pointeur dans la liste ; l'ordre est retenu quand on la lâche.
+  poignee.onpointerdown = (evt) => {
+    const depart = [...ligne.parentElement.children];
+    ligne.classList.add('deplacee');
+    poignee.setPointerCapture(evt.pointerId);
+    poignee.onpointermove = ({ clientY }) => {
+      const autres = [...ligne.parentElement.children].filter((e) => e !== ligne);
+      const suivant = autres.find((e) => { const r = e.getBoundingClientRect(); return clientY < r.top + r.height / 2; });
+      if (ligne.nextElementSibling === (suivant || null)) return;
+      ligne.parentElement.insertBefore(ligne, suivant || null);
+      poignee.setPointerCapture(evt.pointerId);
+    };
+    poignee.onpointerup = poignee.onpointercancel = () => {
+      poignee.onpointermove = poignee.onpointerup = poignee.onpointercancel = null;
+      ligne.classList.remove('deplacee');
+      const joueurs = [...ligne.parentElement.children].map((e) => equipe.joueurs[depart.indexOf(e)]);
+      if (joueurs.some((j, i) => j !== equipe.joueurs[i])) ordonner(equipe, joueurs);
+    };
+  };
   if (joueur.photo && photoOuverte === joueur.id) ligne.append(optionsPhoto(joueur));
   return ligne;
 }
@@ -807,9 +862,10 @@ function dessinerVote() {
     e.oninput = () => { match[cle] = e.value; modifie(); };
     return creer('label', { className: 'champ' }, nom, e);
   };
-  $('panneau-vote').replaceChildren(
+  $('vote-essentiel').replaceChildren(
     creer('label', { className: 'champ' }, 'Adresse du formulaire de vote', lien), erreur,
-    creer('label', { className: 'duree', title: "À la fin, le QR code et l'adresse disparaissent" }, 'Durée du vote', duree, 'secondes (0 : sans limite)'),
+    creer('label', { className: 'duree', title: "À la fin, le QR code et l'adresse disparaissent" }, 'Durée du vote', duree, 'secondes (0 : sans limite)'));
+  $('vote-textes').replaceChildren(
     creer('h3', { textContent: "Textes de l'écran de vote" }),
     texte('texteAvantVote', 'Annonce, avant le QR code', 'Aucun texte'),
     texte('texteSousAvantVote', "Sous l'annonce", 'Aucun texte, par exemple : préparez vos téléphones'),
@@ -1054,6 +1110,13 @@ $('importer').onclick = async () => {
     avertir("Ce fichier n'est pas une configuration du logiciel. Rien n'a été modifié.");
   }
 };
+// Chaque rubrique retient si ses options avancées sont dépliées.
+for (const options of document.querySelectorAll('.options-avancees')) {
+  const cle = `options-${options.dataset.rubrique}`;
+  options.open = localStorage.getItem(cle) === 'oui';
+  options.ontoggle = () => localStorage.setItem(cle, options.open ? 'oui' : '');
+}
+
 $('ajouter').onclick = () => {
   match.etoiles.push(etoileVide('autre'));
   ongletActif.etoiles = `etoile${match.etoiles.length - 1}`;

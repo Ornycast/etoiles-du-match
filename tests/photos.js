@@ -1,5 +1,7 @@
 // Formats d'image, photo déjà détourée, visage repéré et même cadrage sur les cartes et le récapitulatif.
-const { _electron } = require('playwright');
+// Playwright confond parfois le chargement de l'aperçu avec celui de la régie, et l'attend sans fin.
+process.env.PLAYWRIGHT_SKIP_NAVIGATION_CHECK = '1';
+const { _electron } = require('playwright-core');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');

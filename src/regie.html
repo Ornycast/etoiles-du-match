@@ -29,31 +29,43 @@
         <button id="logo" type="button"></button>
         <button id="logo-retirer" type="button" class="discret">Retirer le logo</button>
       </div>
-      <h3>Étoiles à remettre</h3>
-      <ul id="etoiles-prevues"></ul>
-      <div class="rangee">
-        <button id="ajouter" type="button">Ajouter une étoile</button>
-        <button id="effacer" type="button" class="discret">Effacer les gagnants</button>
-      </div>
+      <h3>Nouvelle remise</h3>
+      <div class="rangee"><button id="effacer" type="button" title="Garde les équipes et tous les réglages">Effacer les gagnants</button></div>
+      <details class="options-avancees" data-rubrique="ceremonie">
+        <summary>Options avancées <small>étoiles supplémentaires</small></summary>
+        <h3>Étoiles à remettre</h3>
+        <ul id="etoiles-prevues"></ul>
+        <div class="rangee"><button id="ajouter" type="button">Ajouter une étoile</button></div>
+      </details>
     </div>
-    <div id="panneau-vote" class="corps"></div>
+    <div id="panneau-vote" class="corps">
+      <div id="vote-essentiel"></div>
+      <details class="options-avancees" data-rubrique="vote">
+        <summary>Options avancées <small>textes de l'écran de vote</small></summary>
+        <div id="vote-textes"></div>
+      </details>
+    </div>
     <div id="panneau-apparence" class="corps">
       <div id="theme"></div>
-      <h3>Taille des logos sur l'écran d'attente</h3>
-      <div id="tailles-logos"></div>
-      <h3>Photos</h3>
-      <label class="case" title="Les photos sans visage repéré gardent leur cadrage d'origine"><input id="cadrer" type="checkbox"> Même taille de visage sur toutes les cartes</label>
       <h3><label for="apparition">Apparition des joueuses et joueurs</label></h3>
       <div class="essai">
         <select id="apparition"></select>
         <button id="essayer" type="button" title="Joue l'animation dans l'aperçu seulement">Essayer</button>
       </div>
-      <h3><label for="annulation">Animation d'annulation</label></h3>
+      <details class="options-avancees" data-rubrique="apparence">
+        <summary>Options avancées <small>couleurs et police, taille des logos, photos, annulation</small></summary>
+        <div id="theme-avance"></div>
+        <h3>Taille des logos sur l'écran d'attente</h3>
+        <div id="tailles-logos"></div>
+        <h3>Photos</h3>
+        <label class="case" title="Les photos sans visage repéré gardent leur cadrage d'origine"><input id="cadrer" type="checkbox"> Même taille de visage sur toutes les cartes</label>
+        <h3><label for="annulation">Animation d'annulation</label></h3>
       <div class="essai">
         <select id="annulation"></select>
         <button id="essayer-annulation" type="button" title="Joue l'animation dans l'aperçu seulement">Essayer</button>
       </div>
       <input id="texte-carton" maxlength="80" aria-label="Texte du carton">
+      </details>
     </div>
     <div id="panneau-projection" class="corps">
       <label class="champ">Projeter sur <select id="ecran"></select></label>

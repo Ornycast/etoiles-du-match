@@ -20,6 +20,8 @@ async function onglet(regie, cle) {
   await regie.click(`[data-mode=${sorte === 'etoile' ? 'jouer' : 'preparer'}]`);
   if (sorte !== 'etoile') await regie.click(`[data-onglet="${sorte === 'equipe' ? 'equipes' : cle}"]`);
   if (cle !== sorte) await regie.click(`[data-onglet="${cle}"]`);
+  const avancees = regie.locator('.options-avancees:not([open]) > summary:visible');
+  if (await avancees.count()) await avancees.click();
 }
 
 async function lancer(profil) {
@@ -45,6 +47,28 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
     await onglet(regie, `equipe${n}`);
     for (const [i, nom] of noms.entries()) await regie.locator('.equipe').nth(n).locator('.nom-joueur').nth(i).fill(nom);
   }
+  // Ordre des personnes : à la souris, au clavier, puis par numéro.
+  const ordre = () => regie.evaluate(() => match.equipes[1].joueurs.map((j) => j.nom).filter(Boolean).map((n) => n.split(' ')[0]).join(' '));
+  const poignee = (i) => regie.locator('.equipe').nth(1).locator('.poignee').nth(i);
+  const [de, vers] = [await poignee(0).boundingBox(), await poignee(2).boundingBox()];
+  await regie.mouse.move(de.x + 9, de.y + 23);
+  await regie.mouse.down();
+  await regie.mouse.move(de.x + 9, vers.y + 10, { steps: 6 });
+  await regie.mouse.move(de.x + 9, vers.y + 40, { steps: 4 });
+  await regie.mouse.up();
+  assert.equal(await ordre(), 'Noé Inès Camille', 'la personne suit la souris');
+  await poignee(2).press('ArrowUp');
+  await regie.keyboard.press('ArrowUp');
+  assert.equal(await ordre(), 'Camille Noé Inès', 'la personne monte au clavier');
+  const numeros = regie.locator('.equipe').nth(1).locator('.joueur input.numero');
+  await numeros.nth(0).fill('12');
+  await numeros.nth(1).fill('3');
+  await regie.locator('.equipe').nth(1).getByText('Trier par numéro').click();
+  assert.equal(await ordre(), 'Noé Camille Inès', 'tri par numéro, sans numéro à la fin');
+  await regie.click('#annuler');
+  assert.equal(await ordre(), 'Camille Noé Inès', 'le tri s\'annule');
+  await numeros.nth(0).fill('');
+  await numeros.nth(1).fill('');
   await repondre(app, path.resolve(__dirname, 'logo.png'));
   await regie.locator('.equipe').nth(1).getByText("Ajouter le logo de l'équipe").click();
   await regie.waitForSelector('.equipe:nth-child(2) .rangee img');

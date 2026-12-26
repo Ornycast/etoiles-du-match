@@ -96,7 +96,7 @@ button[aria-pressed=true] { border-color: var(--action); }
 .choix[aria-pressed=true] { background: var(--action); color: #15171a; font-weight: 600; }
 .choix svg { width: 16px; flex: none; margin-left: auto; stroke: #fff; stroke-width: 6; }
 .joueurs { margin: 12px 0; display: grid; gap: 6px; }
-.joueur { display: grid; grid-template-columns: 46px 56px 1fr 28px; gap: 6px; align-items: center; }
+.joueur { display: grid; grid-template-columns: 18px 46px 56px 1fr 28px; gap: 6px; align-items: center; }
 .joueur > .discret { text-decoration: none; font-size: 20px; line-height: 1; }
 .vignette { width: 46px; height: 46px; padding: 0; overflow: hidden; font-size: 13px; color: var(--second); }
 .vignette[data-etat=encours] { opacity: .55; }
@@ -206,3 +206,17 @@ summary { cursor: pointer; padding: 6px 0; }
 .photo-visage img { display: block; max-width: 170px; max-height: 190px; user-select: none; }
 .cercle { position: absolute; aspect-ratio: .82; translate: -50% -50%; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #000, 0 0 0 999px #0006; pointer-events: none; }
 .cercle[hidden] { display: none; }
+
+/* Ordre des personnes */
+.poignee { width: 18px; height: 46px; padding: 0; background: none; cursor: grab; touch-action: none; }
+.poignee svg { width: 10px; display: block; margin: auto; fill: none; stroke: var(--second); stroke-width: 2.6; stroke-linecap: round; }
+.poignee:hover svg { stroke: var(--texte); }
+.deplacee { background: #363b40; border-radius: 4px; }
+.deplacee .poignee { cursor: grabbing; }
+
+/* Options rares, repliées au départ */
+.options-avancees { margin-top: 24px; border-top: 1px solid var(--trait); padding-top: 8px; }
+.options-avancees > summary { color: var(--second); font-weight: 600; }
+.options-avancees[open] > summary, .options-avancees > summary:hover { color: var(--texte); }
+.options-avancees > h3 { margin-top: 20px; }
+.options-avancees > summary small { font-weight: 400; margin-left: 6px; }
