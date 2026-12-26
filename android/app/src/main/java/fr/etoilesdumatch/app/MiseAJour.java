@@ -36,10 +36,8 @@ class MiseAJour {
 
   /** La version disponible, ou null si l'application est à jour. */
   String chercher() throws Exception {
-    HttpURLConnection lien = ouvrir(BuildConfig.MAJ);
-    lien.setRequestProperty("Accept", "application/vnd.github+json");
     ByteArrayOutputStream texte = new ByteArrayOutputStream();
-    try (InputStream entree = lien.getInputStream()) {
+    try (InputStream entree = ouvrir(BuildConfig.MAJ).getInputStream()) {
       byte[] morceau = new byte[8192];
       for (int n; (n = entree.read(morceau)) >= 0;) texte.write(morceau, 0, n);
     }
@@ -90,6 +88,7 @@ class MiseAJour {
     HttpURLConnection lien = (HttpURLConnection) new URL(adresse).openConnection();
     lien.setConnectTimeout(15000);
     lien.setReadTimeout(30000);
+    lien.setUseCaches(false);
     if (lien.getResponseCode() != 200) throw new IOException("Réponse " + lien.getResponseCode());
     return lien;
   }
