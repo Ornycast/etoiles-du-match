@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="webview_ancien">Un composant de ce téléphone, « Android System WebView », est trop ancien pour cette application.\n\nTouchez ce texte pour le mettre à jour depuis le Play Store, puis rouvrez l\'application.</string>
+</resources>

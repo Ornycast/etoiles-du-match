@@ -1111,6 +1111,9 @@ $('importer').onclick = async () => {
     changerFilage(false);
     const avant = match;
     chargerMatch(importe);
+    // Les équipes et les thèmes déjà gardés ici restent disponibles, à côté de ceux du fichier.
+    match.bibliotheque = { ...avant.bibliotheque, ...match.bibliotheque };
+    match.themes = { ...avant.themes, ...match.themes };
     toutRedessiner();
     avertir('Configuration importée.', () => { match = avant; toutRedessiner(); });
   } catch {
@@ -1191,4 +1194,4 @@ addEventListener('message', (evt) => {
   if (evt.data === 'apercu-pret') diffuser();
   else if (evt.data?.designer && !vueApercu() && scene.type === 'annonce') designer(scene.etoile, evt.data.designer);
 });
-demarrer();
+const pret = demarrer();

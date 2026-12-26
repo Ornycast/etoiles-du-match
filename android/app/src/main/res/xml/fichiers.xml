@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+  <cache-path name="envoi" path="envoi/" />
+  <cache-path name="photo" path="photo/" />
+  <cache-path name="maj" path="maj/" />
+</paths>

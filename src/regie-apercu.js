@@ -115,7 +115,7 @@ function montrerApercu(options = {}) {
   const n = equipeApercu();
   const { copie, exemple } = matchExemple(vue, n);
   $('annotation-texte').textContent = [exemple,
-    etatEcrans.ouvert ? `Le public voit toujours : ${ceQueVoitLePublic()}.` : 'Le public ne voit pas cette image.'].filter(Boolean).join(' ');
+    pont.telephone ? '' : etatEcrans.ouvert ? `Le public voit toujours : ${ceQueVoitLePublic()}.` : 'Le public ne voit pas cette image.'].filter(Boolean).join(' ');
   dessinerVues(vue);
   envoyerApercu({ match: copie, scene: sceneApercu(vue, n), calme: true, ...options });
 }

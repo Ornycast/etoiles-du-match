@@ -11,7 +11,7 @@ function listeOnglets() {
   const rubrique = (cle, nom, points) => ({ cle, nom, points, panneau: $(`panneau-${cle}`) });
   return {
     rubrique: [rubrique('equipes', 'Équipes'), rubrique('ceremonie', 'Cérémonie'), rubrique('vote', 'Vote du public'),
-      rubrique('apparence', 'Apparence'), rubrique('projection', 'Projection'), rubrique('verifier', 'Vérifier', aVerifier())],
+      rubrique('apparence', 'Apparence'), ...(pont.telephone ? [] : [rubrique('projection', 'Projection')]), rubrique('verifier', 'Vérifier', aVerifier())],
     equipes: match.equipes.map((e, n) => ({ cle: `equipe${n}`, nom: nomEquipe(n), couleur: e.couleur, panneau: $('equipes').children[n] })),
     // Une étoile désactivée n'a pas d'onglet, sauf si elle est à l'écran.
     etoiles: match.etoiles.map((e, i) => ({

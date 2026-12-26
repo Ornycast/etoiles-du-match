@@ -9,17 +9,20 @@ function dessinerMaj() {
   $('maj').firstElementChild.textContent = {
     proposee: `La version ${version} est disponible.`,
     telechargement: `Téléchargement de la version ${version} : ${pourcent} %`,
-    prete: `La version ${version} est prête. Le logiciel va se fermer puis se rouvrir, vos équipes et réglages sont conservés.`,
+    prete: pont.telephone ? `La version ${version} est prête. Android va vous demander de confirmer, vos équipes et réglages sont conservés.` : `La version ${version} est prête. Le logiciel va se fermer puis se rouvrir, vos équipes et réglages sont conservés.`,
     echec: `La version ${version} n'a pas pu être installée. Vérifiez votre connexion.`,
   }[etat];
   $('maj-agir').hidden = etat === 'telechargement';
-  $('maj-agir').textContent = { proposee: 'Télécharger', prete: 'Installer et redémarrer', echec: 'Réessayer' }[etat] || '';
+  $('maj-agir').textContent = { proposee: 'Télécharger', prete: pont.telephone ? 'Installer' : 'Installer et redémarrer', echec: 'Réessayer' }[etat] || '';
 }
 
 function etatMaj(etat, pourcent = 0) {
   maj = { ...maj, etat, pourcent };
   dessinerMaj();
 }
+
+// Sur téléphone, la recherche automatique se décoche ; elle est active par défaut.
+const majAutomatique = () => localStorage.getItem('maj-auto') !== 'non';
 
 async function chercherMaj(demandee) {
   if (maj && maj.etat !== 'proposee') { majReportee = false; return dessinerMaj(); }
@@ -52,5 +55,5 @@ $('maj-agir').onclick = async () => {
 pont.surProgressionMaj((pourcent) => { if (maj?.etat === 'telechargement') etatMaj('telechargement', pourcent); });
 pont.surEcrans(dessinerMaj);
 pont.version().then((v) => { $('version').textContent = `Version ${v}`; });
-chercherMaj(false);
-setInterval(() => chercherMaj(false), 6 * 3600 * 1000);
+if (majAutomatique()) chercherMaj(false);
+setInterval(() => { if (majAutomatique()) chercherMaj(false); }, 6 * 3600 * 1000);

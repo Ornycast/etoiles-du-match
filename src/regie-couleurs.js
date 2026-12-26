@@ -83,7 +83,7 @@ function ouvrirPalette(bouton, valeur, logos, choisir) {
   };
   palette.replaceChildren(suggestions, creer('p', { textContent: 'Couleurs prêtes' }),
     creer('div', { className: 'pastilles' }, ...Object.entries(PALETTE).map(([nom, c]) => pastille(c, nom))),
-    creer('div', { className: 'rangee' }, pipette, creer('label', {}, libre, 'Autre couleur')));
+    creer('div', { className: 'rangee' }, 'EyeDropper' in window ? pipette : '', creer('label', {}, libre, 'Autre couleur')));
   palette.showPopover();
   placer();
 }

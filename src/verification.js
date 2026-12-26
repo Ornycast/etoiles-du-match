@@ -7,7 +7,8 @@ function verifications() {
   const enumerer = (noms) => (noms.length > 4 ? `${noms.slice(0, 3).join(', ')} et ${noms.length - 3} autres` : new Intl.ListFormat('fr').format(noms));
 
   const autreEcran = etatEcrans.ecrans.some((e) => !e.regie);
-  if (etatEcrans.ouvert) noter(true, 'Écran public affiché', '', ['projection']);
+  if (pont.telephone) { /* le téléphone ne projette pas */ }
+  else if (etatEcrans.ouvert) noter(true, 'Écran public affiché', '', ['projection']);
   else noter(false, autreEcran ? 'Écran public non affiché' : 'Aucun deuxième écran détecté', autreEcran ? "Ouvrez-le avant l'entrée du public." : 'Branchez le projecteur, puis choisissez « Étendre » (touches Windows + P).', ['projection']);
 
   const effectifs = match.equipes.map((e) => joueursNommes(e).length);

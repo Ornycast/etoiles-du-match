@@ -1,0 +1,72 @@
+import groovy.json.JsonSlurper
+
+plugins { id 'com.android.application' }
+
+// Une seule version pour tout le dépôt : celle de package.json.
+def depot = rootDir.parentFile
+def numero = findProperty('essaiVersion') ?: new JsonSlurper().parse(new File(depot, 'package.json')).version
+def (a, b, c) = numero.tokenize('.')*.toInteger()
+def cle = System.getenv('ANDROID_CLE_FICHIER')
+
+// Les pages du logiciel Windows, reprises telles quelles, avec l'habillage du téléphone en plus.
+def pages = layout.buildDirectory.dir('pages')
+def preparerPages = tasks.register('preparerPages') {
+  inputs.dir(new File(depot, 'src'))
+  inputs.dir(new File(rootDir, 'page'))
+  outputs.dir(pages)
+  doLast {
+    def dossier = pages.get().asFile
+    project.sync {
+      from(new File(depot, 'src')) { exclude 'regie.html', 'licences/LICENCE-INetC.txt' }
+      from(new File(rootDir, 'page')) { into 'android' }
+      into new File(dossier, 'src')
+    }
+    def page = new File(depot, 'src/regie.html').getText('UTF-8')
+    def ajouter = { String repere, String texte, boolean avant ->
+      if (page.count(repere) != 1) throw new GradleException("regie.html a changé : « $repere » introuvable ou en double")
+      page = page.replace(repere, avant ? texte + repere : repere + texte)
+    }
+    ajouter('<meta charset="utf-8">', '\n<meta name="viewport" content="width=device-width, initial-scale=1">', false)
+    ajouter('<link rel="stylesheet" href="regie.css">', '\n<link rel="stylesheet" href="android/telephone.css">', false)
+    ajouter('<script src="improjector/themes.js"></script>', '<script src="android/pont.js"></script>\n', true)
+    ajouter('</body>', '<script src="android/telephone.js"></script>\n', true)
+    new File(dossier, 'src/regie.html').setText(page, 'UTF-8')
+  }
+}
+
+android {
+  namespace 'fr.etoilesdumatch.app'
+  compileSdk 36
+  defaultConfig {
+    applicationId 'fr.etoilesdumatch.app'
+    minSdk 28
+    targetSdk 36
+    versionCode a * 10000 + b * 100 + c
+    versionName numero
+    buildConfigField 'String', 'MAJ', '"https://api.github.com/repos/Ornycast/etoiles-du-match/releases/latest"'
+  }
+  buildFeatures { buildConfig true }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  sourceSets.main.assets.srcDir(pages)
+  androidResources { localeFilters += ['fr'] }
+  if (cle) {
+    signingConfigs {
+      publication {
+        storeFile file(cle)
+        storeType 'pkcs12'
+        storePassword System.getenv('ANDROID_CLE_PASSE')
+        keyAlias 'etoiles'
+        keyPassword System.getenv('ANDROID_CLE_PASSE')
+      }
+    }
+  }
+  buildTypes {
+    // Les tests jouent une mise à jour complète avec une fausse publication, servie par l'ordinateur.
+    debug { if (findProperty('essaiMaj')) buildConfigField 'String', 'MAJ', "\"${findProperty('essaiMaj')}\"" }
+    release { if (cle) signingConfig signingConfigs.publication }
+  }
+}
+
+tasks.named('preBuild') { dependsOn preparerPages }
+
+dependencies { implementation 'androidx.core:core:1.16.0' }

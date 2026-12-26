@@ -27,6 +27,9 @@ const THEMES_FOURNIS = [...THEMES, ...THEMES_IMPROJECTOR];
 
 const COULEUR = /^#[0-9a-f]{6}$/i;
 
+// Une image rangée par le logiciel, sur l'ordinateur ou sur le téléphone.
+const imageLocale = (adresse) => adresse.startsWith('file:') || adresse.startsWith('https://appassets.androidplatform.net/images/');
+
 // Complète un thème importé ou ancien et écarte les valeurs inconnues.
 function themeValide(t) {
   const base = THEMES[0];
@@ -37,6 +40,6 @@ function themeValide(t) {
     nom: String(t.nom || 'Thème').slice(0, 40),
     fond: couleur('fond'), texte: couleur('texte'), accent: couleur('accent'),
     police: choix('police', POLICES), motif: choix('motif', MOTIFS), coins: choix('coins', COINS), decor: choix('decor', DECORS),
-    image: typeof t.image === 'string' && t.image.startsWith('file:') ? t.image : '',
+    image: typeof t.image === 'string' && imageLocale(t.image) ? t.image : '',
   };
 }
