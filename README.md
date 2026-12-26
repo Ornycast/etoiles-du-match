@@ -2,6 +2,7 @@
 
 Affiche sur un deuxième écran la remise des étoiles d'un match d'improvisation.
 
+- **Guide d'utilisation** : [docs/guide.md](docs/guide.md), avec captures d'écran (prise en main, réglages avancés, application Android).
 - **Télécharger** : rubrique « Releases » de ce dépôt, fichier `Etoiles-du-match-Installation.exe`, ou `Etoiles-du-match-Installation-legere.exe`, qui télécharge lui-même la dernière version.
 - **Préparer un match sur un téléphone** : `Etoiles-du-match-Android.apk`, au même endroit (Android 9 ou plus récent). L'application règle le match avec l'aperçu, sans projection, et échange ses fichiers `.etoiles` avec la version Windows.
 - **Lancer depuis le code** : `npm install`, puis `npm start`.
