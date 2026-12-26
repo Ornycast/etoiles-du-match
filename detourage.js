@@ -6,7 +6,7 @@ const path = require('node:path');
 const RACINE = path.join(__dirname, 'src', 'detourage');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.onnx': 'application/octet-stream' };
 const DELAI = 120000;
-const REPOS = 30000;
+const REPOS = 8000;
 
 let fenetre = null;
 let prete = null;

@@ -1,6 +1,6 @@
 {
   "name": "etoiles-du-match",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "description": "Affichage des étoiles d'un match d'improvisation sur un deuxième écran",
   "main": "main.js",
   "scripts": {

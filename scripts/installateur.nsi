@@ -12,7 +12,9 @@ OutFile "..\dist\Etoiles-du-match-Installation.exe"
 ; Installation pour l'utilisateur seul : aucun droit administrateur requis.
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\EtoilesDuMatch"
-SetCompressor zlib
+; Plus long à fabriquer, mais bien plus léger à télécharger.
+SetCompressor /SOLID lzma
+SetCompressorDictSize 64
 BrandingText "${NOM}"
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey /LANG=1036 "ProductName" "${NOM}"
