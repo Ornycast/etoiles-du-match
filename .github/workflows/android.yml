@@ -58,7 +58,7 @@ jobs:
           path: captures
           if-no-files-found: ignore
       - name: Montrer les captures dans le journal
-        if: failure()
+        if: failure() || github.ref == 'refs/heads/android'
         run: |
           pip install -q --break-system-packages pillow
           python3 -c "

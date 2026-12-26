@@ -107,10 +107,15 @@ async function fichierWindows() {
 
   // La nouvelle version est proposée toute seule, car la détection est cochée par défaut.
   // Le réseau du téléphone simulé peut arriver après l'ouverture : la recherche reprend alors toute seule.
-  await page.waitForSelector('#maj:not([hidden])', { timeout: 120000 }).catch(async () => {
-    throw new Error(`Mise à jour non proposée : ${await page.evaluate(() => pont.chercherMaj().catch(String))}`);
-  });
-  assert.match(await page.locator('#maj').innerText(), /99\.0\.0 est disponible/);
+  // La page est interrogée d'ici : au démarrage, elle ne se redessine pas toujours assez pour l'attente de Playwright.
+  const ouverte = Date.now();
+  const etatMaj = () => page.evaluate(() => ({ affichee: !document.getElementById('maj').hidden, trouvee: majVerifiee, page: document.visibilityState }));
+  while (!(await etatMaj()).affichee) {
+    if (Date.now() - ouverte > 120000) throw new Error(`Mise à jour non proposée : ${JSON.stringify(await etatMaj())}`);
+    await attendre(1000);
+  }
+  console.log(`Mise à jour proposée après ${Math.round((Date.now() - ouverte) / 1000)} s`);
+  assert.match(await page.evaluate(() => document.getElementById('maj').textContent), /99\.0\.0 est disponible/);
   assert.ok(await page.evaluate(() => document.getElementById('maj-auto').checked));
   photographier('accueil');
   await page.evaluate(() => document.getElementById('maj-tard').click());
