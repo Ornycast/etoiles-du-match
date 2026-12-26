@@ -18,6 +18,7 @@ function listeOnglets() {
     ],
     public: [
       { cle: 'deroule', nom: 'Déroulé', panneau: $('panneau-deroule') },
+      { cle: 'avant', nom: 'Avant match', points: aVerifier(), panneau: $('panneau-avant') },
       { cle: 'annulation', nom: 'Annulation', panneau: $('panneau-annulation') },
       { cle: 'projection', nom: 'Projection', panneau: $('panneau-projection') },
     ],
@@ -31,7 +32,7 @@ function majOnglets() {
     if (!liste.some((o) => o.cle === ongletActif[partie])) ongletActif[partie] = liste[0].cle;
     const barre = $(`onglets-${partie}`);
     const focus = barre.contains(document.activeElement) && document.activeElement.dataset.onglet;
-    barre.replaceChildren(...liste.map(({ cle, nom, aide = nom, couleur, etoile, direct, panneau }) => {
+    barre.replaceChildren(...liste.map(({ cle, nom, aide = nom, couleur, etoile, direct, points, panneau }) => {
       const actif = cle === ongletActif[partie];
       panneau.hidden = !actif;
       const bouton = creer('button', { type: 'button', role: 'tab', ariaSelected: String(actif), title: direct ? `${aide} (à l'écran)` : aide, onclick: () => choisirOnglet(partie, cle) });
@@ -43,6 +44,7 @@ function majOnglets() {
         bouton.append(marque);
       }
       bouton.append(creer('span', { className: 'intitule', textContent: nom }));
+      if (points) bouton.append(creer('span', { className: 'points', textContent: String(points), ariaLabel: `${points} à regarder` }));
       return bouton;
     }));
     if (focus) barre.querySelector(`[data-onglet="${focus}"]`)?.focus();

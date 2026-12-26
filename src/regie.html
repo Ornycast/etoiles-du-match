@@ -8,6 +8,7 @@
 </head>
 <body>
 <div id="maj" role="status" hidden><span></span> <button id="maj-agir" type="button"></button> <button id="maj-tard" type="button" class="discret">Plus tard</button></div>
+<div id="filage" role="status" hidden><strong>Filage en cours</strong> <span>Les étoiles désignées sont fausses.</span> <button id="finir-filage" type="button">Terminer le filage</button></div>
 <main>
   <section class="reglages" aria-label="Match et équipes">
     <header><h2>Match et équipes</h2><button id="replier" type="button" aria-controls="preparation"></button></header>
@@ -48,9 +49,13 @@
   </section>
 
   <section class="public" aria-label="Écran public">
-    <header><h2>Écran public</h2><button id="reglages-logiciel" type="button" popovertarget="parametres">Paramètres</button><button id="ouvrir" type="button"></button></header>
+    <header><h2>Écran public</h2><button id="reglages-logiciel" type="button" popovertarget="parametres">Paramètres</button></header>
+    <div id="etat" class="ferme">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/><path class="barre" d="M2 2l20 20"/></svg>
+      <div role="status"><strong id="etat-titre"></strong><p id="etat-ecran"></p></div>
+      <button id="ouvrir" type="button"></button>
+    </div>
     <div class="corps" id="corps-public">
-      <p id="etat-ecran" role="status"></p>
       <div id="ancre"><div id="cadre"><iframe id="apercu" src="public.html" title="Aperçu de l'écran public" tabindex="-1"></iframe></div></div>
       <div id="chrono" class="rangee" hidden><strong></strong> <button id="prolonger" type="button">Ajouter 30 s</button></div>
       <div class="consigne"><span id="consigne" role="status"></span><button id="passer" type="button" class="discret">Passer cette étoile</button></div>
@@ -68,6 +73,11 @@
         <div id="panneau-deroule">
           <ol id="etapes"></ol>
           <p class="aide">Flèches ou télécommande : avancer, reculer. Ctrl+Z : annuler la sélection. Touche S ou F9 : écran de secours, puis retour. Touche B : écran noir.</p>
+        </div>
+        <div id="panneau-avant">
+          <div class="rangee tete-avant"><h3 id="bilan-verification"></h3><button id="filer" type="button">Commencer un filage</button></div>
+          <ul id="verification"></ul>
+          <p class="aide">Le filage déroule toute la cérémonie avec de fausses étoiles, puis remet tout à zéro. Vos vraies étoiles ne changent pas.</p>
         </div>
         <div id="panneau-annulation">
           <p class="aide">Animation jouée quand vous annulez une sélection.</p>
@@ -105,6 +115,8 @@
 <script src="commun.js"></script>
 <script src="regie-couleurs.js"></script>
 <script src="regie-onglets.js"></script>
+<script src="filage.js"></script>
+<script src="verification.js"></script>
 <script src="regie.js"></script>
 <script src="regie-maj.js"></script>
 </body>

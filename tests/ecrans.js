@@ -25,7 +25,7 @@ async function lancer() {
   return { app, regie };
 }
 const choisi = (regie) => regie.evaluate(() => document.querySelector('#ecran').selectedOptions[0].textContent);
-const dit = (regie, texte) => regie.waitForFunction((t) => document.querySelector('#etat-ecran').textContent.includes(t), texte);
+const dit = (regie, texte) => regie.waitForFunction((t) => document.querySelector('#etat').textContent.includes(t), texte);
 
 (async () => {
   let { app, regie } = await lancer();
@@ -48,7 +48,7 @@ const dit = (regie, texte) => regie.waitForFunction((t) => document.querySelecto
   await dit(regie, 'dans une fenêtre');
   await regie.selectOption('#ecran', '3');
   await regie.click('#ouvrir');
-  await dit(regie, 'fermé');
+  await dit(regie, 'non affiché');
   await regie.click('#reperer');
   await regie.waitForTimeout(1000);
   assert.equal(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((f) => f.getTitle() !== 'Étoiles du match').length), 3, 'un repère par écran');

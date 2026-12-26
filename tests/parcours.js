@@ -248,6 +248,47 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   const noms = () => regie.evaluate(() => etapes().map((e) => e.nom));
   const [depart, nomsDepart] = [await etat(), await noms()];
   const gagnants = await regie.evaluate(() => match.etoiles.map((e) => gagnant(match, e)?.nom));
+  // Vérification avant match : effectifs, équilibre, photos, écran.
+  await regie.click('#deplier');
+  await onglet(regie, 'avant');
+  const points = () => regie.locator('#verification .attention').allTextContents();
+  assert.ok((await points()).some((t) => /3 joueureuses.*Effectif inhabituel/.test(t)), 'moins de 5 personnes : effectif inhabituel');
+  assert.ok((await points()).some((t) => t.includes('Photo manquante : Marie Tremblay, Karim Benali et Zoé Petit')));
+  assert.ok(!(await points()).some((t) => /déséquilibrées|non affiché/.test(t)));
+  await regie.evaluate(() => { match.equipes[0].joueurs[2].nom = ''; modifie(); });
+  assert.ok((await points()).some((t) => t.includes('Équipes déséquilibrées : 2 contre 3')));
+  await regie.evaluate(() => { match.equipes[0].joueurs = Array.from({ length: 7 }, (_, i) => ({ ...joueurVide(), nom: `Personne ${i}` })); modifie(); });
+  assert.ok((await points()).some((t) => /7 joueureuses.*Effectif inhabituel/.test(t)), 'plus de 6 personnes : effectif inhabituel');
+  await regie.evaluate((avant) => { [match.equipes, match.etoiles] = JSON.parse(avant); modifie(); }, depart);
+  await regie.waitForTimeout(300);
+  await regie.locator('#panneau-avant .aide').scrollIntoViewIfNeeded();
+  await regie.screenshot({ path: path.join(captures, 'avant-match.png') });
+
+  // Filage : toute la cérémonie au seul bouton « Suivant », sans toucher aux vraies étoiles, même sur le disque.
+  await regie.click('#filer');
+  assert.ok(await regie.locator('#filage').isVisible());
+  assert.deepEqual(await regie.evaluate(() => [scene.type, match.etoiles.some((_, i) => remise(i))]), ['attente', false]);
+  const suite = [];
+  while (await regie.locator('#suivant').isEnabled() && suite.length < 40) {
+    await regie.click('#suivant');
+    suite.push(await regie.evaluate(() => scene.type));
+  }
+  assert.equal(suite.at(-1), 'toutes', 'le filage va jusqu\'au bout');
+  assert.equal(suite.filter((t) => t === 'revelation').length, 3);
+  await regie.waitForTimeout(1500);
+  await regie.screenshot({ path: path.join(captures, 'filage.png') });
+  const garde = await regie.evaluate(() => pont.lire());
+  assert.deepEqual(garde.etoiles, JSON.parse(depart)[1], 'les fausses étoiles ne sont jamais enregistrées');
+  await onglet(regie, 'reglages');
+  await regie.click('#effacer');
+  await onglet(regie, 'match');
+  await regie.locator('#inverser').click();
+  await regie.locator('#inverser').click();
+  await regie.click('#finir-filage');
+  assert.deepEqual(await regie.evaluate(() => [scene.type, remises.size, historique.length]), ['attente', 0, 0]);
+  assert.deepEqual(JSON.parse(await etat()).slice(0, 2), JSON.parse(depart).slice(0, 2), 'les vraies étoiles reviennent intactes');
+  assert.ok(await regie.locator('#message button').isHidden(), "aucun « Annuler » ne ramène de fausses étoiles");
+
   await onglet(regie, 'match');
   await regie.locator('#inverser').click();
   assert.deepEqual(await regie.locator('#ordre li').allTextContents(), ['Les Bleus', 'Les Rouges']);

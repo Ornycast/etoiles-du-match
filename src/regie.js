@@ -26,6 +26,8 @@ function matchNeuf() {
   };
 }
 function etoileVide(de, titre = '') { return { de, titre, joueur: null, autre: false, nom: '' }; }
+// Retire la personne désignée ; pendant un filage, la vraie étoile mise de côté reste en place.
+function vider({ de, titre, vrai }) { return { ...etoileVide(de, titre), ...(vrai && { vrai }) }; }
 function equipeNeuve(nom, couleur) {
   return { id: crypto.randomUUID(), article: 'les', nom, couleur, logo: '', tailleLogo: 1, joueurs: Array.from({ length: 6 }, joueurVide), site: '', reseaux: [], dates: [], qr: 'site' };
 }
@@ -217,6 +219,7 @@ function revenirDuNoir() {
 function avancer() {
   const cible = suivante();
   if (cible) aller(cible);
+  else if (designableAuHasard().length) designerAuHasard();
 }
 
 function reculer() {
@@ -236,7 +239,7 @@ const annulable = () => !masque(scene) && scene.etoile !== undefined && (scene.t
 function annulerSelection() {
   if (!annulable()) return;
   const i = scene.etoile;
-  match.etoiles[i] = etoileVide(match.etoiles[i].de, match.etoiles[i].titre);
+  match.etoiles[i] = vider(match.etoiles[i]);
   remises.delete(i);
   while (historique.length && historique.at(-1).scene.etoile === i) historique.pop();
   dessinerEtoiles();
@@ -253,8 +256,9 @@ function majCommandes() {
   $('annuler-direct').disabled = !annulable();
   const ici = masque(scene) ? avantNoir : scene;
   const apres = suivante();
-  $('suivant').disabled = !apres;
-  $('suivant').textContent = apres ? `Suivant : ${nomScene(apres)}`
+  const hasard = !apres && designableAuHasard().length > 0;
+  $('suivant').disabled = !apres && !hasard;
+  $('suivant').textContent = apres ? `Suivant : ${nomScene(apres)}` : hasard ? "Suivant : désigner quelqu'un au hasard"
     : ici.type === 'annonce' ? "Choisissez qui reçoit l'étoile" : 'Fin de la remise';
   const attend = scene.type === 'annonce' && !remise(scene.etoile);
   $('passer').hidden = !attend;
@@ -263,6 +267,7 @@ function majCommandes() {
   $('precedent').disabled = !masque(scene) && historique.length === 0;
   majChrono();
   dessinerEtapes();
+  dessinerVerification();
   majOnglets();
   for (const type of ['noir', 'secours']) $(type).setAttribute('aria-pressed', scene.type === type);
   document.querySelectorAll('.presenter').forEach((b, i) => b.setAttribute('aria-pressed', scene.etoile === i));
@@ -272,7 +277,7 @@ function enregistrer() {
   clearTimeout(minuterie);
   minuterie = null;
   archiver();
-  if (!pont.enregistrer(match)) avertir("Le match n'a pas pu être enregistré sur cet ordinateur.");
+  if (!pont.enregistrer(sansFilage(match))) avertir("Le match n'a pas pu être enregistré sur cet ordinateur.");
 }
 
 // Joue l'apparition dans l'aperçu sans rien changer sur l'écran du public.
@@ -763,7 +768,7 @@ function retirerEtoile(i) {
 }
 
 function attribuer(i, choix) {
-  match.etoiles[i] = { ...etoileVide(match.etoiles[i].de, match.etoiles[i].titre), ...choix };
+  match.etoiles[i] = { ...vider(match.etoiles[i]), ...choix };
   dessinerEtoiles();
   modifie();
 }
@@ -869,13 +874,20 @@ function majEcrans(etat) {
     `${e.numero}. ${e.nom}, ${e.largeur} × ${e.hauteur}${e.regie ? ' (écran de la régie)' : e.position ? ` (${e.position})` : ''}`, e.id, false, e.id === etat.cible));
   choix.push(new Option('Dans une fenêtre à déplacer', 'fenetre', false, etat.cible === null));
   $('ecran').replaceChildren(...choix);
-  $('ouvrir').textContent = etat.ouvert ? "Fermer l'écran public" : "Ouvrir l'écran public";
   const cible = etat.ecrans.find((e) => e.id === etat.cible);
-  let texte = etat.ouvert ? `Le public voit l'image ci-dessous${cible ? `, sur l'écran ${cible.numero}` : ', dans une fenêtre'}.` : "L'écran public est fermé. Aperçu :";
-  if (etat.absent) texte = `L'écran choisi n'est plus branché. ${texte}`;
-  else if (cible?.regie) texte = 'Cet écran affiche aussi la régie : elle sera recouverte. Échap pour la retrouver.';
-  else if (etat.ecrans.length === 1) texte = `Un seul écran détecté. Pour en ajouter un, choisissez « Étendre » dans Windows (touches Windows + P). ${etat.ouvert ? texte : ''}`;
-  $('etat-ecran').textContent = texte;
+  const seul = etat.ecrans.length === 1;
+  // Rouge tant que le public ne voit rien, orange si l'affichage mérite un coup d'œil.
+  $('etat').className = !etat.ouvert ? 'ferme' : etat.absent || !cible || cible.regie ? 'attention' : 'affiche';
+  $('etat-titre').textContent = !etat.ouvert ? 'Écran public non affiché' : cible ? `Écran public affiché sur l'écran ${cible.numero}` : 'Écran public affiché dans une fenêtre';
+  $('etat-ecran').textContent = [
+    etat.absent && "L'écran choisi n'est plus branché.",
+    cible?.regie && 'Cet écran affiche aussi la régie : elle sera recouverte. Échap pour la retrouver.',
+    seul && 'Un seul écran détecté. Pour en ajouter un, choisissez « Étendre » dans Windows (touches Windows + P).',
+    !etat.ouvert && !etat.absent && !cible?.regie && !seul && "Le public ne voit pas encore l'image ci-dessous.",
+  ].filter(Boolean).join(' ');
+  $('ouvrir').textContent = etat.ouvert ? "Fermer l'écran" : "Afficher l'écran";
+  dessinerVerification();
+  majOnglets();
   dimensionnerApercu();
 }
 
@@ -895,7 +907,7 @@ function reduireApercu() {
   const cadre = $('cadre');
   const corps = $('corps-public');
   const hauteur = cadre.offsetHeight;
-  const passe = corps.scrollTop - $('etat-ecran').offsetHeight;
+  const passe = corps.scrollTop;
   const taille = Math.min(1, Math.max(0.5, 1 - passe / hauteur));
   cadre.style.transform = taille < 1 ? `scale(${taille})` : '';
   $('ancre').classList.toggle('reduit', taille < 1);
@@ -952,7 +964,7 @@ function toutRedessiner() {
 $('exporter').onclick = async () => {
   archiver();
   try {
-    const nom = await pont.exporter('configuration', match, match.titre);
+    const nom = await pont.exporter('configuration', sansFilage(match), match.titre);
     if (nom) avertir(`Configuration sauvegardée dans « ${nom} ».`);
   } catch {
     avertir("La configuration n'a pas pu être sauvegardée à cet endroit.");
@@ -962,6 +974,7 @@ $('importer').onclick = async () => {
   try {
     const importe = await pont.importer('configuration');
     if (!importe) return;
+    changerFilage(false);
     const avant = match;
     chargerMatch(importe);
     toutRedessiner();
@@ -988,11 +1001,13 @@ $('essayer').onclick = essayerApparition;
 $('prolonger').onclick = prolongerVote;
 setInterval(majChrono, 200);
 $('logo').onclick = () => prendreImage((a) => { match.logo = a; dessinerMatch(); modifie(); });
+$('filer').onclick = () => changerFilage(true);
+$('finir-filage').onclick = () => changerFilage(false);
 $('inverser').onclick = inverserEquipes;
 $('logo-retirer').onclick = () => { match.logo = ''; dessinerMatch(); modifie(); };
 $('effacer').onclick = () => {
   const avant = match.etoiles;
-  match.etoiles = avant.map((e) => etoileVide(e.de, e.titre));
+  match.etoiles = avant.map(vider);
   recommencer();
   dessinerEtoiles();
   modifie();

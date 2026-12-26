@@ -99,7 +99,31 @@ button[aria-pressed=true] { border-color: var(--action); }
 #ouvrir { font-weight: 600; }
 .consigne { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; min-height: 42px; margin-top: 8px; }
 .consigne [hidden] { display: none; }
-#etat-ecran { color: var(--second); min-height: 1.35em; margin-bottom: 12px; }
+/* État de l'écran public : toujours visible, avec un texte et un dessin en plus de la couleur. */
+#etat { display: flex; align-items: center; gap: 12px; padding: 9px 20px; border-block: 1px solid var(--trait); }
+#etat div { flex: 1; min-width: 0; }
+#etat p { font-size: 14px; }
+#etat p:empty { display: none; }
+#etat svg { flex: none; width: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+#etat .barre { stroke-width: 2.5; }
+#etat:not(.ferme) .barre { display: none; }
+#etat.ferme { background: #a3231a; border-color: #d9493c; color: #fff; }
+#etat.ferme button { background: #fff; color: #7c140d; font-weight: 600; }
+#etat.attention { background: #55400f; border-color: #a87f1f; color: #ffeec2; }
+#etat.affiche svg { color: #6fd08c; }
+#etat.ferme + .corps #cadre { outline: 4px solid #d9493c; }
+#filage { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 12px; padding: 8px 14px; background: #f3c14b; color: #15171a; }
+#filage[hidden] { display: none; }
+#filage button { background: #15171a; color: #fff; }
+.onglets .points { flex: none; min-width: 20px; padding: 0 5px; border-radius: 10px; background: #f3c14b; color: #15171a; font-size: 13px; font-weight: 600; line-height: 20px; text-align: center; }
+.tete-avant { justify-content: space-between; margin-top: 0; }
+.tete-avant h3 { margin: 0; }
+#verification { list-style: none; padding: 0; display: grid; gap: 4px; margin-bottom: 14px; }
+#verification button { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; background: none; padding: 6px 8px; }
+#verification button:hover { background: #ffffff12; }
+#verification .signe { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: #2f5f40; color: #fff; }
+#verification .attention .signe { background: #f3c14b; color: #15171a; }
+#verification small { display: block; font-size: 14px; color: var(--second); }
 /* L'aperçu reste en haut et rétrécit au défilement, juste assez pour que la suite passe dessous. */
 #ancre { position: sticky; top: -18px; z-index: 2; padding-top: 18px; margin-top: -18px; pointer-events: none; }
 #ancre::before { content: ''; position: absolute; inset: 0 -20px auto; height: calc(18px + var(--haut, 0px) + 12px); background: var(--zone); opacity: 0; }
