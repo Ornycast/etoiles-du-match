@@ -264,15 +264,28 @@ const SCENES = {
       tete.append(image(seule.logo));
     }
     const camps = element('div', 'camps');
+    // Toutes les cartes ont la même taille, celle qui convient à l'équipe la plus nombreuse.
+    const nombre = Math.max(...presentees.map((n) => joueursNommes(match.equipes[n]).length));
+    const rangs = seule && nombre <= 6 ? 1 : 2;
+    const colonnes = Math.max(3, Math.ceil(nombre / rangs));
+    camps.style.setProperty('--colonnes', colonnes);
+    camps.style.setProperty('--rangees', Math.ceil(nombre / colonnes));
+    if (!seule) camps.classList.add('deux');
     let rang = 0;
     for (const n of presentees) {
       const equipe = match.equipes[n];
       const joueurs = joueursNommes(equipe);
       const camp = element('div', 'joueurs');
       teinter(camp, equipe.couleur);
-      const rangs = seule && joueurs.length <= 6 ? 1 : 2;
-      camp.style.setProperty('--colonnes', Math.max(3, Math.ceil(joueurs.length / rangs)));
-      for (const joueur of joueurs) camp.append(carteJoueur(joueur, rang++, joueur.id === elu, couleurDonneur(match, etoile) || match.theme.accent, rangs, match.cadrer !== false));
+      // Chaque rangée est centrée : une carte occupe deux demi-colonnes, une rangée incomplète commence plus loin.
+      const parRangee = Math.ceil(joueurs.length / Math.ceil(joueurs.length / colonnes));
+      joueurs.forEach((joueur, i) => {
+        const carte = carteJoueur(joueur, rang++, joueur.id === elu, couleurDonneur(match, etoile) || match.theme.accent, rangs, match.cadrer !== false);
+        const rangee = Math.floor(i / parRangee);
+        const cartes = Math.min(parRangee, joueurs.length - rangee * parRangee);
+        carte.style.gridArea = `${rangee + 1} / ${colonnes - cartes + 1 + 2 * (i % parRangee)} / auto / span 2`;
+        camp.append(carte);
+      });
       camps.append(camp);
     }
     s.append(tete, camps);

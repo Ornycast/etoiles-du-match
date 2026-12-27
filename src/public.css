@@ -60,8 +60,9 @@ body { font-family: var(--police), sans-serif; font-weight: 700; line-height: 1;
 .formation .tete .ajuste { flex: 1; min-width: 0; width: auto; text-align: left; }
 .formation .tete > img { align-self: stretch; height: 100%; width: calc(15 * var(--u)); margin-right: calc(-4 * var(--u)); padding: calc(1.4 * var(--u)); background: var(--fond); object-fit: contain; }
 .formation .camps { width: 100%; height: 100%; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.formation .deux { --haut-max: calc(75vw / var(--colonnes)); } /* peu de monde : les cartes ne s'étirent pas en hauteur */
 .formation .joueurs + .joueurs { border-left: calc(.6 * var(--u)) solid var(--page); }
-.formation .joueurs { background: var(--fond); color: var(--texte); height: 100%; min-height: 0; display: grid; grid-template-columns: repeat(var(--colonnes), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: calc(1.4 * var(--u)); padding: calc(2.6 * var(--u)) calc(4 * var(--u)); }
+.formation .joueurs { background: var(--fond); color: var(--texte); height: 100%; min-height: 0; --ecart-cartes: calc(1.4 * var(--u)); display: grid; grid-template-columns: repeat(calc(2 * var(--colonnes)), minmax(0, 1fr)); grid-auto-rows: min(100% / var(--rangees) - var(--ecart-cartes) * (var(--rangees) - 1) / var(--rangees), var(--haut-max, 100%)); align-content: center; gap: var(--ecart-cartes); padding: calc(2.6 * var(--u)) calc(4 * var(--u)); }
 .carte { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: calc(1 * var(--u)); min-height: 0; }
 .portrait { position: relative; min-height: 0; overflow: hidden; display: grid; place-items: center; background: color-mix(in srgb, var(--texte) 14%, var(--fond)); font-size: calc(9 * var(--u) * var(--k)); font-weight: 900; }
 .portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; }

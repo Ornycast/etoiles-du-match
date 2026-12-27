@@ -300,6 +300,31 @@ async function insister(regie) {
   assert.equal(await ecran.evaluate(() => actuelle.querySelector('.equipe p').textContent), 'Les Vitraux Glycérines, n° 89');
   await regie.evaluate(() => aller({ type: 'attente' }));
 
+  // Étoile du public : chaque rangée de cartes est centrée et les deux équipes ont des cartes de même taille.
+  const garde = await regie.evaluate(() => match.equipes.map((e) => e.joueurs));
+  for (const [nombres, attendu] of [[[5, 2], ['3+2', '2']], [[4, 6], ['2+2', '3+3']], [[1, 3], ['1', '3']], [[7, 5], ['4+3', '3+2']], [[12, 1], ['6+6', '1']]]) {
+    await regie.evaluate((n) => {
+      match.equipes.forEach((e, i) => { e.joueurs = Array.from({ length: n[i] }, (_, k) => ({ ...joueurVide(), nom: `Nom ${k}`, numero: String(k) })); });
+      modifie();
+      montrer({ type: 'annonce', etoile: 2 });
+    }, nombres);
+    await ecran.waitForFunction((n) => [...actuelle.querySelectorAll('.joueurs')].map((c) => c.children.length).join() === n.join(), nombres);
+    const mesures = await ecran.evaluate(() => [...actuelle.querySelectorAll('.joueurs')].map((camp) => {
+      const rangees = new Map();
+      for (const c of camp.children) rangees.set(c.offsetTop, [...(rangees.get(c.offsetTop) || []), c]);
+      const milieu = camp.clientWidth / 2 + (camp.offsetParent === camp.children[0].offsetParent ? camp.offsetLeft + camp.clientLeft : 0);
+      return {
+        rangees: [...rangees.values()].map((r) => r.length).join('+'),
+        ecart: Math.max(...[...rangees.values()].map((r) => Math.abs((r[0].offsetLeft + r.at(-1).offsetLeft + r.at(-1).offsetWidth) / 2 - milieu))),
+        taille: [camp.children[0].offsetWidth, camp.children[0].offsetHeight],
+      };
+    }));
+    assert.deepEqual(mesures.map((m) => m.rangees), attendu);
+    for (const m of mesures) assert.ok(m.ecart <= 2, `rangées centrées, ${nombres} : ${m.ecart}`);
+    assert.ok([0, 1].every((i) => Math.abs(mesures[0].taille[i] - mesures[1].taille[i]) <= 3), `cartes de même taille, ${nombres}`);
+  }
+  await regie.evaluate((joueurs) => { match.equipes.forEach((e, i) => { e.joueurs = joueurs[i]; }); dessinerEquipes(); modifie(); aller({ type: 'attente' }); }, garde);
+
   // Une question ou une fenêtre ouverte garde le clavier.
   await regie.click('[data-mode=jouer]');
   const rienNeBouge = async (quoi) => {
