@@ -148,7 +148,7 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   await regie.click('[data-vue=equipe]');
   await onglet(regie, 'equipe1');
   await apercuMontre('formation', 'Camille');
-  const siteOuvert = regie.locator('.equipe').nth(1).locator('details').filter({ hasText: 'Site, réseaux' });
+  const siteOuvert = regie.locator('.equipe').nth(1).locator('details').filter({ hasText: 'Site web, réseaux' });
   await siteOuvert.locator('summary').click();
   await apercuMontre('troupe', 'exemple.fr');
   await siteOuvert.locator('summary').click();
@@ -303,9 +303,9 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   assert.equal(await etape('vote').getAttribute('aria-current'), 'step');
   assert.ok(await etape('troupe0').isDisabled(), 'une page vide ne peut pas être montrée');
   await onglet(regie, 'equipe0');
-  const troupe = regie.locator('.equipe').nth(0).locator('details').filter({ hasText: 'Site, réseaux' });
+  const troupe = regie.locator('.equipe').nth(0).locator('details').filter({ hasText: 'Site web, réseaux' });
   await troupe.locator('summary').click();
-  await troupe.getByLabel('Site', { exact: true }).fill('www.exemple.fr');
+  await troupe.getByLabel('Site web', { exact: true }).fill('www.exemple.fr');
   for (const [i, compte] of ['@les_rouges', 'Les Rouges officiel'].entries()) {
     await troupe.getByText('Ajouter un réseau').click();
     await troupe.getByPlaceholder('@compte').nth(i).fill(compte);
@@ -331,7 +331,7 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   await troupe.getByLabel('Retirer cette ligne').first().click();
   assert.equal(await cible(), 'https://www.exemple.fr/', 'le site reprend le QR code quand le réseau est retiré');
   await troupe.getByLabel('Retirer cette ligne').first().click();
-  await troupe.getByLabel('Site', { exact: true }).fill('');
+  await troupe.getByLabel('Site web', { exact: true }).fill('');
   await jouer(regie);
   await etape('vote').click();
   await regie.click('#secours');

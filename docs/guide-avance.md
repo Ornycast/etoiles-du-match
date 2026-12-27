@@ -41,7 +41,7 @@ Le détourage et la recherche du visage se font sur l’ordinateur, sans interne
 
 ### Page de la troupe
 
-Dépliez **Site, réseaux et prochaines dates**. La puce choisit l’adresse ouverte par le QR code. Cinq dates au maximum par équipe. Le compte Instagram s’affiche toujours avec son @. Une équipe sans aucune de ces informations n’a pas de page.
+Dépliez **Site web, réseaux et prochaines dates**. La puce choisit l’adresse ouverte par le QR code. Cinq dates au maximum par équipe. Le compte Instagram s’affiche toujours avec son @. Une équipe sans aucune de ces informations n’a pas de page.
 
 ![Réglages de la page de la troupe](images/troupe.png)
 
@@ -175,7 +175,7 @@ Le logiciel cherche les nouvelles versions au lancement. Un bandeau propose de t
 | Les gagnants ont disparu au redémarrage | C’est voulu, chaque remise repart de zéro. **Les reprendre** les ramène, dans le message affiché au lancement |
 | Les flèches n’avancent pas | Passez en mode **Affichage** |
 | Le QR code n’apparaît pas | Vérifiez l’adresse dans **Vote du public** |
-| Une page de troupe est grisée | Remplissez son site, un réseau ou une date |
+| Une page de troupe est grisée | Remplissez son site web, un réseau ou une date |
 | Le fond d’une photo est mal retiré | Prenez une photo où la personne se détache du fond, ou décochez **Retirer le fond** |
 
 ---

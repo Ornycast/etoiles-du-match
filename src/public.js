@@ -381,7 +381,7 @@ const SCENES = {
         adresses.append(code);
       }
       const liste = element('dl');
-      if (page.site) liste.append(element('dt', '', 'Site'), adresseAjustee(page.site));
+      if (page.site) liste.append(element('dt', '', 'Site web'), adresseAjustee(page.site));
       for (const r of page.reseaux) liste.append(marqueReseau('dt', nomReseau(r)), adresseAjustee(compteAffiche(r)));
       adresses.append(liste);
       pile.append(adresses);

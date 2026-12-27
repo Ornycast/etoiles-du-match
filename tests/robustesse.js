@@ -175,7 +175,7 @@ async function insister(regie) {
   await regie.click('[data-mode=preparer]');
   await regie.click('[data-onglet=equipes]');
   await regie.evaluate(() => { dessinerEquipes(); majOnglets(); });
-  const troupe = equipe.locator('details').filter({ hasText: 'Site, réseaux' });
+  const troupe = equipe.locator('details').filter({ hasText: 'Site web, réseaux' });
   await troupe.locator('summary').click();
   const ajouter = troupe.getByRole('button', { name: 'Ajouter une date' });
   for (let i = 0; i < 5; i += 1) await ajouter.click();
@@ -205,6 +205,7 @@ async function insister(regie) {
     await regie.waitForTimeout(1500);
     assert.deepEqual(await ecran.evaluate(() => [...actuelle.querySelectorAll('dd')].map((e) => e.textContent)), ['www.exemple.fr', '@les_rouges', 'Les Rouges officiel', '@rouges']);
     assert.deepEqual(await ecran.evaluate(() => [...actuelle.querySelectorAll('dt')].map((e) => Boolean(e.querySelector('.logo-reseau')))), [false, true, true, false]);
+    assert.equal(await ecran.evaluate(() => actuelle.querySelector('dt').textContent), 'Site web');
     await ecran.screenshot({ path: path.join(captures, `troupe-${dates}-dates.png`) });
   }
 

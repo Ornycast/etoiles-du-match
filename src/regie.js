@@ -686,9 +686,9 @@ function choixQr(equipe, groupe) {
 
 function detailsTroupe(equipe) {
   const n = match.equipes.indexOf(equipe);
-  const details = creer('details', { open: detailsOuverts.has(n) }, creer('summary', { textContent: 'Site, réseaux et prochaines dates' }));
+  const details = creer('details', { open: detailsOuverts.has(n) }, creer('summary', { textContent: 'Site web, réseaux et prochaines dates' }));
   details.ontoggle = () => (details.open ? detailsOuverts.add(n) : detailsOuverts.delete(n));
-  const site = creer('input', { value: equipe.site, placeholder: 'www.exemple.fr', ariaLabel: 'Site', spellcheck: false });
+  const site = creer('input', { value: equipe.site, placeholder: 'www.exemple.fr', ariaLabel: 'Site web', spellcheck: false });
   site.oninput = () => { equipe.site = site.value; modifie(); majQr(); };
   const { puce, majQr, bilan } = choixQr(equipe, `qr-${n}`);
 
@@ -722,7 +722,7 @@ function detailsTroupe(equipe) {
   });
   details.append(
     creer('p', { className: 'sous-titre', textContent: 'Cochez la puce de ce que le QR code doit ouvrir.' }),
-    creer('div', { className: 'paire site' }, puce('site'), creer('span', { textContent: 'Site' }), site),
+    creer('div', { className: 'paire site' }, puce('site'), creer('span', { textContent: 'Site web' }), site),
     creer('p', { className: 'sous-titre', textContent: 'Réseaux sociaux' }), reseaux.boite,
     creer('button', { type: 'button', textContent: 'Ajouter un réseau', onclick: () => reseaux.ajouter({ reseau: 'Instagram', compte: '' }) }),
     creer('label', { className: 'sans-qr' }, puce('aucun'), 'Pas de QR code'), bilan,

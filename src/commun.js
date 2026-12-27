@@ -110,7 +110,7 @@ function cibleQr(equipe) {
   if (equipe.qr === 'aucun') return null;
   const reseau = equipe.qr === 'reseau' && equipe.reseaux.find((r) => r.qr);
   if (reseau) return { nom: nomReseau(reseau), saisie: reseau.compte.trim(), adresse: adresseReseau(reseau) };
-  return { nom: 'Site', saisie: equipe.site.trim(), adresse: adresseComplete(equipe.site) };
+  return { nom: 'Site web', saisie: equipe.site.trim(), adresse: adresseComplete(equipe.site) };
 }
 
 // Seulement ce qui est rempli : tous les champs de la page d'une troupe sont facultatifs.
