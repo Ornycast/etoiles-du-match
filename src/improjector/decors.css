@@ -36,6 +36,9 @@
 [data-decor] .toutes { padding: calc(2.5 * var(--u)); gap: calc(1.5 * var(--u)); }
 [data-decor] .bande + .bande { border-top: 0; }
 
+[data-decor] .liens { padding: calc(2.5 * var(--u)); gap: calc(2.5 * var(--u)); }
+[data-decor] .liens .cote { border: 0; background: color-mix(in srgb, var(--page) 70%, transparent); overflow: hidden; }
+[data-decor][data-coins=arrondis] .liens .cote { border-radius: calc(2 * var(--u)); }
 [data-decor] .troupe { padding: calc(2.5 * var(--u)); gap: calc(2.5 * var(--u)); }
 [data-decor] .troupe .identite { background-color: var(--fond); }
 [data-decor] .troupe .contenu { background: color-mix(in srgb, var(--page) 70%, transparent); }

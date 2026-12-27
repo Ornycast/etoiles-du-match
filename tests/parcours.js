@@ -399,7 +399,7 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   await regie.evaluate((avant) => { inverserEquipes(); match.etapesMasquees = []; [match.equipes, match.etoiles] = JSON.parse(avant); dessinerEtoiles(); modifie(); }, depart);
   // Fin de la remise : trois écrans au choix après le récapitulatif, dans l'ordre demandé.
   await onglet(regie, 'ceremonie');
-  assert.deepEqual(await regie.locator('#fin-remise option').allTextContents(), ['Liens et réseaux des deux équipes', 'Message personnalisé', 'Écran noir', "Pas d'écran de fin"]);
+  assert.deepEqual(await regie.locator('#fin-remise option').allTextContents(), ['Liens et réseaux des deux équipes', 'Message personnalisé', 'Écran vide, avec le fond du thème', 'Écran noir', "Pas d'écran de fin"]);
   assert.equal((await chemin()).suite.at(-1), 'toutes', 'sans écran de fin, le récapitulatif est le dernier');
   await onglet(regie, 'ceremonie');
   await regie.locator('#fin-remise').selectOption('liens');
@@ -419,8 +419,21 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   await ecran.waitForFunction(() => actuelle.classList.contains('message') && actuelle.textContent.includes('À bientôt !'));
   await regie.waitForTimeout(600);
   await regie.screenshot({ path: path.join(captures, 'fin-reglage.png') });
-  await regie.locator('#fin-remise').selectOption('noir');
-  await ecran.waitForFunction(() => actuelle.classList.contains('fin') && !actuelle.children.length && getComputedStyle(actuelle).backgroundColor === 'rgb(0, 0, 0)');
+  // L'écran vide garde le fond du thème, l'écran noir n'en montre rien : ni couleur, ni image, ni décor.
+  const fond = (fin, texte) => ecran.waitForFunction(([f, t]) => {
+    const [s, decor] = [getComputedStyle(actuelle), getComputedStyle(actuelle, '::before')];
+    return actuelle.classList.contains(f) && !actuelle.children.length && t === [s.backgroundColor, s.backgroundImage !== 'none', decor.content !== 'none'].join(' ');
+  }, [fin, texte]);
+  const essaiFond = '#123456';
+  const image = await regie.evaluate(() => match.equipes[1].logo);
+  for (const theme of [{ decor: 'aucun', image: '' }, { decor: 'aucun', image }, { decor: await regie.evaluate(() => THEMES_IMPROJECTOR[0].decor), image: '' }]) {
+    await regie.evaluate((t) => { match.theme = { ...match.theme, ...t }; modifie(); }, { ...theme, fond: essaiFond });
+    await regie.locator('#fin-remise').selectOption('vide');
+    await fond('vide', `rgb(18, 52, 86) ${Boolean(theme.image)} ${theme.decor !== 'aucun'}`);
+    await regie.locator('#fin-remise').selectOption('noir');
+    await fond('noir', 'rgb(0, 0, 0) false false');
+  }
+  await regie.evaluate(() => { match.theme = { ...THEMES[0] }; modifie(); });
   await regie.locator('#fin-remise').selectOption('aucune');
   await ecran.waitForFunction(() => actuelle.classList.contains('toutes'));
   await regie.evaluate((avant) => { [match.equipes, match.etoiles] = JSON.parse(avant); recommencer(); modifie(); }, depart);

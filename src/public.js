@@ -443,7 +443,10 @@ const SCENES = {
   fin(match) {
     if (match.fin === 'message') return annonceTexte(match, match.texteFin, match.texteSousFin);
     const s = element('div');
-    if (match.fin !== 'liens') return s;
+    if (match.fin !== 'liens') {
+      s.classList.add(match.fin); // vide : le fond du thème seul ; noir : rien du tout, même pas le décor
+      return s;
+    }
     // Les deux équipes côte à côte, sans leurs dates.
     s.classList.add('liens');
     match.equipes.forEach((equipe, n) => {

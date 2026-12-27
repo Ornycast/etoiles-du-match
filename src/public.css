@@ -169,6 +169,7 @@ body { font-family: var(--police), sans-serif; font-weight: 700; line-height: 1;
 .liens .adresses figure > svg { width: calc(20 * var(--u) * var(--r, 1)); }
 .liens .contenu dl { flex: none; width: 100%; grid-template-columns: auto minmax(0, max-content); justify-content: center; font-size: calc(3.4 * var(--u) * var(--r, 1) * var(--k)); }
 
+.fin.vide { background: var(--page); }
 .fin.message .ajuste { text-wrap: balance; }
 
 /* Toutes : une bande par étoile, aux couleurs de l'équipe qui la reçoit */
@@ -192,7 +193,7 @@ body { font-family: var(--police), sans-serif; font-weight: 700; line-height: 1;
 [data-motif=rayures] :is(.revelation, .camp, .joueurs, .bande, .identite) { background-image: repeating-linear-gradient(115deg, color-mix(in srgb, var(--texte) 7%, transparent) 0 calc(4 * var(--u)), transparent 0 calc(8 * var(--u))); }
 [data-motif=points] :is(.revelation, .camp, .joueurs, .bande, .identite) { background-image: radial-gradient(circle, color-mix(in srgb, var(--texte) 13%, transparent) 30%, transparent 32%); background-size: calc(2.4 * var(--u)) calc(2.4 * var(--u)); }
 [data-motif=projecteur] :is(.revelation, .camp, .joueurs, .bande, .identite) { background-image: radial-gradient(ellipse 75% 110% at 50% 0, color-mix(in srgb, var(--texte) 20%, transparent), transparent 70%), linear-gradient(transparent 40%, #0005); }
-[data-image=oui] :is(.ouverture, .secours, .vote, .annonce:not(.formation)) { background-image: linear-gradient(color-mix(in srgb, var(--page) 72%, transparent) 0 0), var(--image); background-size: cover; background-position: center; }
+[data-image=oui] :is(.ouverture, .secours, .vote, .vide, .annonce:not(.formation)) { background-image: linear-gradient(color-mix(in srgb, var(--page) 72%, transparent) 0 0), var(--image); background-size: cover; background-position: center; }
 [data-coins=arrondis] :is(.portrait, .code, .adresses figure > svg, .titre) { border-radius: calc(1.4 * var(--u)); }
 [data-coins=arrondis] .carte .numero { border-radius: calc(1.4 * var(--u)) 0; }
 

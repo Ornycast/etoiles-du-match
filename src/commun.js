@@ -125,6 +125,7 @@ function pageTroupe(equipe) {
 const FINS = {
   liens: 'Liens et réseaux des deux équipes',
   message: 'Message personnalisé',
+  vide: 'Écran vide, avec le fond du thème',
   noir: 'Écran noir',
   aucune: "Pas d'écran de fin",
 };
