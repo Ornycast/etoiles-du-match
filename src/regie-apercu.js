@@ -1,12 +1,12 @@
 // En « Réglages », l'aperçu montre l'écran concerné par le réglage en cours, sans rien changer pour le public.
 // Les données absentes (noms, gagnants, adresses) sont remplacées par des exemples, dans une copie du match.
 const VUES = { attente: "Écran d'attente", ouverture: 'Annonce de la remise', equipe: 'Joueuses et joueurs', personne: 'Personne en grand',
-  annonceVote: 'Annonce du vote', vote: 'QR code', finVote: 'Fin du vote', troupe: 'Page de la troupe', toutes: 'Récapitulatif', secours: 'Écran de secours' };
+  annonceVote: 'Annonce du vote', vote: 'QR code', finVote: 'Fin du vote', troupe: 'Page de la troupe', toutes: 'Récapitulatif', fin: 'Écran de fin', secours: 'Écran de secours' };
 
 // La première vue est montrée à l'ouverture de la rubrique, sauf pour le vote : le QR code. « Projection » et « Vérifier » montrent l'écran du public.
 const VUES_RUBRIQUE = {
   equipes: ['equipe', 'personne', 'attente', 'troupe'],
-  ceremonie: ['attente', 'ouverture', 'toutes', 'secours'],
+  ceremonie: ['attente', 'ouverture', 'toutes', 'fin', 'secours'],
   vote: ['annonceVote', 'vote', 'finVote'],
   apparence: ['equipe', 'personne', 'attente', 'vote', 'toutes'],
 };
@@ -17,6 +17,7 @@ const VUES_REGLAGE = [
   ['#equipes details', ['troupe']],
   ['#titre', ['attente', 'ouverture']],
   ['#logo, #logo-retirer', ['attente', 'secours']],
+  ['#fin-remise, #fin-textes', ['fin']],
   ['.titre-libre', ['toutes']],
   ['#ajouter', ['ouverture', 'toutes']],
   ['.lien, .duree', ['vote']],
@@ -35,7 +36,12 @@ let equipeReglee = null; // l'équipe dont on règle le logo, dans « Apparence 
 // Une étape de la liste « Étapes de la cérémonie » peut montrer un écran qui n'a pas de bouton sous l'aperçu.
 const etapeApercu = () => (ongletActif.rubrique === 'ceremonie' ? etapeSuivie : null);
 
-const vueApercu = () => (mode === 'preparer' ? vueChoisie[ongletActif.rubrique] : undefined);
+// Sans écran de fin, la remise s'arrête sur le récapitulatif.
+function vueApercu() {
+  if (mode !== 'preparer') return undefined;
+  const vue = vueChoisie[ongletActif.rubrique];
+  return vue === 'fin' && match.fin === 'aucune' ? 'toutes' : vue;
+}
 
 function equipeApercu() {
   if (etapeApercu()?.equipe !== undefined) return etapeSuivie.equipe;
@@ -63,6 +69,10 @@ function matchExemple(vue, n) {
     if (vue === 'troupe' && e === n && pageTroupe(equipe).vide) {
       e2.site = 'www.exemple.fr';
       exemple = "Adresse d'exemple : tant que cette page est vide, elle n'est pas proposée.";
+    }
+    if (vue === 'fin' && match.fin === 'liens' && !finPossible(match)) {
+      e2.site = 'www.exemple.fr';
+      exemple = "Adresses d'exemple : tant qu'aucune équipe n'a de site ni de réseau, cet écran n'est pas proposé.";
     }
     return e2;
   });
@@ -133,7 +143,10 @@ function dessinerVues(vue) {
       return bouton;
     }));
   }
-  for (const bouton of $('vues').children) bouton.setAttribute('aria-pressed', String(bouton.dataset.vue === vue));
+  for (const bouton of $('vues').children) {
+    bouton.setAttribute('aria-pressed', String(bouton.dataset.vue === vue));
+    bouton.hidden = bouton.dataset.vue === 'fin' && match.fin === 'aucune';
+  }
 }
 
 function choisirVue(cle, options) {

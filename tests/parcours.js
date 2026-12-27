@@ -397,6 +397,33 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   await regie.evaluate(() => inverserEquipes());
   assert.deepEqual(await regie.evaluate(() => [...match.etapesMasquees].sort()), ['avant-vote', 'etoile-1', 'etoile-public', 'grand-1', 'ouverture', 'toutes'], 'les étapes suivent leur équipe');
   await regie.evaluate((avant) => { inverserEquipes(); match.etapesMasquees = []; [match.equipes, match.etoiles] = JSON.parse(avant); dessinerEtoiles(); modifie(); }, depart);
+  // Fin de la remise : trois écrans au choix après le récapitulatif, dans l'ordre demandé.
+  await onglet(regie, 'ceremonie');
+  assert.deepEqual(await regie.locator('#fin-remise option').allTextContents(), ['Liens et réseaux des deux équipes', 'Message personnalisé', 'Écran noir', "Pas d'écran de fin"]);
+  assert.equal((await chemin()).suite.at(-1), 'toutes', 'sans écran de fin, le récapitulatif est le dernier');
+  await onglet(regie, 'ceremonie');
+  await regie.locator('#fin-remise').selectOption('liens');
+  await previsu.waitForFunction(() => actuelle.classList.contains('liens') && actuelle.textContent.includes('exemple.fr'));
+  assert.equal((await chemin()).suite.at(-1), 'toutes', 'sans aucun lien, cet écran est sauté');
+  await regie.evaluate(() => { match.equipes[0].site = 'www.rouges.fr'; match.equipes[1].reseaux = [{ reseau: 'Instagram', compte: 'lesbleus' }]; modifie(); });
+  const avecFin = await chemin();
+  assert.deepEqual(avecFin.suite.slice(-2), ['toutes', 'fin']);
+  assert.equal(avecFin.proposees.at(-1), 'fin');
+  await regie.evaluate(() => aller({ type: 'fin' }));
+  await ecran.waitForFunction(() => actuelle.classList.contains('liens') && /rouges\.fr.*@lesbleus/.test(actuelle.textContent));
+  await regie.waitForTimeout(1200);
+  await ecran.screenshot({ path: path.join(captures, 'fin-liens.png') });
+  await onglet(regie, 'ceremonie');
+  await regie.locator('#fin-remise').selectOption('message');
+  await regie.locator('[data-texte=texteFin]').fill('À bientôt !');
+  await ecran.waitForFunction(() => actuelle.classList.contains('message') && actuelle.textContent.includes('À bientôt !'));
+  await regie.waitForTimeout(600);
+  await regie.screenshot({ path: path.join(captures, 'fin-reglage.png') });
+  await regie.locator('#fin-remise').selectOption('noir');
+  await ecran.waitForFunction(() => actuelle.classList.contains('fin') && !actuelle.children.length && getComputedStyle(actuelle).backgroundColor === 'rgb(0, 0, 0)');
+  await regie.locator('#fin-remise').selectOption('aucune');
+  await ecran.waitForFunction(() => actuelle.classList.contains('toutes'));
+  await regie.evaluate((avant) => { [match.equipes, match.etoiles] = JSON.parse(avant); recommencer(); modifie(); }, depart);
   // Vérification avant match : effectifs, équilibre, photos, écran.
   await onglet(regie, 'verifier');
   const points = () => regie.locator('#verification .attention').allTextContents();

@@ -121,6 +121,21 @@ function pageTroupe(equipe) {
   return { site, reseaux, dates, vide: !site && !reseaux.length && !dates.length };
 }
 
+// Ce qui suit le récapitulatif, au choix de la régie, dans l'ordre voulu par la troupe.
+const FINS = {
+  liens: 'Liens et réseaux des deux équipes',
+  message: 'Message personnalisé',
+  noir: 'Écran noir',
+  aucune: "Pas d'écran de fin",
+};
+
+function aDesLiens(equipe) {
+  const { site, reseaux } = pageTroupe(equipe);
+  return Boolean(site || reseaux.length);
+}
+
+const finPossible = (match) => (match.fin === 'liens' ? match.equipes.some(aDesLiens) : match.fin !== 'aucune');
+
 // Prochaines dates d'une troupe : la page n'a pas la place d'en montrer davantage.
 const DATES_MAX = 5;
 

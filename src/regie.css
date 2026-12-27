@@ -217,6 +217,8 @@ summary { cursor: pointer; padding: 6px 0; }
 #message button:hover { background: none; }
 #message[hidden] { display: none; }
 #panneau-vote .champ { margin-bottom: 12px; }
+#fin-remise { margin-top: 6px; }
+#fin-textes .champ { margin-top: 12px; }
 
 /* Place du visage sur la photo */
 .case { display: flex; align-items: center; gap: 8px; }

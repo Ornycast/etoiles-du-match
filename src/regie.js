@@ -16,6 +16,9 @@ function matchNeuf() {
     texteVote: 'Votez pour votre étoile',
     texteAdresse: '',
     texteFinVote: 'Le vote est terminé',
+    fin: 'aucune',
+    texteFin: 'Merci à toutes et à tous !',
+    texteSousFin: '',
     apparition: 'montee',
     vitesse: 1,
     etapesMasquees: [],
@@ -51,7 +54,7 @@ const masque = (s) => s.type === 'noir' || s.type === 'secours';
 const memeScene = (a, b) => a.type === b.type && a.etoile === b.etoile && a.equipe === b.equipe && Boolean(a.choisi) === Boolean(b.choisi);
 
 // Ordre du spectacle : attente, ouverture, étoile de chaque équipe, annonce du vote, vote du public,
-// pages des troupes pendant le dépouillement, étoile du public, récapitulatif.
+// pages des troupes pendant le dépouillement, étoile du public, récapitulatif, écran de fin.
 // Rien ne s'enchaîne tout seul : la régie suit le rythme du maître ou de la maîtresse de cérémonie.
 function suivante(passer = false) {
   const ici = masque(scene) ? avantNoir : scene;
@@ -61,7 +64,9 @@ function suivante(passer = false) {
   const finie = ici.type === 'annonce' && ici.choisi && !miseEnGrand(ici.etoile) ? ici.etoile : -1;
   if (ici.type === 'annonce' && !passer && finie < 0) return apresAnnonce(ici);
   if (ici.type === 'avant-vote' && active('vote')) return sceneVote();
-  if (ici.type === 'toutes') return null;
+  const fin = finPossible(match) ? { type: 'fin' } : null;
+  if (ici.type === 'fin') return null;
+  if (ici.type === 'toutes') return fin;
   if (ici.type === 'troupe' && troupeApres(ici.equipe)) return troupeApres(ici.equipe);
   // La régie peut commencer par l'équipe de son choix : on enchaîne sur celles qui restent.
   const reste = match.etoiles.findIndex((e, i) => i !== finie && !remises.has(i) && active(cleEtoile(e)));
@@ -75,7 +80,7 @@ function suivante(passer = false) {
     if (!remises.has('troupes') && troupeApres(-1)) return troupeApres(-1);
   }
   if (reste >= 0) return { type: 'annonce', etoile: reste };
-  return active('toutes') && match.etoiles.some((_, i) => remise(i)) ? { type: 'toutes' } : null;
+  return active('toutes') && match.etoiles.some((_, i) => remise(i)) ? { type: 'toutes' } : fin;
 }
 
 function troupeApres(n) {
@@ -105,9 +110,11 @@ function etapes() {
     bloque: pageTroupe(equipe).vide && 'Remplissez le site, les réseaux ou les dates de cette équipe' }));
   match.etoiles.forEach((e, i) => { if (i >= avant) etoile(e, i); });
   liste.push({ nom: 'Toutes les étoiles', scene: { type: 'toutes' }, bloque: !match.etoiles.some((_, i) => remise(i)) && "Aucune étoile n'est encore remise" });
+  if (match.fin !== 'aucune') liste.push({ nom: `Fin : ${enMinuscule(FINS[match.fin])}`, scene: { type: 'fin' }, bloque: !finPossible(match) && "Remplissez le site ou les réseaux d'au moins une équipe" });
   return liste;
 }
 
+const enMinuscule = (texte) => texte[0].toLowerCase() + texte.slice(1);
 const cleEtape = (s) => `${s.type}${s.etoile ?? s.equipe ?? ''}`;
 let vues = new Set(); // étapes déjà montrées au public
 
@@ -180,6 +187,7 @@ function recommencer() {
 function nomScene(s) {
   if (s.type === 'attente') return "écran d'attente";
   if (s.type === 'toutes') return 'toutes les étoiles';
+  if (s.type === 'fin') return enMinuscule(FINS[match.fin]);
   if (s.type === 'ouverture') return 'annonce de la remise';
   if (s.type === 'avant-vote') return 'annonce du vote';
   if (s.type === 'vote') return 'lancer le vote';
@@ -299,12 +307,17 @@ function encoreValable(s) {
   if (s.type === 'vote' || s.type === 'avant-vote') return voteVisible();
   if (s.type === 'troupe') return !pageTroupe(match.equipes[s.equipe]).vide;
   if (s.type === 'toutes') return match.etoiles.some((_, i) => remise(i));
+  if (s.type === 'fin') return finPossible(match);
   if (s.type === 'annonce') return s.etoile < match.etoiles.length && (!s.choisi || remise(s.etoile));
   return s.etoile === undefined || remise(s.etoile);
 }
 
 // Choix annulé pendant la présentation : l'équipe reste à l'écran.
-function repli(s) { return s.type === 'annonce' && s.etoile < match.etoiles.length ? { type: 'annonce', etoile: s.etoile } : { type: 'attente' }; }
+// Écran de fin retiré pendant qu'il est affiché : le récapitulatif revient.
+function repli(s) {
+  if (s.type === 'fin' && encoreValable({ type: 'toutes' })) return { type: 'toutes' };
+  return s.type === 'annonce' && s.etoile < match.etoiles.length ? { type: 'annonce', etoile: s.etoile } : { type: 'attente' };
+}
 
 function modifie() {
   // L'étoile affichée vient d'être vidée ou supprimée : retour à l'attente.
@@ -913,6 +926,20 @@ function ligneJoueur(equipe, joueur, rang) {
   return ligne;
 }
 
+// Un texte de l'écran public, gardé dans match[cle].
+function champTexte(cle, nom, indication) {
+  const e = creer('input', { value: match[cle], maxLength: 100, placeholder: indication });
+  e.dataset.texte = cle;
+  e.oninput = () => { match[cle] = e.value; modifie(); };
+  return creer('label', { className: 'champ' }, nom, e);
+}
+
+function dessinerFin() {
+  $('fin-remise').value = match.fin;
+  $('fin-textes').hidden = match.fin !== 'message';
+  $('fin-textes').replaceChildren(champTexte('texteFin', 'Message', "L'étoile seule"), champTexte('texteSousFin', 'Sous le message', 'Aucun texte'));
+}
+
 function dessinerVote() {
   const lien = creer('input', { className: 'lien', type: 'url', value: match.vote, placeholder: 'forms.gle/…', spellcheck: false });
   const erreur = creer('p', { className: 'erreur' });
@@ -924,22 +951,16 @@ function dessinerVote() {
   verifier();
   const duree = creer('input', { type: 'number', min: 0, max: 3600, step: 5, value: match.dureeVote });
   duree.oninput = () => { match.dureeVote = Math.min(3600, Math.max(0, Math.round(Number(duree.value) || 0))); modifie(); };
-  const texte = (cle, nom, indication) => {
-    const e = creer('input', { value: match[cle], maxLength: 100, placeholder: indication });
-    e.dataset.texte = cle;
-    e.oninput = () => { match[cle] = e.value; modifie(); };
-    return creer('label', { className: 'champ' }, nom, e);
-  };
   $('vote-essentiel').replaceChildren(
     creer('label', { className: 'champ' }, 'Adresse du formulaire de vote', lien), erreur,
     creer('label', { className: 'duree', title: "À la fin, le QR code et l'adresse disparaissent" }, 'Durée du vote', duree, 'secondes (0 : sans limite)'));
   $('vote-textes').replaceChildren(
     creer('h3', { textContent: "Textes de l'écran de vote" }),
-    texte('texteAvantVote', 'Annonce, avant le QR code', 'Aucun texte'),
-    texte('texteSousAvantVote', "Sous l'annonce", 'Aucun texte, par exemple : préparez vos téléphones'),
-    texte('texteVote', 'Pendant le vote', 'Aucun texte'),
-    texte('texteAdresse', 'Sous ce texte', "L'adresse du formulaire"),
-    texte('texteFinVote', 'Une fois le temps écoulé', "L'étoile seule"));
+    champTexte('texteAvantVote', 'Annonce, avant le QR code', 'Aucun texte'),
+    champTexte('texteSousAvantVote', "Sous l'annonce", 'Aucun texte, par exemple : préparez vos téléphones'),
+    champTexte('texteVote', 'Pendant le vote', 'Aucun texte'),
+    champTexte('texteAdresse', 'Sous ce texte', "L'adresse du formulaire"),
+    champTexte('texteFinVote', 'Une fois le temps écoulé', "L'étoile seule"));
 }
 
 function retirerEtoile(i) {
@@ -1071,6 +1092,7 @@ function dessinerMatch() {
   $('logo-retirer').hidden = !match.logo;
   dessinerTaillesLogos();
   dessinerVote();
+  dessinerFin();
 }
 
 function majEcrans(etat) {
@@ -1165,6 +1187,7 @@ function chargerMatch(enregistre) {
   match = { ...neuf, ...enregistre, equipes: neuf.equipes.map((e, n) => ({ ...e, ...enregistre.equipes[n] })) };
   match.theme = themeValide(match.theme);
   if (!Array.isArray(match.etapesMasquees)) match.etapesMasquees = [];
+  if (!Object.hasOwn(FINS, match.fin)) match.fin = 'aucune';
 }
 
 function toutRedessiner() {
@@ -1217,6 +1240,8 @@ $('ajouter').onclick = () => {
   $('etoiles-prevues').lastElementChild.querySelector('.titre-libre').focus();
 };
 $('apparition').append(...Object.entries(APPARITIONS).map(([cle, nom]) => new Option(nom, cle)));
+$('fin-remise').append(...Object.entries(FINS).map(([cle, nom]) => new Option(nom, cle)));
+$('fin-remise').onchange = () => { match.fin = $('fin-remise').value; dessinerFin(); modifie(); choisirVue('fin'); };
 $('cadrer').onchange = () => { match.cadrer = $('cadrer').checked; modifie(); };
 $('apparition').onchange = () => { match.apparition = $('apparition').value; modifie(); essayerApparition(); };
 $('vitesse').oninput = () => { match.vitesse = $('vitesse').value / 100; dessinerVitesse(); modifie(); };

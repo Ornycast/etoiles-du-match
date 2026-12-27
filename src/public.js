@@ -192,6 +192,37 @@ function carteJoueur(joueur, rang, elue, couleurEtoile, rangs, cadrer) {
   return carte;
 }
 
+// Le QR code d'une troupe, puis son site et ses réseaux.
+function adressesTroupe(equipe, taille) {
+  const { site, reseaux } = pageTroupe(equipe);
+  const adresses = element('div', 'adresses');
+  const cible = cibleQr(equipe);
+  if (cible?.adresse) {
+    const code = element('figure');
+    code.append(codeQr(cible.adresse), marqueReseau('figcaption', cible.nom));
+    adresses.append(code);
+  }
+  const liste = element('dl');
+  const ajouter = (marque, adresse) => {
+    const dd = element('dd');
+    dd.append(texteAjuste(adresseCourte(adresse), taille, 0.1, false));
+    liste.append(marque, dd);
+  };
+  if (site) ajouter(marqueSite(), site);
+  for (const r of reseaux) ajouter(marqueReseau('dt', nomReseau(r)), compteAffiche(r));
+  adresses.append(liste);
+  return adresses;
+}
+
+// Une annonce : l'étoile du match, un grand texte et une ligne plus petite, tous deux facultatifs.
+function annonceTexte(match, texte, sousTexte) {
+  const s = element('div', 'ouverture message');
+  s.append(dessinEtoile(match.theme.accent));
+  if (texte.trim()) s.append(texteAjuste(texte.trim(), 17, 0.4, false));
+  if (sousTexte.trim()) s.append(element('p', '', sousTexte.trim()));
+  return s;
+}
+
 const SCENES = {
   noir: () => element('div'),
 
@@ -324,13 +355,7 @@ const SCENES = {
   },
 
   // Annonce du vote : le QR code et le compte à rebours attendent le signal de la régie.
-  'avant-vote'(match) {
-    const s = element('div', 'ouverture');
-    s.append(dessinEtoile(match.theme.accent));
-    if (match.texteAvantVote.trim()) s.append(texteAjuste(match.texteAvantVote.trim(), 17, 0.4, false));
-    if (match.texteSousAvantVote.trim()) s.append(element('p', '', match.texteSousAvantVote.trim()));
-    return s;
-  },
+  'avant-vote': (match) => annonceTexte(match, match.texteAvantVote, match.texteSousAvantVote),
 
   vote(match, scene) {
     const s = element('div');
@@ -373,11 +398,6 @@ const SCENES = {
   troupe(match, { equipe: n }) {
     const equipe = match.equipes[n];
     const page = pageTroupe(equipe);
-    const adresseAjustee = (a) => {
-      const dd = element('dd');
-      dd.append(texteAjuste(adresseCourte(a), page.dates.length ? 2.7 : 3.8, 0.1, false));
-      return dd;
-    };
     const s = element('div');
     teinter(s, equipe.couleur);
     const identite = element('div', 'identite');
@@ -397,20 +417,7 @@ const SCENES = {
       }
       pile.append(bloc);
     }
-    if (page.site || page.reseaux.length) {
-      const adresses = element('div', 'adresses');
-      const cible = cibleQr(equipe);
-      if (cible?.adresse) {
-        const code = element('figure');
-        code.append(codeQr(cible.adresse), marqueReseau('figcaption', cible.nom));
-        adresses.append(code);
-      }
-      const liste = element('dl');
-      if (page.site) liste.append(marqueSite(), adresseAjustee(page.site));
-      for (const r of page.reseaux) liste.append(marqueReseau('dt', nomReseau(r)), adresseAjustee(compteAffiche(r)));
-      adresses.append(liste);
-      pile.append(adresses);
-    }
+    if (aDesLiens(equipe)) pile.append(adressesTroupe(equipe, page.dates.length ? 2.7 : 3.8));
     s.append(identite, contenu);
     return s;
   },
@@ -430,6 +437,30 @@ const SCENES = {
       bande.append(dessinEtoile(x.donneur || match.theme.accent), ...(avecPhotos ? [portraitCadre(x, true)] : []), nom, par);
       s.append(bande);
     }
+    return s;
+  },
+
+  fin(match) {
+    if (match.fin === 'message') return annonceTexte(match, match.texteFin, match.texteSousFin);
+    const s = element('div');
+    if (match.fin !== 'liens') return s;
+    // Les deux équipes côte à côte, sans leurs dates.
+    s.classList.add('liens');
+    match.equipes.forEach((equipe, n) => {
+      const cote = element('div', 'cote');
+      const identite = element('div', 'identite');
+      teinter(identite, equipe.couleur);
+      if (equipe.logo) identite.append(image(equipe.logo));
+      identite.append(texteAjuste(nomAffiche(match, n), 5.5, null, false));
+      const contenu = element('div', 'contenu');
+      if (aDesLiens(equipe)) {
+        const adresses = adressesTroupe(equipe, 3.4);
+        blocAjuste(adresses, () => contenu.clientHeight * 0.92);
+        contenu.append(adresses);
+      }
+      cote.append(identite, contenu);
+      s.append(cote);
+    });
     return s;
   },
 };

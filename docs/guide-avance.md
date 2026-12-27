@@ -118,6 +118,7 @@ Rien ne s’enchaîne tout seul, sauf la fin du compte à rebours. Voici l’ord
 5. Pages des troupes, pendant le dépouillement
 6. Étoile du public
 7. Toutes les étoiles
+8. Écran de fin, si vous en avez choisi un dans **Cérémonie** : liens et réseaux des deux équipes, message personnalisé ou écran noir
 
 ## Touches et télécommande
 

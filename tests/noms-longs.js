@@ -91,6 +91,7 @@ function controler() {
             texteVote: genre === 'courants' ? 'Votez pour votre étoile' : 'Choisissez maintenant la personne qui vous a le plus fait rire, émus ou surpris pendant ce match !',
             texteAdresse: genre === 'courants' ? '' : 'Scannez le code avec l’appareil photo de votre téléphone, ou demandez de l’aide à une personne de l’équipe',
             texteFinVote: genre === 'courants' ? 'Le vote est terminé' : 'Les votes sont clos, merci à toutes et à tous : le dépouillement commence tout de suite en coulisses !',
+            fin: 'liens', texteFin: genre === 'courants' ? 'Merci à toutes et à tous !' : 'Merci à toutes et à tous, à très bientôt pour le prochain grand match d’improvisation de la saison !', texteSousFin: 'Retrouvez-nous au bar du théâtre',
             logo: avecLogo === 'max' ? logo : '', tailleLogo: 1.5, vote: 'https://docs.google.com/forms/d/e/1FAIpQLSdVotezPourVotreEtoileDuPublicPreferee/viewform', theme, apparition: 'aucune',
             etoiles: [etoile(0, '1-0'), etoile(1, '0-0'), etoile('public', '1-1')],
             equipes: noms.equipes.map((nom, n) => ({
@@ -103,10 +104,10 @@ function controler() {
           };
           const scenes = [{ type: 'attente' }, { type: 'ouverture' }, { type: 'secours' }, { type: 'annonce', etoile: 0 }, { type: 'annonce', etoile: 0, choisi: true },
             { type: 'annonce', etoile: 2 }, { type: 'revelation', etoile: 0 }, { type: 'revelation', etoile: 1 }, { type: 'toutes' }, { type: 'troupe', equipe: 0 }, { type: 'troupe', equipe: 1 },
-            { type: 'avant-vote' }, { type: 'vote', duree: 60, fin: Date.now() + 60000 }, { type: 'vote', duree: 60, fin: Date.now() - 1000 }];
+            { type: 'avant-vote' }, { type: 'vote', duree: 60, fin: Date.now() + 60000 }, { type: 'vote', duree: 60, fin: Date.now() - 1000 }, { type: 'fin' }, { type: 'fin', message: true }];
           // Les grands logos ne changent que l'écran d'attente et la personne en grand.
           for (const scene of [1.2, 'max'].includes(avecLogo) ? scenes.filter((s) => ['attente', 'revelation'].includes(s.type)) : scenes) {
-            const problemes = await cadre.evaluate(`(() => { afficher(${JSON.stringify({ match, scene, calme: true })}); return (${controler})(); })()`);
+            const problemes = await cadre.evaluate(`(() => { afficher(${JSON.stringify({ match: scene.message ? { ...match, fin: 'message' } : match, scene, calme: true })}); return (${controler})(); })()`);
             essais++;
             const quoi = `${scene.type}${scene.etoile ?? scene.equipe ?? ''}${scene.choisi ? '+' : ''}`;
             for (const p of problemes) {
