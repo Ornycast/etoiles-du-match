@@ -24,11 +24,13 @@ const VUES_REGLAGE = [
   ['[data-texte=texteVote], [data-texte=texteAdresse]', ['vote']],
   ['[data-texte=texteFinVote]', ['finVote']],
   ['#tailles-logos', ['attente']],
+  ['#tailles-logos-personne', ['personne']],
   ['#apparition, #cadrer', ['equipe']],
 ];
 
 const vueChoisie = Object.fromEntries(Object.entries(VUES_RUBRIQUE).map(([rubrique, vues]) => [rubrique, rubrique === 'vote' ? 'vote' : vues[0]]));
 let personneSuivie = null;
+let equipeReglee = null; // l'équipe dont on règle le logo, dans « Apparence »
 
 // Une étape de la liste « Étapes de la cérémonie » peut montrer un écran qui n'a pas de bouton sous l'aperçu.
 const etapeApercu = () => (ongletActif.rubrique === 'ceremonie' ? etapeSuivie : null);
@@ -37,6 +39,7 @@ const vueApercu = () => (mode === 'preparer' ? vueChoisie[ongletActif.rubrique] 
 
 function equipeApercu() {
   if (etapeApercu()?.equipe !== undefined) return etapeSuivie.equipe;
+  if (ongletActif.rubrique === 'apparence' && vueApercu() === 'personne' && equipeReglee !== null) return equipeReglee;
   const n = Number(ongletActif.equipes.slice(-1));
   const nommee = (e) => joueursNommes(match.equipes[e]).length > 0;
   return ongletActif.rubrique !== 'equipes' && !nommee(n) && nommee(1 - n) ? 1 - n : n;
@@ -153,8 +156,10 @@ function suivreReglage({ target }) {
   const vue = vueApercu();
   if (!vue) return;
   const personne = target.closest('.joueur')?.dataset.joueur;
-  const change = personne && personne !== personneSuivie;
+  const equipe = target.closest('[data-equipe]')?.dataset.equipe;
+  const change = (personne && personne !== personneSuivie) || (equipe && Number(equipe) !== equipeReglee);
   if (personne) personneSuivie = personne;
+  equipeReglee = equipe ? Number(equipe) : null;
   const visibles = VUES_REGLAGE.find(([reglage]) => target.closest(reglage))?.[1] || [vue];
   if (!visibles.includes(vue)) choisirVue(visibles[0]);
   else if (change && vue === 'personne') montrerApercu();

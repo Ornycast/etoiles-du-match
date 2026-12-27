@@ -156,7 +156,14 @@ function tempsRestant(scene) {
 // Adresse complète pour le QR code ; chaîne vide si elle n'est pas utilisable.
 function adresseVote(match) { return adresseComplete(match.vote); }
 
-function adresseComplete(texte) {
+// Un QR code ne peut pas contenir davantage de caractères (niveau de correction M).
+const QR_MAX = 2331;
+const TROP_LONGUE = `Cette adresse est trop longue pour un QR code (${QR_MAX} caractères au maximum). Vérifiez ce qui a été collé.`;
+const adresseTropLongue = (texte) => adresseLue(texte).length > QR_MAX;
+
+function adresseComplete(texte) { return adresseTropLongue(texte) ? '' : adresseLue(texte); }
+
+function adresseLue(texte) {
   const saisie = texte.trim();
   if (!saisie) return '';
   try {

@@ -83,13 +83,13 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   await regie.locator('#palette .pastille[title="Bleu"]').click();
   assert.equal(await regie.evaluate(() => match.equipes[1].couleur), '#1450a3', 'une couleur prête est prise');
   await onglet(regie, 'apparence');
-  await regie.locator('.taille-logo input').fill('180');
+  await regie.locator('#tailles-logos input').fill('180');
   assert.equal(await regie.evaluate(() => match.equipes[1].tailleLogo), 1.8, 'la taille du logo est réglée');
   await onglet(regie, 'ceremonie');
   await repondre(app, path.resolve(__dirname, 'logo.png'));
   await regie.click('#logo');
   await onglet(regie, 'apparence');
-  await regie.locator('.taille-logo input').first().fill('150');
+  await regie.locator('#tailles-logos input').first().fill('150');
   await regie.waitForTimeout(700);
   await regie.screenshot({ path: path.join(captures, 'taille-logos.png') });
   await onglet(regie, 'ceremonie');

@@ -17,7 +17,7 @@ const erreurs = [];
 async function lancer() {
   const app = await _electron.launch({ executablePath: path.resolve(process.argv[2]), args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), `--user-data-dir=${profil}`] });
   const regie = await app.firstWindow();
-  regie.on('pageerror', (e) => erreurs.push(String(e)));
+  regie.on('pageerror', (e) => erreurs.push(e.stack));
   await regie.waitForSelector('#question[open]');
   return { app, regie };
 }
@@ -55,7 +55,7 @@ async function insister(regie) {
 
   // Échap sur « Quitter ? », sans aucun geste avant : on peut toujours quitter ensuite.
   const equipe = regie.locator('.equipe').first();
-  const croix = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
+  const croix = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().endsWith('regie.html')).close());
   for (let i = 0; i < 4; i += 1) {
     await croix();
     await regie.waitForSelector('#question[open]');
@@ -64,7 +64,7 @@ async function insister(regie) {
   }
 
   const [ecran] = await Promise.all([app.waitForEvent('window'), regie.click('#ouvrir')]);
-  ecran.on('pageerror', (e) => erreurs.push(String(e)));
+  ecran.on('pageerror', (e) => erreurs.push(e.stack));
   await ecran.waitForSelector('.scene');
   const ici = () => regie.evaluate(() => scene.type);
 
@@ -204,10 +204,146 @@ async function insister(regie) {
     await ecran.waitForFunction((n) => actuelle.classList.contains('troupe') && actuelle.querySelectorAll('.date').length === n, dates);
     await regie.waitForTimeout(1500);
     assert.deepEqual(await ecran.evaluate(() => [...actuelle.querySelectorAll('dd')].map((e) => e.textContent)), ['www.exemple.fr', '@les_rouges', 'Les Rouges officiel', '@rouges']);
-    assert.deepEqual(await ecran.evaluate(() => [...actuelle.querySelectorAll('dt')].map((e) => Boolean(e.querySelector('.logo-reseau')))), [false, true, true, false]);
+    assert.deepEqual(await ecran.evaluate(() => [...actuelle.querySelectorAll('dt')].map((e) => Boolean(e.querySelector('.logo-reseau')))), [true, true, true, true]);
     assert.equal(await ecran.evaluate(() => actuelle.querySelector('dt').textContent), 'Site web');
     await ecran.screenshot({ path: path.join(captures, `troupe-${dates}-dates.png`) });
   }
+
+  assert.deepEqual(await ecran.evaluate(() => RESEAUX.filter((r) => !Object.hasOwn(LOGOS_RESEAUX, r))), ['Autre'], 'chaque réseau proposé a son logo');
+  await regie.evaluate(() => {
+    Object.assign(match.equipes[0], { dates: [], reseaux: RESEAUX.map((reseau) => ({ reseau, compte: 'les_rouges' })) });
+    modifie();
+  });
+  await ecran.waitForFunction(() => actuelle.querySelectorAll('dt').length === 9);
+  await regie.waitForTimeout(1200);
+  await ecran.screenshot({ path: path.join(captures, 'troupe-tous-reseaux.png') });
+  await regie.evaluate(() => { match.equipes[0].qr = 'site'; modifie(); });
+  await ecran.waitForFunction(() => actuelle.querySelector('figcaption')?.textContent === 'Site web' && !actuelle.querySelector('figcaption svg'));
+
+  // « Annuler » rend ce qui a été retiré sans effacer ce qui a été fait depuis.
+  await regie.evaluate(() => {
+    aller({ type: 'attente' });
+    match.equipes[0].joueurs = ['Ana', 'Bob', 'Cyd'].map((nom, i) => ({ ...joueurVide(), nom, numero: String(3 - i) }));
+    match.etoiles.length = 3;
+    match.etoiles.push(etoileVide('autre', 'Une'), etoileVide('autre', 'Deux'));
+    dessinerEquipes(); dessinerEtoiles(); modifie();
+  });
+  const noms = () => regie.evaluate(() => match.equipes[0].joueurs.map((j) => j.nom).join(' '));
+  const ajouterPersonne = async (qui) => { await equipe.getByText('Ajouter une personne').click(); await regie.keyboard.type(qui); };
+  await equipe.getByLabel('Personne 2 : retirer').click();
+  await ajouterPersonne('Dan');
+  await regie.click('#annuler');
+  assert.equal(await noms(), 'Ana Bob Cyd Dan');
+  await equipe.getByText('Trier par numéro').click();
+  await ajouterPersonne('Eve');
+  await regie.click('#annuler');
+  assert.equal(await noms(), 'Ana Bob Cyd Dan Eve');
+  await regie.click('[data-onglet=ceremonie]');
+  await regie.locator('.options-avancees[data-rubrique=ceremonie] > summary').click();
+  const titres = () => regie.evaluate(() => match.etoiles.slice(3).map((e) => e.titre).join(' '));
+  await regie.locator('#etoiles-prevues').getByText('Retirer').first().click();
+  await regie.click('#ajouter');
+  await regie.keyboard.type('Trois');
+  await regie.click('#annuler');
+  assert.equal(await titres(), 'Une Deux Trois');
+  await regie.evaluate(() => { match.etoiles[1].joueur = match.equipes[0].joueurs[0].id; dessinerEtoiles(); modifie(); });
+  await regie.click('#effacer');
+  await regie.click('#ajouter');
+  await regie.keyboard.type('Quatre');
+  await regie.click('#annuler');
+  assert.equal(await titres(), 'Une Deux Trois Quatre');
+  assert.equal(await regie.evaluate(() => gagnant(match, match.etoiles[1])?.nom), 'Ana', 'les gagnants reviennent');
+  await regie.click('[data-onglet=equipes]');
+  await equipe.getByLabel('Personne 1 : retirer').click();
+  await regie.click('#inverser');
+  assert.ok(await regie.locator('#message').isHidden(), "aucun « Annuler » périmé ne reste affiché");
+  await regie.click('#inverser');
+
+  // Personne en grand : taille du logo réglable par équipe, et jamais de retour à la ligne entre « n° » et le numéro.
+  await regie.evaluate((logo) => {
+    match.equipes.forEach((e, n) => { e.logo = logo; e.nom = ['Scénateurs', 'Vitraux Glycérines'][n]; });
+    match.equipes[1].joueurs[0] = { ...joueurVide(), nom: 'Franck', numero: '89' };
+    match.etoiles[0].joueur = match.equipes[1].joueurs[0].id;
+    dessinerEquipes(); dessinerEtoiles(); modifie();
+    montrer({ type: 'revelation', etoile: 0 });
+  }, `data:image/png;base64,${fs.readFileSync(path.resolve(__dirname, 'logo.png')).toString('base64')}`);
+  await ecran.waitForFunction(() => actuelle.classList.contains('revelation') && actuelle.querySelector('.equipe img')?.complete);
+  const largeurLogo = () => ecran.evaluate(() => actuelle.querySelector('.equipe img').offsetWidth);
+  const avantReglage = await largeurLogo();
+  await regie.click('[data-onglet=apparence]');
+  await regie.locator('.options-avancees[data-rubrique=apparence] > summary').click();
+  for (const n of [0, 1]) {
+    await regie.locator('#tailles-logos-personne input').nth(n).focus();
+    await regie.waitForFunction((attendu) => document.querySelector('#vues [aria-pressed=true]').dataset.vue === 'personne' && equipeApercu() === attendu, n);
+  }
+  await regie.locator('#tailles-logos-personne input').nth(1).fill('250');
+  await ecran.waitForFunction((l) => Math.abs(actuelle.querySelector('.equipe img').offsetWidth / l - 2.5) < 0.05, avantReglage);
+  assert.deepEqual(await regie.evaluate(() => match.equipes.map((e) => [e.tailleLogo, e.tailleLogoPersonne ?? 1])), [[1, 1], [1, 2.5]], "l'écran d'attente garde son réglage");
+  await regie.waitForTimeout(1200);
+  await regie.screenshot({ path: path.join(captures, 'logo-personne-reglage.png') });
+  await ecran.screenshot({ path: path.join(captures, 'logo-personne.png') });
+  const coupures = await ecran.evaluate(() => {
+    const p = actuelle.querySelector('.equipe p');
+    const numero = p.querySelector('.insecable');
+    const separes = [];
+    let retours = 0;
+    for (let l = 60; l < 900; l += 7) {
+      p.style.cssText = `width:${l}px;flex:none`;
+      if (numero.getClientRects()[0].top > p.getBoundingClientRect().top + 10) retours += 1;
+      if (numero.getClientRects().length > 1) separes.push(l);
+    }
+    p.style.cssText = '';
+    return { separes, retours };
+  });
+  assert.deepEqual(coupures.separes, []);
+  assert.ok(coupures.retours > 0, 'le nom de l’équipe passe bien à la ligne avant « n° »');
+  assert.equal(await ecran.evaluate(() => actuelle.querySelector('.equipe p').textContent), 'Les Vitraux Glycérines, n° 89');
+  await regie.evaluate(() => aller({ type: 'attente' }));
+
+  // Une question ou une fenêtre ouverte garde le clavier.
+  await regie.click('[data-mode=jouer]');
+  const rienNeBouge = async (quoi) => {
+    for (const t of ['b', 's', 'F9', 'PageDown', 'Control+z']) await regie.keyboard.press(t);
+    await regie.waitForTimeout(150);
+    assert.equal(await ici(), 'attente', quoi);
+  };
+  await regie.click('#ouvrir');
+  await regie.waitForSelector('#confirmer-fermeture[open]');
+  await rienNeBouge("« Fermer l'écran public ? »");
+  await touche('B');
+  await touche('PageDown');
+  await regie.waitForTimeout(200);
+  assert.equal(await ici(), 'attente', "touches de l'écran public pendant une question");
+  await regie.click('#garder-public');
+  await regie.click('#reglages-logiciel');
+  await rienNeBouge('fenêtre de sauvegarde');
+  await regie.keyboard.press('Escape');
+  await croix();
+  await regie.waitForSelector('#question[open]');
+  await rienNeBouge('« Quitter ? »');
+  await regie.click('[data-reponse=annuler]');
+  await regie.keyboard.press('b');
+  await regie.waitForFunction(() => scene.type === 'noir');
+  await regie.keyboard.press('b');
+  await regie.waitForFunction(() => scene.type === 'attente');
+
+  // Adresse trop longue pour un QR code : signalée, et l'écran de vote n'est pas proposé.
+  await regie.click('[data-mode=preparer]');
+  await regie.click('[data-onglet=vote]');
+  const adresse = (n) => 'https://a.fr/'.padEnd(n, 'a');
+  await regie.locator('.lien').fill(adresse(2331));
+  assert.ok(await regie.locator('#vote-essentiel .erreur').isHidden());
+  await regie.evaluate(() => aller({ type: 'vote' }));
+  await ecran.waitForFunction(() => actuelle.classList.contains('vote') && actuelle.querySelector('.code svg'));
+  await regie.locator('.lien').fill(adresse(2332));
+  assert.match(await regie.locator('#vote-essentiel .erreur').textContent(), /trop longue/);
+  assert.ok(await regie.locator('#vote-essentiel .erreur').isVisible());
+  await ecran.waitForFunction(() => actuelle.classList.contains('attente'));
+  assert.ok(await regie.locator('[data-etape=vote]').isDisabled());
+  assert.match(await regie.locator('#verification').textContent(), /Lien de vote trop long/);
+  await regie.evaluate((a) => { Object.assign(match.equipes[0], { site: a, qr: 'site' }); dessinerEquipes(); majOnglets(); modifie(); aller({ type: 'troupe', equipe: 0 }); }, adresse(3000));
+  await ecran.waitForFunction(() => actuelle.classList.contains('troupe') && !actuelle.querySelector('figure'));
+  assert.match(await equipe.locator('.bilan-qr').textContent(), /trop longue/);
 
   assert.deepEqual(erreurs, []);
   fin = new Promise((resoudre) => { app.process().once('exit', resoudre); });

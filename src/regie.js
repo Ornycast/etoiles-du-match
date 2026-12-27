@@ -32,7 +32,7 @@ function etoileVide(de, titre = '') { return { de, titre, joueur: null, autre: f
 // Retire la personne désignée ; pendant un filage, la vraie étoile mise de côté reste en place.
 function vider({ de, titre, vrai }) { return { ...etoileVide(de, titre), ...(vrai && { vrai }) }; }
 function equipeNeuve(nom, couleur) {
-  return { id: crypto.randomUUID(), article: 'les', nom, couleur, logo: '', tailleLogo: 1, joueurs: Array.from({ length: 6 }, joueurVide), site: '', reseaux: [], dates: [], qr: 'site' };
+  return { id: crypto.randomUUID(), article: 'les', nom, couleur, logo: '', tailleLogo: 1, tailleLogoPersonne: 1, joueurs: Array.from({ length: 6 }, joueurVide), site: '', reseaux: [], dates: [], qr: 'site' };
 }
 function joueurVide() { return { id: crypto.randomUUID(), nom: '', numero: '', photo: '', detouree: '', garderFond: false }; }
 
@@ -316,6 +316,18 @@ function modifie() {
   minuterie = setTimeout(enregistrer, 400);
 }
 
+// Renvoie de quoi reprendre les gagnants, sans toucher aux étoiles ajoutées, renommées ou remises entre-temps.
+function effacerGagnants() {
+  const avant = match.etoiles;
+  const vides = avant.map(vider);
+  match.etoiles = [...vides];
+  return () => {
+    match.etoiles = match.etoiles.map((e) => (vides.includes(e) ? { ...avant[vides.indexOf(e)], titre: e.titre } : e));
+    dessinerEtoiles();
+    modifie();
+  };
+}
+
 // Les équipes remplies sont gardées pour les prochains matchs.
 function archiver() {
   for (const e of match.equipes) {
@@ -324,6 +336,7 @@ function archiver() {
 }
 
 function changerEquipe(n, equipe) {
+  $('message').hidden = true; // un « Annuler » encore affiché concernerait l'équipe remplacée
   archiver();
   match.equipes[n] = equipe;
   match.etoiles = match.etoiles.map((e) => etoileVide(e.de, e.titre));
@@ -338,6 +351,7 @@ function changerEquipe(n, equipe) {
 // La première équipe est à gauche et passe la première partout. Les étoiles déjà remises suivent leur équipe,
 // même au milieu de la présentation.
 function inverserEquipes() {
+  $('message').hidden = true; // un « Annuler » encore affiché rendrait des étoiles à la mauvaise équipe
   const places = match.etoiles.flatMap((e, i) => (typeof e.de === 'number' ? [i] : []));
   const etoileApres = (i) => (places.includes(i) ? places[places.length - 1 - places.indexOf(i)] : i);
   const etoiles = [];
@@ -591,11 +605,11 @@ function creer(balise, proprietes, ...enfants) {
 }
 
 // Taille du logo d'une équipe ou du match, en pourcentage de la taille d'origine.
-function reglageLogo(nom, objet, max) {
+function reglageLogo(nom, objet, max, cle = 'tailleLogo') {
   const valeur = creer('output', {});
-  const curseur = creer('input', { type: 'range', min: 50, max, step: 5, value: Math.round((objet.tailleLogo ?? 1) * 100) });
+  const curseur = creer('input', { type: 'range', min: 50, max, step: 5, value: Math.round((objet[cle] ?? 1) * 100) });
   const lire = () => { valeur.textContent = `${curseur.value} %`; };
-  curseur.oninput = () => { objet.tailleLogo = curseur.value / 100; lire(); modifie(); };
+  curseur.oninput = () => { objet[cle] = curseur.value / 100; lire(); modifie(); };
   curseur.ondblclick = () => { curseur.value = 100; curseur.oninput(); };
   curseur.title = 'Double-clic pour revenir à 100 %';
   lire();
@@ -606,6 +620,14 @@ function dessinerTaillesLogos() {
   const reglages = [[match.titre.trim() || 'Match', match, 150], ...match.equipes.map((e, n) => [nomAffiche(match, n), e, 180])].filter(([, objet]) => objet.logo);
   $('tailles-logos').replaceChildren(...(reglages.length ? reglages.map((r) => reglageLogo(...r))
     : [creer('p', { className: 'aide', textContent: "Ajoutez le logo du match ou d'une équipe pour régler sa taille ici." })]));
+  const logosEquipes = match.equipes.flatMap((e, n) => {
+    if (!e.logo) return [];
+    const reglage = reglageLogo(nomAffiche(match, n), e, 300, 'tailleLogoPersonne');
+    reglage.dataset.equipe = n;
+    return [reglage];
+  });
+  $('tailles-logos-personne').replaceChildren(...(logosEquipes.length ? logosEquipes
+    : [creer('p', { className: 'aide', textContent: "Ajoutez le logo d'une équipe pour régler sa taille ici." })]));
 }
 
 function dessinerEquipes() {
@@ -667,6 +689,7 @@ function choixQr(equipe, groupe) {
     for (const { e, cible } of puces) e.checked = choisie(cible);
     const cible = cibleQr(equipe);
     bilan.textContent = !cible ? '' : cible.adresse ? `Le QR code ouvre ${decodeURI(cible.adresse)}`
+      : adresseTropLongue(cible.saisie) ? TROP_LONGUE
       : cible.saisie ? `Pas de QR code : « ${cible.saisie} » n'est pas une adresse. Collez l'adresse complète de la page.`
         : `Pas de QR code tant que ce champ est vide (${cible.nom}).`;
   };
@@ -818,7 +841,8 @@ function trierParNumero(equipe) {
   const apres = [...avant].sort((a, b) => place(a) - place(b));
   if (apres.every((j, i) => j === avant[i])) return avertir(avant.some((j) => j.numero) ? 'Les numéros sont déjà dans l\'ordre.' : 'Aucun numéro à trier.');
   ordonner(equipe, apres);
-  avertir('Équipe triée par numéro.', () => ordonner(equipe, avant));
+  // Les personnes ajoutées ou retirées depuis le tri le restent.
+  avertir('Équipe triée par numéro.', () => ordonner(equipe, [...avant.filter((j) => equipe.joueurs.includes(j)), ...equipe.joueurs.filter((j) => !avant.includes(j))]));
 }
 
 function vignette(joueur, qui) {
@@ -846,11 +870,11 @@ function ligneJoueur(equipe, joueur, rang) {
   numero.oninput = () => { joueur.numero = numero.value.trim(); dessinerEtoiles(); modifie(); };
   nom.oninput = () => { joueur.nom = nom.value; dessinerEtoiles(); modifie(); };
   const retirer = creer('button', { type: 'button', className: 'discret', textContent: '×', title: 'Retirer', ariaLabel: `${qui} : retirer`, onclick: () => {
-    const avant = equipe.joueurs;
-    equipe.joueurs = avant.filter((j) => j !== joueur);
+    const place = equipe.joueurs.indexOf(joueur);
+    equipe.joueurs = equipe.joueurs.filter((j) => j !== joueur);
     const redessiner = () => { dessinerEquipes(); dessinerEtoiles(); modifie(); };
     redessiner();
-    if (joueur.nom.trim() || joueur.photo) avertir(`${joueur.nom.trim() || qui} ne fait plus partie de l'équipe.`, () => { equipe.joueurs = avant; redessiner(); });
+    if (joueur.nom.trim() || joueur.photo) avertir(`${joueur.nom.trim() || qui} ne fait plus partie de l'équipe.`, () => { equipe.joueurs = equipe.joueurs.toSpliced(place, 0, joueur); redessiner(); });
   } });
   const poignee = creer('button', { type: 'button', className: 'poignee', title: 'Glisser pour changer l\'ordre, ou flèches haut et bas', ariaLabel: `${qui} : changer l'ordre` });
   poignee.innerHTML = '<svg viewBox="0 0 10 16" aria-hidden="true"><path d="M3 3h0M7 3h0M3 8h0M7 8h0M3 13h0M7 13h0"/></svg>';
@@ -891,8 +915,11 @@ function ligneJoueur(equipe, joueur, rang) {
 
 function dessinerVote() {
   const lien = creer('input', { className: 'lien', type: 'url', value: match.vote, placeholder: 'forms.gle/…', spellcheck: false });
-  const erreur = creer('p', { className: 'erreur', textContent: "Cette adresse n'est pas valide, le QR code ne sera pas affiché." });
-  const verifier = () => { erreur.hidden = !match.vote.trim() || adresseVote(match) !== ''; };
+  const erreur = creer('p', { className: 'erreur' });
+  const verifier = () => {
+    erreur.textContent = adresseTropLongue(match.vote) ? `${TROP_LONGUE} Le QR code ne sera pas affiché.` : "Cette adresse n'est pas valide, le QR code ne sera pas affiché.";
+    erreur.hidden = !match.vote.trim() || adresseVote(match) !== '';
+  };
   lien.oninput = () => { match.vote = lien.value; verifier(); modifie(); };
   verifier();
   const duree = creer('input', { type: 'number', min: 0, max: 3600, step: 5, value: match.dureeVote });
@@ -916,12 +943,17 @@ function dessinerVote() {
 }
 
 function retirerEtoile(i) {
-  const avant = match.etoiles;
-  match.etoiles = avant.filter((_, n) => n !== i);
+  const retiree = match.etoiles[i];
+  match.etoiles = match.etoiles.filter((e) => e !== retiree);
   recommencer();
   dessinerEtoiles();
   modifie();
-  avertir('Étoile retirée.', () => { match.etoiles = avant; dessinerEtoiles(); modifie(); });
+  avertir('Étoile retirée.', () => {
+    // Si la remise a commencé entre-temps, l'étoile revient à la fin : les étapes déjà passées gardent leur place.
+    match.etoiles.splice(historique.length ? match.etoiles.length : i, 0, retiree);
+    dessinerEtoiles();
+    modifie();
+  });
 }
 
 function attribuer(i, choix) {
@@ -1090,6 +1122,8 @@ function reduireApercu() {
   corps.style.scrollPaddingTop = `${hauteur * 0.5 + 24}px`;
 }
 
+const questionOuverte = () => Boolean(document.querySelector('dialog[open]'));
+
 function touche(cle) {
   const avance = ['ArrowRight', 'PageDown', 'ArrowLeft', 'PageUp'].includes(cle);
   // Pendant les réglages, une touche ou une télécommande ne doit pas faire avancer la remise.
@@ -1105,6 +1139,8 @@ function touche(cle) {
 }
 
 addEventListener('keydown', (evt) => {
+  // Une question ou une fenêtre ouverte garde le clavier : rien ne doit changer derrière elle.
+  if (questionOuverte() || document.querySelector(':popover-open')) return;
   const saisie = evt.target.matches('input:not([type=checkbox]), select');
   if (evt.ctrlKey && !evt.shiftKey && !evt.altKey && evt.key.toLowerCase() === 'z' && !saisie) {
     evt.preventDefault();
@@ -1115,7 +1151,7 @@ addEventListener('keydown', (evt) => {
   if (evt.key !== 'F9' && saisie) return;
   if (touche(evt.key)) evt.preventDefault();
 });
-pont.surTouche(touche);
+pont.surTouche((cle) => { if (!questionOuverte()) touche(cle); });
 pont.surEcrans(majEcrans);
 new ResizeObserver(dimensionnerApercu).observe($('cadre').parentElement);
 $('corps-public').onscroll = reduireApercu;
@@ -1201,12 +1237,11 @@ $('finir-filage').onclick = () => changerFilage(false);
 $('inverser').onclick = inverserEquipes;
 $('logo-retirer').onclick = () => { match.logo = ''; dessinerMatch(); modifie(); };
 $('effacer').onclick = () => {
-  const avant = match.etoiles;
-  match.etoiles = avant.map(vider);
+  const reprendre = effacerGagnants();
   recommencer();
   dessinerEtoiles();
   modifie();
-  avertir('Gagnants effacés.', () => { match.etoiles = avant; dessinerEtoiles(); modifie(); });
+  avertir('Gagnants effacés.', reprendre);
 };
 // Fermer l'écran public demande toujours une confirmation, d'où que vienne la demande.
 function confirmerFermeture() {
@@ -1230,10 +1265,8 @@ async function demarrer() {
   const enregistre = await lireAuDepart();
   if (enregistre && Array.isArray(enregistre.equipes) && Array.isArray(enregistre.etoiles)) chargerMatch(enregistre);
   // Chaque remise se fait en direct : on repart sans les gagnants de la fois précédente.
-  const anciennes = match.etoiles;
-  if (anciennes.some((_, i) => remise(i))) {
-    match.etoiles = anciennes.map((e) => etoileVide(e.de, e.titre));
-    avertir('Les gagnants de la dernière remise ont été effacés.', () => { match.etoiles = anciennes; dessinerEtoiles(); modifie(); }, 'Les reprendre', 20000);
+  if (match.etoiles.some((_, i) => remise(i))) {
+    avertir('Les gagnants de la dernière remise ont été effacés.', effacerGagnants(), 'Les reprendre', 20000);
   }
   dessinerMatch();
   dessinerEquipes();

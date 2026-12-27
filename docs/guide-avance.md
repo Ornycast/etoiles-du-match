@@ -75,7 +75,7 @@ Options avancées :
 
 - **Modifier le thème** : couleurs, police, motif, coins, décor et image de fond. Un thème fourni n’est jamais modifié, le logiciel en crée une copie.
 - **Sauvegarder le thème** et **Importer un thème** : pour le partager avec une autre troupe.
-- **Taille des logos** sur l’écran d’attente.
+- **Taille des logos** : un réglage pour l’écran d’attente, un autre pour l’écran qui montre la personne en grand.
 - **Même taille de visage sur toutes les cartes** : décochez pour revenir au cadrage d’origine.
 - **Animation d’annulation** : carton avec votre message, rembobinage, bug télé, grosse gomme, Ctrl+Z géant, ou discrète.
 

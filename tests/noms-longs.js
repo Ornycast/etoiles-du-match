@@ -94,7 +94,7 @@ function controler() {
             logo: avecLogo === 'max' ? logo : '', tailleLogo: 1.5, vote: 'https://docs.google.com/forms/d/e/1FAIpQLSdVotezPourVotreEtoileDuPublicPreferee/viewform', theme, apparition: 'aucune',
             etoiles: [etoile(0, '1-0'), etoile(1, '0-0'), etoile('public', '1-1')],
             equipes: noms.equipes.map((nom, n) => ({
-              id: `${n}`, article: 'les', nom, couleur: n ? '#1450a3' : '#ff9f55', logo: avecLogo ? logo : '', tailleLogo: avecLogo === 'max' ? 1.8 : avecLogo || 1, joueurs: joueurs(n),
+              id: `${n}`, article: 'les', nom, couleur: n ? '#1450a3' : '#ff9f55', logo: avecLogo ? logo : '', tailleLogo: avecLogo === 'max' ? 1.8 : avecLogo || 1, tailleLogoPersonne: avecLogo === 'max' ? 3 : avecLogo || 1, joueurs: joueurs(n),
               qr: n ? 'reseau' : 'site',
               site: 'https://www.compagnie-des-saltimbanques-extraordinaires.fr/spectacles',
               reseaux: [{ reseau: 'Instagram', compte: '@compagniedessaltimbanquesextra' }, { reseau: 'Facebook', compte: 'facebook.com/compagniedessaltimbanques', qr: true }],
@@ -104,8 +104,8 @@ function controler() {
           const scenes = [{ type: 'attente' }, { type: 'ouverture' }, { type: 'secours' }, { type: 'annonce', etoile: 0 }, { type: 'annonce', etoile: 0, choisi: true },
             { type: 'annonce', etoile: 2 }, { type: 'revelation', etoile: 0 }, { type: 'revelation', etoile: 1 }, { type: 'toutes' }, { type: 'troupe', equipe: 0 }, { type: 'troupe', equipe: 1 },
             { type: 'avant-vote' }, { type: 'vote', duree: 60, fin: Date.now() + 60000 }, { type: 'vote', duree: 60, fin: Date.now() - 1000 }];
-          // Les grands logos ne changent que l'écran d'attente.
-          for (const scene of [1.2, 'max'].includes(avecLogo) ? scenes.slice(0, 1) : scenes) {
+          // Les grands logos ne changent que l'écran d'attente et la personne en grand.
+          for (const scene of [1.2, 'max'].includes(avecLogo) ? scenes.filter((s) => ['attente', 'revelation'].includes(s.type)) : scenes) {
             const problemes = await cadre.evaluate(`(() => { afficher(${JSON.stringify({ match, scene, calme: true })}); return (${controler})(); })()`);
             essais++;
             const quoi = `${scene.type}${scene.etoile ?? scene.equipe ?? ''}${scene.choisi ? '+' : ''}`;

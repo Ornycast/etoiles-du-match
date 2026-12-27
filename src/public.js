@@ -60,6 +60,13 @@ function codeQr(adresse) {
 
 function adresseCourte(adresse) { return adresse.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, ''); }
 
+// Le site a un globe dans la liste ; sous le QR code, il reste écrit en toutes lettres.
+function marqueSite() {
+  const e = element('dt');
+  e.innerHTML = '<svg class="logo-reseau trait" viewBox="0 0 24 24" role="img"><title>Site web</title><circle cx="12" cy="12" r="10.5"/><ellipse cx="12" cy="12" rx="4.5" ry="10.5"/><path d="M1.5 12h21"/></svg>';
+  return e;
+}
+
 // Un réseau connu est annoncé par son logo, les autres par leur nom.
 function marqueReseau(balise, nom) {
   const e = element(balise);
@@ -164,6 +171,7 @@ function infos(match, i) {
     ...qui,
     equipe: equipe ? nomAffiche(match, qui.equipe) : '',
     logo: equipe ? equipe.logo : '',
+    tailleLogo: equipe?.tailleLogoPersonne ?? 1,
     couleur: equipe ? equipe.couleur : match.theme.accent,
     titre: titreEtoile(match, etoile),
     donneur: couleurDonneur(match, etoile),
@@ -286,11 +294,15 @@ const SCENES = {
     marque.append(dessinEtoile(x.donneur || match.theme.accent));
     const texte = element('div', 'texte');
     texte.append(element('p', 'rang', x.titre), texteAjuste(x.nom, 15, 0.6, true));
-    const detail = [x.equipe, x.numero && `n° ${x.numero}`].filter(Boolean).join(', ');
-    if (detail) {
+    if (x.equipe || x.numero) {
       const pied = element('div', 'equipe');
-      if (x.logo) pied.append(image(x.logo));
-      pied.append(element('p', '', detail));
+      if (x.logo) {
+        pied.style.setProperty('--taille', x.tailleLogo);
+        pied.append(image(x.logo));
+      }
+      const detail = element('p', '', x.equipe + (x.equipe && x.numero ? ', ' : ''));
+      if (x.numero) detail.append(element('span', 'insecable', `n° ${x.numero}`));
+      pied.append(detail);
       texte.append(pied);
     }
     blocAjuste(texte, () => innerHeight * 0.94);
@@ -381,7 +393,7 @@ const SCENES = {
         adresses.append(code);
       }
       const liste = element('dl');
-      if (page.site) liste.append(element('dt', '', 'Site web'), adresseAjustee(page.site));
+      if (page.site) liste.append(marqueSite(), adresseAjustee(page.site));
       for (const r of page.reseaux) liste.append(marqueReseau('dt', nomReseau(r)), adresseAjustee(compteAffiche(r)));
       adresses.append(liste);
       pile.append(adresses);

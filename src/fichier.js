@@ -73,7 +73,7 @@ function avertirCopie(nom) {
 }
 
 // Ctrl+S, dans la régie ou sur l'écran public.
-function enregistrerAuClavier() { if (pont.fichier && demarre && !$('question').open) enregistrerFichier(); }
+function enregistrerAuClavier() { if (pont.fichier && demarre && !questionOuverte()) enregistrerFichier(); }
 
 async function enregistrerFichier(options = {}) {
   archiver();

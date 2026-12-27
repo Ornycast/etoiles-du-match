@@ -47,7 +47,7 @@ function verifications() {
 
   if (match.etoiles.some((e) => e.de === 'public') && etapeActive(match, 'vote')) {
     const vers = ['vote'];
-    noter(voteVisible(), voteVisible() ? 'Lien de vote renseigné' : match.vote.trim() ? "Lien de vote invalide" : 'Lien de vote vide', voteVisible() ? '' : 'Le QR code ne sera pas affiché.', vers);
+    noter(voteVisible(), voteVisible() ? 'Lien de vote renseigné' : adresseTropLongue(match.vote) ? 'Lien de vote trop long' : match.vote.trim() ? "Lien de vote invalide" : 'Lien de vote vide', voteVisible() ? '' : 'Le QR code ne sera pas affiché.', vers);
   }
   const gagnants = sansFilage(match).etoiles.filter((e) => gagnant(match, e)).length;
   if (gagnants && !remises.size) noter(false, `${gagnants} étoile${gagnants > 1 ? 's' : ''} déjà désignée${gagnants > 1 ? 's' : ''}`, '« Effacer les gagnants » repart de zéro.', ['ceremonie']);

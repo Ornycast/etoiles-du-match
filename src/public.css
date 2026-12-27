@@ -127,7 +127,8 @@ body { font-family: var(--police), sans-serif; font-weight: 700; line-height: 1;
 .revelation .equipe { display: flex; align-items: center; gap: calc(1.6 * var(--u) * var(--r, 1)); font-size: calc(3.6 * var(--u) * var(--r, 1) * var(--k)); margin-top: calc(2.4 * var(--u) * var(--r, 1)); }
 
 .revelation .equipe p { min-width: 0; line-height: 1.1; }
-.revelation .equipe img { width: calc(8 * var(--u) * var(--r, 1)); height: calc(8 * var(--u) * var(--r, 1)); object-fit: contain; flex: none; }
+.revelation .insecable { white-space: nowrap; }
+.revelation .equipe img { width: calc(8 * var(--u) * var(--r, 1) * var(--taille, 1)); height: calc(8 * var(--u) * var(--r, 1) * var(--taille, 1)); object-fit: contain; flex: none; }
 
 /* Page d'une troupe : son identité à gauche, ses rendez-vous et ses adresses à droite */
 .troupe { display: grid; grid-template-columns: 36% minmax(0, 1fr); }
@@ -147,6 +148,7 @@ body { font-family: var(--police), sans-serif; font-weight: 700; line-height: 1;
 .troupe .adresses figure > svg { background: #fff; padding: calc(1 * var(--u) * var(--r, 1)); width: calc(14 * var(--u) * var(--r, 1)); height: auto; flex: none; display: block; }
 .troupe dl { align-items: center; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: calc(.9 * var(--u) * var(--r, 1)) calc(2 * var(--u) * var(--r, 1)); font-size: calc(2.7 * var(--u) * var(--r, 1) * var(--k)); }
 .troupe .logo-reseau { display: block; width: 1.35em; height: 1.35em; fill: currentColor; }
+.troupe .logo-reseau.trait { fill: none; stroke: currentColor; stroke-width: 2; }
 .troupe figcaption .logo-reseau { margin: 0 auto; }
 .troupe dt, .troupe figcaption { white-space: nowrap; }
 .troupe dd { font-weight: 900; margin: 0; overflow-wrap: anywhere; }
