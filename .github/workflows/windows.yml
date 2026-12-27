@@ -39,6 +39,8 @@ jobs:
         run: node tests/fichier.js "$env:LOCALAPPDATA\Programs\EtoilesDuMatch\etoiles-du-match.exe"
       - name: Contrôler les photos
         run: node tests/photos.js "$env:LOCALAPPDATA\Programs\EtoilesDuMatch\etoiles-du-match.exe"
+      - name: Contrôler les manipulations accidentelles
+        run: node tests/robustesse.js "$env:LOCALAPPDATA\Programs\EtoilesDuMatch\etoiles-du-match.exe"
       - name: Contrôler les noms longs
         run: node tests/noms-longs.js "$env:LOCALAPPDATA\Programs\EtoilesDuMatch\etoiles-du-match.exe"
       - name: Contrôler la mise à jour

@@ -1,6 +1,22 @@
 // Vérification avant match : elle signale, sans jamais rien bloquer. Un clic mène au réglage concerné.
 const EFFECTIF = { min: 5, max: 6 };
 
+// Un fichier reçu ou une ancienne version peut contenir des images illisibles : chacune est essayée une fois.
+const imagesEssayees = new Map();
+function illisible(adresse) {
+  if (!adresse) return false;
+  if (!imagesEssayees.has(adresse)) {
+    imagesEssayees.set(adresse, true);
+    imageLisible(adresse).then((bonne) => {
+      if (bonne) return;
+      imagesEssayees.set(adresse, false);
+      dessinerVerification();
+      majOnglets();
+    });
+  }
+  return !imagesEssayees.get(adresse);
+}
+
 function verifications() {
   const liste = [];
   const noter = (bon, texte, aide, vers) => liste.push({ bon, texte, aide, vers });
@@ -18,9 +34,14 @@ function verifications() {
     const habituel = nombre >= EFFECTIF.min && nombre <= EFFECTIF.max;
     noter(habituel, `${nomAffiche(match, n)} : ${nombre} joueureuse${nombre > 1 ? 's' : ''}`, habituel ? '' : `Effectif inhabituel : une équipe en compte ${EFFECTIF.min} ou ${EFFECTIF.max}.`, vers);
     const sansPhoto = joueursNommes(equipe).filter((j) => !j.photo).map((j) => j.nom.trim());
-    if (nombre) noter(!sansPhoto.length, sansPhoto.length ? `Photo manquante : ${enumerer(sansPhoto)}` : `${nomAffiche(match, n)} : toutes les photos`, '', vers);
+    const abimees = joueursNommes(equipe).filter((j) => illisible(photoDe(j).adresse)).map((j) => j.nom.trim());
+    if (abimees.length) noter(false, `Photo illisible : ${enumerer(abimees)}`, 'Le fichier est abîmé. Choisissez une autre photo.', vers);
+    if (sansPhoto.length) noter(false, `Photo manquante : ${enumerer(sansPhoto)}`, '', vers);
+    else if (nombre && !abimees.length) noter(true, `${nomAffiche(match, n)} : toutes les photos`, '', vers);
     if (!equipe.logo) noter(false, `${nomAffiche(match, n)} : pas de logo`, '', vers);
+    else if (illisible(equipe.logo)) noter(false, `${nomAffiche(match, n)} : logo illisible`, 'Le fichier est abîmé. Choisissez une autre image.', vers);
   });
+  if (illisible(match.logo)) noter(false, 'Logo du match illisible', 'Le fichier est abîmé. Choisissez une autre image.', ['ceremonie']);
   const [a, b] = effectifs;
   if (a !== b) noter(false, `Équipes déséquilibrées : ${a} contre ${b}`, '', ['equipes', `equipe${a < b ? 0 : 1}`]);
 

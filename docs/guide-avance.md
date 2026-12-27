@@ -41,7 +41,7 @@ Le détourage et la recherche du visage se font sur l’ordinateur, sans interne
 
 ### Page de la troupe
 
-Dépliez **Site, réseaux et prochaines dates**. La puce choisit l’adresse ouverte par le QR code. Une équipe sans aucune de ces informations n’a pas de page.
+Dépliez **Site, réseaux et prochaines dates**. La puce choisit l’adresse ouverte par le QR code. Cinq dates au maximum par équipe. Le compte Instagram s’affiche toujours avec son @. Une équipe sans aucune de ces informations n’a pas de page.
 
 ![Réglages de la page de la troupe](images/troupe.png)
 

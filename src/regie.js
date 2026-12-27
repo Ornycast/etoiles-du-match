@@ -500,11 +500,30 @@ function dessinerTheme() {
   majLisibilite();
 }
 
+// Redessine seulement la photo d'une personne. Recréer toute la liste ferait perdre le curseur
+// à qui écrit un nom, et ses lettres deviendraient des raccourcis (S, B).
+function majPhoto(joueur) {
+  const ligne = $('equipes').querySelector(`[data-joueur="${joueur.id}"]`);
+  if (ligne) {
+    const ancienne = ligne.querySelector('.vignette');
+    const active = ancienne === document.activeElement;
+    const nouvelle = vignette(joueur, ancienne.dataset.qui);
+    ancienne.replaceWith(nouvelle);
+    if (active) nouvelle.focus();
+    ligne.querySelector('.options-photo')?.remove();
+    if (joueur.photo && photoOuverte === joueur.id) ligne.append(optionsPhoto(joueur));
+  }
+  for (const bouton of $('liste').querySelectorAll(`[data-joueur="${joueur.id}"]`)) {
+    bouton.querySelector('img')?.remove();
+    if (joueur.photo) bouton.prepend(creer('img', { src: photoDe(joueur).adresse, alt: '' }));
+  }
+}
+
 const detourages = new Set(); // photos en cours de détourage
 async function detourerPhoto(joueur) {
   const originale = joueur.photo;
   detourages.add(joueur.id);
-  dessinerEquipes();
+  majPhoto(joueur);
   try {
     const adresse = await pont.detourer(originale);
     if (joueur.photo === originale) joueur.detouree = adresse;
@@ -513,8 +532,7 @@ async function detourerPhoto(joueur) {
     avertir(`Le fond de la photo ${joueur.nom.trim() ? `de ${joueur.nom.trim()} ` : ''}n'a pas pu être retiré. La photo d'origine est gardée.`);
   }
   detourages.delete(joueur.id);
-  dessinerEquipes();
-  dessinerEtoiles();
+  majPhoto(joueur);
   modifie();
   chercherVisages();
 }
@@ -539,7 +557,7 @@ async function chercherVisages() {
     // Entre-temps, la photo a pu changer ou le cercle être posé à la main.
     if (photoDe(joueur).adresse !== adresse || joueur[champ] !== undefined) continue;
     joueur[champ] = visage;
-    if (photoOuverte === joueur.id) dessinerEquipes();
+    if (photoOuverte === joueur.id) majPhoto(joueur);
     modifie();
   }
 }
@@ -558,7 +576,9 @@ function avertir(texte, annuler, action = 'Annuler', duree = 8000) {
 async function prendreImage(suite) {
   try {
     const adresse = await pont.choisirImage();
-    if (adresse) suite(adresse);
+    if (!adresse) return;
+    if (await imageLisible(adresse)) suite(adresse);
+    else avertir("Cette image est illisible : le fichier est abîmé ou n'est pas une image. Rien n'a été modifié.");
   } catch {
     avertir("Cette image n'a pas pu être ouverte.");
   }
@@ -672,11 +692,11 @@ function detailsTroupe(equipe) {
   site.oninput = () => { equipe.site = site.value; modifie(); majQr(); };
   const { puce, majQr, bilan } = choixQr(equipe, `qr-${n}`);
 
-  const lignes = (liste, champs) => {
+  const lignes = (liste, champs, change = () => {}) => {
     const boite = creer('div', {});
-    const dessiner = () => boite.replaceChildren(...liste.map((x) => creer('div', { className: 'paire' }, ...champs(x),
+    const dessiner = () => { change(); boite.replaceChildren(...liste.map((x) => creer('div', { className: 'paire' }, ...champs(x),
       creer('button', { type: 'button', className: 'discret', textContent: '×', title: 'Retirer', ariaLabel: 'Retirer cette ligne',
-        onclick: () => { liste.splice(liste.indexOf(x), 1); dessiner(); modifie(); majQr(); } }))));
+        onclick: () => { liste.splice(liste.indexOf(x), 1); dessiner(); modifie(); majQr(); } })))); };
     dessiner();
     return { boite, ajouter: (x) => { liste.push(x); dessiner(); modifie(); boite.lastElementChild.querySelector('select, input').focus(); } };
   };
@@ -690,15 +710,23 @@ function detailsTroupe(equipe) {
     choix.onchange = () => { r.reseau = choix.value; modifie(); majQr(); };
     return [puce(r), choix, texte(r, 'compte', '@compte')];
   });
-  const dates = lignes(equipe.dates, (d) => [texte(d, 'quand', 'Date et heure'), texte(d, 'lieu', 'Lieu')]);
+  // Un fichier plus ancien peut contenir trop de dates : elles restent dans la liste, seul l'ajout est bloqué.
+  const ajouterDate = creer('button', { type: 'button', textContent: 'Ajouter une date', onclick: () => dates.ajouter({ quand: '', lieu: '' }) });
+  const limiteDates = creer('p', { className: 'aide' });
+  const dates = lignes(equipe.dates, (d) => [texte(d, 'quand', 'Date et heure'), texte(d, 'lieu', 'Lieu')], () => {
+    const nombre = equipe.dates.length;
+    ajouterDate.disabled = nombre >= DATES_MAX;
+    limiteDates.hidden = nombre < DATES_MAX;
+    limiteDates.textContent = nombre > DATES_MAX ? `Seules les ${DATES_MAX} premières dates sont affichées. Retirez-en pour montrer les suivantes.`
+      : `${DATES_MAX} dates au maximum. Retirez-en une pour en ajouter une autre.`;
+  });
   details.append(
     creer('p', { className: 'sous-titre', textContent: 'Cochez la puce de ce que le QR code doit ouvrir.' }),
     creer('div', { className: 'paire site' }, puce('site'), creer('span', { textContent: 'Site' }), site),
     creer('p', { className: 'sous-titre', textContent: 'Réseaux sociaux' }), reseaux.boite,
     creer('button', { type: 'button', textContent: 'Ajouter un réseau', onclick: () => reseaux.ajouter({ reseau: 'Instagram', compte: '' }) }),
     creer('label', { className: 'sans-qr' }, puce('aucun'), 'Pas de QR code'), bilan,
-    creer('p', { className: 'sous-titre', textContent: 'Prochaines dates (5 au maximum à l\'écran)' }), dates.boite,
-    creer('button', { type: 'button', textContent: 'Ajouter une date', onclick: () => dates.ajouter({ quand: '', lieu: '' }) }),
+    creer('p', { className: 'sous-titre', textContent: `Prochaines dates (${DATES_MAX} au maximum)` }), dates.boite, ajouterDate, limiteDates,
   );
   majQr();
   return details;
@@ -793,8 +821,7 @@ function trierParNumero(equipe) {
   avertir('Équipe triée par numéro.', () => ordonner(equipe, avant));
 }
 
-function ligneJoueur(equipe, joueur, rang) {
-  const qui = `Personne ${rang + 1}`;
+function vignette(joueur, qui) {
   const photo = creer('button', { type: 'button', className: 'vignette', title: joueur.photo ? 'Régler la photo' : 'Ajouter une photo',
     ariaLabel: `${qui} : ${joueur.photo ? 'régler' : 'ajouter'} la photo`,
     onclick: () => {
@@ -807,6 +834,13 @@ function ligneJoueur(equipe, joueur, rang) {
     photo.dataset.etat = 'encours';
     photo.title = 'Le fond est en train d\'être retiré…';
   }
+  photo.dataset.qui = qui;
+  return photo;
+}
+
+function ligneJoueur(equipe, joueur, rang) {
+  const qui = `Personne ${rang + 1}`;
+  const photo = vignette(joueur, qui);
   const numero = creer('input', { className: 'numero', value: joueur.numero, maxLength: 3, inputMode: 'numeric', placeholder: 'N°', ariaLabel: `${qui} : numéro` });
   const nom = creer('input', { className: 'nom-joueur', value: joueur.nom, maxLength: 50, placeholder: 'Nom', ariaLabel: `${qui} : nom`, spellcheck: false });
   numero.oninput = () => { joueur.numero = numero.value.trim(); dessinerEtoiles(); modifie(); };
@@ -1064,6 +1098,7 @@ function touche(cle) {
   else if (cle === 'ArrowLeft' || cle === 'PageUp') reculer();
   else if (cle === 'b' || cle === 'B') aller({ type: 'noir' });
   else if (cle === 'Ctrl+Z') annulerSelection();
+  else if (cle === 'Ctrl+S') enregistrerAuClavier();
   else if (cle === 's' || cle === 'S' || cle === 'F9') aller({ type: 'secours' });
   else return false;
   return true;

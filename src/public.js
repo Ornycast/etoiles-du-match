@@ -60,6 +60,17 @@ function codeQr(adresse) {
 
 function adresseCourte(adresse) { return adresse.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, ''); }
 
+// Un réseau connu est annoncé par son logo, les autres par leur nom.
+function marqueReseau(balise, nom) {
+  const e = element(balise);
+  if (!Object.hasOwn(LOGOS_RESEAUX, nom)) {
+    e.textContent = nom;
+    return e;
+  }
+  e.innerHTML = `<svg class="logo-reseau" viewBox="0 0 24 24" role="img"><title>${nom}</title><path d="${LOGOS_RESEAUX[nom]}"/></svg>`;
+  return e;
+}
+
 function image(adresse) {
   const img = element('img');
   img.src = adresse;
@@ -78,10 +89,18 @@ function portraitDe(joueur) {
 // Portrait dans son cadre. Le visage y prend toujours la même place et la même taille (voir .cadre) :
 // des photos très différentes donnent des portraits homogènes.
 function portraitCadre(joueur, cadrer) {
-  const portrait = element('div', 'portrait', joueur.photo ? undefined : joueur.numero || joueur.nom.trim()[0]);
+  const sansPhoto = joueur.numero || joueur.nom.trim()[0];
+  const portrait = element('div', 'portrait', joueur.photo ? undefined : sansPhoto);
   if (!joueur.photo) return portrait;
   const { visage } = photoDe(joueur);
-  portrait.append(portraitDe(joueur));
+  const img = portraitDe(joueur);
+  // Photo illisible : la carte est celle d'une personne sans photo.
+  img.onerror = () => {
+    portrait.classList.remove('cadre');
+    portrait.textContent = sansPhoto;
+    portrait.parentElement?.querySelector('.numero')?.remove();
+  };
+  portrait.append(img);
   if (cadrer && visage) {
     portrait.classList.add('cadre');
     for (const cle of ['x', 'y', 't', 'r']) portrait.style.setProperty(`--v${cle}`, visage[cle]);
@@ -170,8 +189,15 @@ const SCENES = {
 
   secours(match) {
     const s = element('div');
-    if (match.logo) s.append(image(match.logo));
-    else s.append(dessinEtoile(match.theme.accent), texteAjuste(match.titre.trim() || 'Les étoiles du match', 13, 0.4, false));
+    const sansLogo = () => [dessinEtoile(match.theme.accent), texteAjuste(match.titre.trim() || 'Les étoiles du match', 13, 0.4, false)];
+    if (!match.logo) {
+      s.append(...sansLogo());
+      return s;
+    }
+    const logo = image(match.logo);
+    // Logo illisible : cet écran sert en cas de problème, il ne doit jamais être vide.
+    logo.onerror = () => { s.replaceChildren(...sansLogo()); if (s === actuelle) ajusterTout(); };
+    s.append(logo);
     return s;
   },
 
@@ -193,6 +219,7 @@ const SCENES = {
     // Le rond grandit avec le logo du match, et les noms des équipes s'écartent d'autant.
     if (match.logo) s.style.setProperty('--centre', match.tailleLogo ?? 1);
     rond.append(match.logo ? image(match.logo) : dessinEtoile());
+    if (match.logo) rond.firstElementChild.onerror = () => rond.replaceChildren(dessinEtoile());
     s.append(rond);
     if (match.titre.trim()) s.append(element('div', match.titre.length > 45 ? 'titre long' : 'titre', match.titre));
     return s;
@@ -251,7 +278,11 @@ const SCENES = {
     const s = element('div');
     teinter(s, x.couleur);
     const marque = element('div', x.photo ? 'marque photo' : 'marque');
-    if (x.photo) marque.append(portraitDe(x));
+    if (x.photo) {
+      const photo = portraitDe(x);
+      photo.onerror = () => { photo.remove(); marque.classList.remove('photo'); };
+      marque.append(photo);
+    }
     marque.append(dessinEtoile(x.donneur || match.theme.accent));
     const texte = element('div', 'texte');
     texte.append(element('p', 'rang', x.titre), texteAjuste(x.nom, 15, 0.6, true));
@@ -334,7 +365,7 @@ const SCENES = {
     if (page.dates.length) {
       const bloc = element('div');
       bloc.append(element('h2', '', page.dates.length > 1 ? 'Prochaines dates' : 'Prochaine date'));
-      for (const d of page.dates.slice(0, 5)) {
+      for (const d of page.dates.slice(0, DATES_MAX)) {
         const ligne = element('div', 'date');
         ligne.append(element('b', '', d.quand.replace(/(\d) ?h(?: (?=\d)|(?!\p{L}))/gu, (m, c) => `${c}\u00a0h${m.endsWith(' ') ? '\u00a0' : ''}`)), element('span', '', d.lieu));
         bloc.append(ligne);
@@ -346,12 +377,12 @@ const SCENES = {
       const cible = cibleQr(equipe);
       if (cible?.adresse) {
         const code = element('figure');
-        code.append(codeQr(cible.adresse), element('figcaption', '', cible.nom));
+        code.append(codeQr(cible.adresse), marqueReseau('figcaption', cible.nom));
         adresses.append(code);
       }
       const liste = element('dl');
       if (page.site) liste.append(element('dt', '', 'Site'), adresseAjustee(page.site));
-      for (const r of page.reseaux) liste.append(element('dt', '', nomReseau(r)), adresseAjustee(r.compte.trim()));
+      for (const r of page.reseaux) liste.append(marqueReseau('dt', nomReseau(r)), adresseAjustee(compteAffiche(r)));
       adresses.append(liste);
       pile.append(adresses);
     }

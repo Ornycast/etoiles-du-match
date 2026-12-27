@@ -42,8 +42,8 @@ body { font-family: var(--police), sans-serif; font-weight: 700; line-height: 1;
 
 /* Ouverture : les étoiles à remettre, chacune à la couleur de qui la donne */
 .ouverture { --fond: var(--page); --texte: var(--encre); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(2.4 * var(--u)); }
-.ouverture .rangee { display: flex; gap: calc(3 * var(--u)); }
-.ouverture .etoile { width: calc(14 * var(--u)); }
+.ouverture .rangee { display: flex; justify-content: center; max-width: 94vw; gap: calc(3 * var(--u)); }
+.ouverture .etoile { width: calc(14 * var(--u)); min-width: 0; }
 .ouverture .ajuste { width: 94vw; text-align: center; font-weight: 900; }
 .avant-vote .etoile { width: calc(24 * var(--u)); }
 .ouverture p { max-width: 90vw; text-align: center; line-height: 1.1; font-size: calc(3.4 * var(--u) * var(--k)); }
@@ -144,16 +144,18 @@ body { font-family: var(--police), sans-serif; font-weight: 700; line-height: 1;
 .troupe .adresses { display: flex; align-items: center; gap: calc(3 * var(--u) * var(--r, 1)); }
 .troupe figure { flex: none; }
 .troupe figcaption { margin-top: calc(.6 * var(--u) * var(--r, 1)); text-align: center; font-weight: 900; font-size: calc(2.2 * var(--u) * var(--r, 1) * var(--k)); }
-.troupe .adresses svg { background: #fff; padding: calc(1 * var(--u) * var(--r, 1)); width: calc(14 * var(--u) * var(--r, 1)); height: auto; flex: none; display: block; }
+.troupe .adresses figure > svg { background: #fff; padding: calc(1 * var(--u) * var(--r, 1)); width: calc(14 * var(--u) * var(--r, 1)); height: auto; flex: none; display: block; }
 .troupe dl { align-items: center; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: calc(.9 * var(--u) * var(--r, 1)) calc(2 * var(--u) * var(--r, 1)); font-size: calc(2.7 * var(--u) * var(--r, 1) * var(--k)); }
+.troupe .logo-reseau { display: block; width: 1.35em; height: 1.35em; fill: currentColor; }
+.troupe figcaption .logo-reseau { margin: 0 auto; }
 .troupe dd { font-weight: 900; margin: 0; overflow-wrap: anywhere; }
 .troupe .sans-dates .adresses { flex-direction: column; align-items: flex-start; }
-.troupe .sans-dates .adresses svg { width: calc(20 * var(--u) * var(--r, 1)); }
+.troupe .sans-dates .adresses figure > svg { width: calc(20 * var(--u) * var(--r, 1)); }
 .troupe .sans-dates dl { font-size: calc(3.8 * var(--u) * var(--r, 1) * var(--k)); }
 
 /* Toutes : une bande par étoile, aux couleurs de l'équipe qui la reçoit */
 .toutes { display: flex; flex-direction: column; }
-.bande { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: calc(20 * var(--u)) minmax(0, 1fr) calc(25 * var(--u)); align-items: center; background: var(--fond); color: var(--texte); }
+.bande { flex: 1 1 0; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / calc(20 * var(--u)) minmax(0, 1fr) calc(25 * var(--u)); align-items: center; background: var(--fond); color: var(--texte); }
 .bande + .bande { border-top: calc(.5 * var(--u)) solid var(--page); }
 .bande.avec-visage { grid-template-columns: calc(17 * var(--u)) auto minmax(0, 1fr) calc(24 * var(--u)); }
 .bande .portrait { height: 100%; aspect-ratio: 1; --taille: 56; --large: 62; --centre: 52; font-size: calc(8 * var(--u) * var(--k)); }
@@ -173,7 +175,7 @@ body { font-family: var(--police), sans-serif; font-weight: 700; line-height: 1;
 [data-motif=points] :is(.revelation, .camp, .joueurs, .bande, .identite) { background-image: radial-gradient(circle, color-mix(in srgb, var(--texte) 13%, transparent) 30%, transparent 32%); background-size: calc(2.4 * var(--u)) calc(2.4 * var(--u)); }
 [data-motif=projecteur] :is(.revelation, .camp, .joueurs, .bande, .identite) { background-image: radial-gradient(ellipse 75% 110% at 50% 0, color-mix(in srgb, var(--texte) 20%, transparent), transparent 70%), linear-gradient(transparent 40%, #0005); }
 [data-image=oui] :is(.ouverture, .secours, .vote, .annonce:not(.formation)) { background-image: linear-gradient(color-mix(in srgb, var(--page) 72%, transparent) 0 0), var(--image); background-size: cover; background-position: center; }
-[data-coins=arrondis] :is(.portrait, .code, .adresses svg, .titre) { border-radius: calc(1.4 * var(--u)); }
+[data-coins=arrondis] :is(.portrait, .code, .adresses figure > svg, .titre) { border-radius: calc(1.4 * var(--u)); }
 [data-coins=arrondis] .carte .numero { border-radius: calc(1.4 * var(--u)) 0; }
 
 .anime.revelation, .anime.toutes, .anime.troupe, .anime.formation { animation: ouvre .7s cubic-bezier(.2, .7, .1, 1) both; }

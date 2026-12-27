@@ -157,9 +157,14 @@ function ouvrirPublic() {
   // Une télécommande ou un clavier doit marcher même si l'écran public a reçu le clic.
   fenetre.webContents.on('before-input-event', (evt, touche) => {
     if (touche.type !== 'keyDown') return;
-    if (touche.key === 'Escape') demanderFermeture();
-    else if (regie) regie.webContents.send('touche', (touche.control || touche.meta) && touche.key.toLowerCase() === 'z' ? 'Ctrl+Z' : touche.key);
     evt.preventDefault();
+    // Comme dans la régie : une touche maintenue ne compte qu'une fois, et Ctrl+B n'est pas B.
+    if (touche.isAutoRepeat || touche.alt) return;
+    const lettre = touche.key.toUpperCase();
+    if (touche.key === 'Escape') demanderFermeture();
+    else if (!regie) return;
+    else if (!touche.control && !touche.meta) regie.webContents.send('touche', touche.key);
+    else if (lettre === 'Z' || lettre === 'S') regie.webContents.send('touche', `Ctrl+${lettre}`);
   });
   fenetre.on('close', (evt) => {
     if (enQuittant) return;

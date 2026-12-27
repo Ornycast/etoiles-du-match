@@ -96,6 +96,15 @@ function adresseReseau({ reseau, compte }) {
 
 function nomReseau(r) { return r.reseau === 'Autre' ? 'Lien' : r.reseau; }
 
+// Le compte tel qu'il est montré au public. Sur Instagram, un compte s'écrit toujours avec son @,
+// même s'il a été saisi sans, ou sous la forme de l'adresse du profil.
+function compteAffiche({ reseau, compte }) {
+  const saisie = compte.trim();
+  if (reseau !== 'Instagram') return saisie;
+  const nom = saisie.match(/^(?:https?:\/\/)?(?:www\.)?instagram\.com\/([\w.]+)\/?(?:\?.*)?$/i)?.[1] || saisie.replace(/^@/, '');
+  return /^[\w.]+$/.test(nom) ? `@${nom}` : saisie;
+}
+
 // Ce que le QR code de la page d'une troupe ouvre : son site, sauf autre choix. Un seul réseau porte « qr ».
 function cibleQr(equipe) {
   if (equipe.qr === 'aucun') return null;
@@ -111,6 +120,9 @@ function pageTroupe(equipe) {
   const site = equipe.site.trim();
   return { site, reseaux, dates, vide: !site && !reseaux.length && !dates.length };
 }
+
+// Prochaines dates d'une troupe : la page n'a pas la place d'en montrer davantage.
+const DATES_MAX = 5;
 
 const APPARITIONS = {
   montee: 'Montée, une personne à la fois',
@@ -172,6 +184,16 @@ const champVisage = (joueur) => (joueur.detouree && !joueur.garderFond ? 'visage
 function photoDe(joueur) {
   const detouree = Boolean(joueur.detouree) && !joueur.garderFond;
   return { adresse: detouree ? joueur.detouree : joueur.photo, detouree, visage: joueur[champVisage(joueur)] };
+}
+
+// Une image illisible (fichier abîmé, ou qui n'est pas une image) ne se charge pas.
+function imageLisible(adresse) {
+  return new Promise((resoudre) => {
+    const img = new Image();
+    img.onload = () => resoudre(true);
+    img.onerror = () => resoudre(false);
+    img.src = adresse;
+  });
 }
 
 function encre(couleur) {

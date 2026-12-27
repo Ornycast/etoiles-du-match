@@ -35,7 +35,15 @@ function demander(titre, lignes, reponses) {
     bouton.dataset.reponse = cle;
     return bouton;
   }));
-  boite.oncancel = (evt) => { evt.preventDefault(); if (annulable) repondre('annuler'); };
+  boite.oncancel = (evt) => { evt.preventDefault(); if (annulable) repondre?.('annuler'); };
+  // Chromium ferme la boîte malgré preventDefault quand Échap est répété. Sans réponse, le logiciel resterait
+  // à moitié démarré : Échap est sans effet s'il faut choisir, et une boîte fermée autrement est rouverte.
+  boite.closedBy = annulable ? 'closerequest' : 'none';
+  boite.onclose = () => {
+    if (!repondre || boite.open) return;
+    if (annulable) repondre('annuler');
+    else boite.showModal();
+  };
   if (!boite.open) boite.showModal();
   boite.querySelector('.principal')?.focus();
   return new Promise((resoudre) => {
@@ -63,6 +71,9 @@ function installerMatch(contenu, { fusionner, enregistre = true } = {}) {
 function avertirCopie(nom) {
   avertir(`« ${nom} » est inaccessible. Voici la dernière copie gardée sur cet ordinateur.`, null, '', 15000);
 }
+
+// Ctrl+S, dans la régie ou sur l'écran public.
+function enregistrerAuClavier() { if (pont.fichier && demarre && !$('question').open) enregistrerFichier(); }
 
 async function enregistrerFichier(options = {}) {
   archiver();
@@ -239,7 +250,7 @@ function preparerFichier() {
   addEventListener('keydown', (evt) => {
     if (!(evt.ctrlKey || evt.metaKey) || evt.key.toLowerCase() !== 's') return;
     evt.preventDefault();
-    if (demarre && !evt.repeat && !$('question').open) enregistrerFichier();
+    if (!evt.repeat) enregistrerAuClavier();
   });
   pont.fichier.surQuitter(demanderQuitter);
 }

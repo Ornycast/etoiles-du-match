@@ -26,4 +26,4 @@ Pour modifier ou fabriquer le logiciel : [Développement](docs/developpement.md)
 
 Les ambiances du dossier `src/improjector` sont adaptées d'[Improjector](http://www.improjector.fr), de Cyril Gauthier et Thomas Melchiorri, et partagées sous licence [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr) : pas d'usage commercial, même licence pour les adaptations. Les modifications sont décrites dans `src/improjector/LICENCE.md`.
 
-Les licences des polices et des composants sont dans `src/licences`. La photo de test est une image de la NASA (domaine public).
+Les licences des polices et des composants sont dans `src/licences`. Les logos d'Instagram et de Facebook viennent de [Simple Icons](https://simpleicons.org) (CC0) et restent des marques de leurs propriétaires. La photo de test est une image de la NASA (domaine public).
