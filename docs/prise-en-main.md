@@ -50,7 +50,7 @@ Ouvrez **Vote du public**, collez l’adresse de votre formulaire et choisissez 
 
 ![Écran public : la personne qui reçoit l'étoile](images/ecran-gagnant.png)
 
-La cérémonie se termine par le récapitulatif des étoiles.
+La cérémonie se termine par le récapitulatif des étoiles. Un écran de fin peut suivre, à choisir dans [Cérémonie](guide-avance.md#cérémonie).
 
 ![Écran public : toutes les étoiles](images/ecran-toutes-les-etoiles.png)
 
@@ -72,4 +72,4 @@ La cérémonie se termine par le récapitulatif des étoiles.
 | [🏠 Page d'accueil](../README.md) | **Prise en main rapide** | [Guide avancé](guide-avance.md) | [Application Android](application-android.md) |
 | --- | --- | --- | --- |
 
-*Guide de la version 1.14. Les équipes et les noms des captures sont fictifs ; la photo d’exemple est un portrait de la NASA, du domaine public.*
+*Guide de la version 1.15. Les équipes et les noms des captures sont fictifs ; la photo d’exemple est un portrait de la NASA, du domaine public.*

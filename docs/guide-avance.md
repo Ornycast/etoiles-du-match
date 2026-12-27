@@ -41,7 +41,7 @@ Le détourage et la recherche du visage se font sur l’ordinateur, sans interne
 
 ### Page de la troupe
 
-Dépliez **Site web, réseaux et prochaines dates**. La puce choisit l’adresse ouverte par le QR code. Cinq dates au maximum par équipe. Le compte Instagram s’affiche toujours avec son @. Une équipe sans aucune de ces informations n’a pas de page.
+Dépliez **Site web, réseaux et prochaines dates**. À l’écran, un globe annonce le site web et chaque réseau a son logo. La puce choisit l’adresse ouverte par le QR code. Cinq dates au maximum par équipe. Le compte Instagram s’affiche toujours avec son @. Une équipe sans aucune de ces informations n’a pas de page.
 
 ![Réglages de la page de la troupe](images/troupe.png)
 
@@ -53,9 +53,19 @@ Le titre et le logo du match apparaissent sur l’écran d’attente. L’écran
 
 **Étapes de la cérémonie.** Décochez une étape pour la sauter, par exemple la page d’une troupe ou la mise en grand d’une étoile. L’écran d’attente reste toujours présent.
 
+**Fin de la remise.** Choisissez l’écran affiché après le récapitulatif. Il arrive quand vous cliquez sur **Suivant**.
+
+- **Liens et réseaux des deux équipes** : les deux équipes côte à côte, sans leurs dates.
+- **Message personnalisé** : votre texte en grand et, si vous le souhaitez, une ligne dessous.
+- **Écran vide, avec le fond du thème** : le décor seul, sans texte.
+- **Écran noir** : rien du tout.
+- **Pas d’écran de fin** : la remise s’arrête sur le récapitulatif. C’est le choix de départ.
+
 Dans les options avancées, **Ajouter une étoile** crée une étoile de plus avec le titre de votre choix, par exemple « Étoile de l’arbitre ». Elle s’ajoute au déroulé.
 
-![Rubrique Cérémonie : étapes à cocher ou décocher](images/ceremonie.png)
+![Rubrique Cérémonie : étapes à cocher ou décocher et fin de la remise](images/ceremonie.png)
+
+![Écran public : liens et réseaux des deux équipes](images/ecran-fin.png)
 
 ## Vote du public
 
@@ -75,7 +85,7 @@ Options avancées :
 
 - **Modifier le thème** : couleurs, police, motif, coins, décor et image de fond. Un thème fourni n’est jamais modifié, le logiciel en crée une copie.
 - **Sauvegarder le thème** et **Importer un thème** : pour le partager avec une autre troupe.
-- **Taille des logos** : un réglage pour l’écran d’attente, un autre pour l’écran qui montre la personne en grand.
+- **Taille des logos** : pour chaque équipe, un réglage pour l’écran d’attente et un autre pour l’écran qui montre la personne en grand.
 - **Même taille de visage sur toutes les cartes** : décochez pour revenir au cadrage d’origine.
 - **Animation d’annulation** : carton avec votre message, rembobinage, bug télé, grosse gomme, Ctrl+Z géant, ou discrète.
 
@@ -93,7 +103,7 @@ Le logiciel demande toujours une confirmation avant de fermer l’écran public.
 
 ## Vérifier et filage
 
-La vérification signale notamment une équipe de moins de 5 ou de plus de 6 personnes, des équipes déséquilibrées, une photo ou un logo manquant et un lien de vote vide. Elle ne bloque jamais rien.
+La vérification signale notamment une équipe de moins de 5 ou de plus de 6 personnes, des équipes déséquilibrées, une photo ou un logo manquant, une image illisible et un lien de vote vide ou trop long. Elle ne bloque jamais rien.
 
 **Commencer un filage** déroule toute la cérémonie avec de fausses étoiles. Si vous ne désignez personne, **Suivant** choisit au hasard. **Terminer le filage** remet tout en place, y compris les vraies étoiles.
 
@@ -118,7 +128,7 @@ Rien ne s’enchaîne tout seul, sauf la fin du compte à rebours. Voici l’ord
 5. Pages des troupes, pendant le dépouillement
 6. Étoile du public
 7. Toutes les étoiles
-8. Écran de fin, si vous en avez choisi un dans **Cérémonie** : liens et réseaux des deux équipes, message personnalisé ou écran noir
+8. Écran de fin, si vous en avez choisi un dans la rubrique Cérémonie
 
 ## Touches et télécommande
 
@@ -184,4 +194,4 @@ Le logiciel cherche les nouvelles versions au lancement. Un bandeau propose de t
 | [🏠 Page d'accueil](../README.md) | [Prise en main rapide](prise-en-main.md) | **Guide avancé** | [Application Android](application-android.md) |
 | --- | --- | --- | --- |
 
-*Guide de la version 1.14. Les équipes et les noms des captures sont fictifs ; la photo d’exemple est un portrait de la NASA, du domaine public.*
+*Guide de la version 1.15. Les équipes et les noms des captures sont fictifs ; la photo d’exemple est un portrait de la NASA, du domaine public.*
