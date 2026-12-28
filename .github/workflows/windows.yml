@@ -31,6 +31,14 @@ jobs:
           $p = Start-Process -Wait -PassThru dist\Etoiles-du-match-Installation.exe /S
           if ($p.ExitCode -ne 0) { throw "Installation : code $($p.ExitCode)" }
           if (-not (Test-Path "$env:LOCALAPPDATA\Programs\EtoilesDuMatch\etoiles-du-match.exe")) { throw 'Logiciel absent' }
+      - name: Contrôler l'ouverture depuis une page web
+        run: |
+          Start-Process 'etoiles-du-match:'
+          foreach ($essai in 1..30) { if (Get-Process etoiles-du-match -ErrorAction SilentlyContinue) { break }; Start-Sleep 1 }
+          $ouvert = Get-Process etoiles-du-match -ErrorAction SilentlyContinue
+          if (-not $ouvert) { throw "L'adresse etoiles-du-match: n'ouvre pas le logiciel" }
+          $ouvert | Stop-Process -Force
+          Start-Sleep 2
       - name: Tester le logiciel installé
         run: npm test -- "$env:LOCALAPPDATA\Programs\EtoilesDuMatch\etoiles-du-match.exe"
       - name: Contrôler le choix de l'écran
@@ -50,6 +58,7 @@ jobs:
           $dossier = "$env:LOCALAPPDATA\Programs\EtoilesDuMatch"
           Start-Process -Wait "$dossier\Desinstaller.exe" "/S _?=$dossier"
           if (Test-Path "$dossier\etoiles-du-match.exe") { throw 'Le logiciel est encore là' }
+          if (Test-Path HKCU:\Software\Classes\etoiles-du-match) { throw "L'adresse etoiles-du-match: est encore déclarée" }
       - name: Contrôler l'installateur léger
         env:
           GH_TOKEN: ${{ github.token }}

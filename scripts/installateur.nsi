@@ -6,6 +6,8 @@ Unicode true
 !define NOM "Étoiles du match"
 !define EXE "etoiles-du-match.exe"
 !define CLE "Software\Microsoft\Windows\CurrentVersion\Uninstall\EtoilesDuMatch"
+; L'adresse « etoiles-du-match: » ouvre le logiciel depuis une page web, par exemple l'onglet d'Improjector.
+!define ADRESSE "Software\Classes\etoiles-du-match"
 
 Name "${NOM}"
 OutFile "..\dist\Etoiles-du-match-Installation.exe"
@@ -87,6 +89,11 @@ Section
   WriteRegStr HKCU "${CLE}" "UninstallString" '"$INSTDIR\Desinstaller.exe"'
   WriteRegDWORD HKCU "${CLE}" "NoModify" 1
   WriteRegDWORD HKCU "${CLE}" "NoRepair" 1
+  WriteRegStr HKCU "${ADRESSE}" "" "URL:${NOM}"
+  WriteRegStr HKCU "${ADRESSE}" "URL Protocol" ""
+  WriteRegStr HKCU "${ADRESSE}\DefaultIcon" "" "$INSTDIR\${EXE}"
+  ; Sans « %1 » : l'adresse demandée par la page n'est pas transmise au logiciel.
+  WriteRegStr HKCU "${ADRESSE}\shell\open\command" "" '"$INSTDIR\${EXE}"'
 SectionEnd
 
 ; Les matchs, équipes et thèmes restent dans le profil de l'utilisateur.
@@ -107,4 +114,5 @@ Section "Uninstall"
   Delete "$INSTDIR\Desinstaller.exe"
   RMDir "$INSTDIR"
   DeleteRegKey HKCU "${CLE}"
+  DeleteRegKey HKCU "${ADRESSE}"
 SectionEnd
