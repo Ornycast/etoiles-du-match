@@ -20,7 +20,7 @@ function changerFilage(oui) {
   dessinerEtoiles();
   modifie();
   changerMode(oui ? 'jouer' : 'preparer');
-  avertir(oui ? 'Le filage commence. « Suivant » désigne quelqu\'un au hasard si vous ne choisissez personne.' : "Filage terminé. L'écran est revenu à l'attente, sans aucune fausse étoile.");
+  avertir(oui ? 'Le filage commence. « Suivant » désigne quelqu\'un au hasard si vous ne choisissez personne.' : "Filage terminé. L'écran est revenu au début, sans aucune fausse étoile.");
 }
 
 // En filage, « Suivant » peut désigner à la place de la troupe.
