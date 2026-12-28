@@ -445,6 +445,16 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   await regie.evaluate(() => modifie());
   await regie.waitForTimeout(500);
   assert.ok(await heure() > heureAvant, 'le fond ne repart pas du début');
+  // Les curseurs changent vitesse, ampleur et luminosité, puis reviennent aux valeurs de départ.
+  const fondLu = () => ecran.evaluate(() => { const d = actuelle.querySelector('.decor'); const c = d.querySelector('i').style; return [parseFloat(c.getPropertyValue('--balancement')), Math.abs(parseFloat(c.getPropertyValue('--a').slice(11)) - parseFloat(c.getPropertyValue('--de').slice(11))), d.style.filter]; });
+  const [duree, course] = await fondLu();
+  for (const [cle, v] of [['vitesseFond', 200], ['ampleurFond', 50], ['lumiereFond', 150]]) await regie.locator(`#${cle}`).fill(String(v));
+  await ecran.waitForFunction(() => actuelle.querySelector('.decor').style.filter === 'brightness(1.5)');
+  const regle = await fondLu();
+  assert.ok(Math.abs(regle[0] - duree / 2) < 0.01 && Math.abs(regle[1] - course / 2) < 0.01, 'vitesse et ampleur suivent les curseurs');
+  await regie.getByText("Revenir aux réglages d'Improjector").click();
+  await ecran.waitForFunction(() => !actuelle.querySelector('.decor').style.filter);
+  assert.deepEqual((await fondLu()).slice(0, 2), [duree, course], 'retour aux réglages de départ');
   await regie.uncheck('#animer-fond');
   await ecran.waitForFunction(() => actuelle.querySelector('.decor:not(.mobile)'));
   const fixe = await couches();

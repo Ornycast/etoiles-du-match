@@ -61,6 +61,17 @@ function etapeActive(match, cle) { return !match.etapesMasquees?.includes(cle); 
 const VITESSE = { min: 0.25, max: 2 };
 function vitesseDe(match) { return Math.min(VITESSE.max, Math.max(VITESSE.min, Number(match.vitesse) || 1)); }
 
+// Fond animé : 1 reprend ce que montre Improjector.
+const REGLAGES_FOND = {
+  vitesseFond: { nom: 'Vitesse du fond', moins: 'Lente', plus: 'Rapide', min: 0.25, max: 3 },
+  ampleurFond: { nom: 'Ampleur du mouvement', moins: 'Discrète', plus: 'Forte', min: 0.25, max: 2 },
+  lumiereFond: { nom: 'Luminosité du fond', moins: 'Sombre', plus: 'Claire', min: 0.4, max: 2 },
+};
+function reglageFond(match, cle) {
+  const { min, max } = REGLAGES_FOND[cle];
+  return Math.min(max, Math.max(min, Number(match[cle]) || 1));
+}
+
 function joueursNommes(equipe) { return equipe.joueurs.filter((j) => j.nom.trim()); }
 
 // Une équipe donne son étoile à l'équipe adverse ; les autres étoiles vont à n'importe qui.

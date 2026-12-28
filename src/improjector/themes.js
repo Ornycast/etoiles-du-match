@@ -1,54 +1,72 @@
 // Ambiances adaptées d'Improjector, de Cyril Gauthier et Thomas Melchiorri (www.improjector.fr).
 // Ce dossier est sous licence CC BY-NC-SA 4.0, voir LICENCE.md.
 
-// Bandes de lumière ou d'ombre irrégulières, toujours les mêmes : [début, fin, force] en % ; « net » donne des bords francs.
-function bandes(debut, rgb, liste, net) {
-  const arrets = liste.flatMap(([de, a, force]) => (net
-    ? [`rgb(${rgb} / 0) ${de}%`, `rgb(${rgb} / ${force}) ${de}%`, `rgb(${rgb} / ${force * 0.55}) ${a}%`, `rgb(${rgb} / 0) ${a}%`]
-    : [`rgb(${rgb} / 0) ${de}%`, `rgb(${rgb} / ${force}) ${(de + a) / 2}%`, `rgb(${rgb} / 0) ${a}%`]));
-  return `${debut}, ${arrets.join(', ')})`;
-}
-const PLIS = [[0, 7, .5], [6, 11, .8], [13, 24, .6], [22, 27, .9], [31, 37, .5], [36, 48, .8], [50, 54, .9], [57, 69, .6], [67, 73, .9], [76, 81, .6], [83, 94, .8], [94, 99, .6]];
-const REFLETS = [[2, 5, .5], [9, 17, .8], [20, 23, .5], [28, 34, 1], [40, 43, .6], [45, 56, .7], [60, 63, 1], [70, 78, .6], [80, 83, .9], [88, 97, .7]];
-const LAMES = [[3, 11, .6], [11, 13, 1], [21, 32, .5], [40, 41, 1], [44, 57, .6], [64, 67, .9], [67, 76, .5], [84, 86, 1], [90, 98, .6]];
-const RAYONS = (rgb, force, decalage) => bandes('conic-gradient(from 112deg at 84% -6%', rgb,
-  REFLETS.map(([de, a, f]) => [(de + decalage) * .38, (a + decalage) * .38, f * force]));
+// Tout est mesuré sur les vidéos d'origine, à la luminosité qu'Improjector leur donne : couleurs, places et vitesses.
+// Une lueur ovale aux bords fondus : centre et rayons en % de l'écran. Elle n'occupe que sa place, pour ménager la carte graphique.
+const lueur = (x, y, rx, ry, rgb, force) => ({
+  css: `radial-gradient(closest-side, rgb(${rgb} / ${force}), rgb(${rgb} / ${force * .62}) 35%, rgb(${rgb} / ${force * .2}) 70%, rgb(${rgb} / 0))`,
+  boite: `${y - ry}% ${100 - x - rx}% ${100 - y - ry}% ${x - rx}%` });
+// Une lame verticale aux bords nets, éclairée de l'intérieur.
+const lame = (x, largeur, css) => ({ css, boite: `0 ${100 - x - largeur}% 0 ${x}%` });
+// Bandes douces et irrégulières, toujours les mêmes : [début, fin, force], étirées de « de » à « a » dans l'unité voulue.
+const bandes = (debut, rgb, liste, force, de = 0, a = 100, unite = '%') => {
+  const place = (v) => `${(de + (v / 100) * (a - de)).toFixed(2)}${unite}`;
+  return { css: `${debut}, ${liste.flatMap(([d, f, k]) => [`rgb(${rgb} / 0) ${place(d)}`, `rgb(${rgb} / ${(k * force).toFixed(3)}) ${place((d + f) / 2)}`, `rgb(${rgb} / 0) ${place(f)}`]).join(', ')})` };
+};
+const PLIS = [[0, 6, .5], [8, 13, .9], [15, 21, .5], [22, 27, 1], [30, 35, .5], [37, 41, .8], [43, 50, .5], [52, 56, .9], [59, 67, .6], [69, 73, 1], [76, 82, .5], [84, 88, .8], [91, 98, .6]];
+const RAIES = [[0, 7, .5], [7, 12, 1], [14, 25, .6], [25, 32, .9], [35, 40, .5], [42, 55, .7], [55, 62, 1], [66, 70, .6], [73, 84, .8], [84, 90, .5], [92, 99, .9]];
+const FILS = [[1, 4, .6], [6, 8, 1], [11, 17, .5], [20, 22, .9], [25, 30, .6], [33, 35, 1], [38, 45, .6], [48, 50, .8], [54, 58, 1], [62, 64, .6], [67, 74, .8], [78, 80, 1], [84, 90, .6], [94, 96, .9]];
 
-// Décors dessinés en CSS, sans image : tous les écrans se posent dessus. « couches » : ce qui bouge par-dessus le fond,
-// chacune entre deux états, en tant de secondes. Rien que transform et opacity, que la carte graphique anime sans redessiner.
-// Des durées sans multiple commun évitent que le mouvement paraisse se répéter. « voile » : ombre fixe posée sur les couches.
+// Décors dessinés en CSS, sans image : tous les écrans se posent dessus. « couches » : ce qui bouge par-dessus le fond.
+// « place » et « force » donnent chacune deux états et le temps, en secondes, pour passer de l'un à l'autre. Rien que transform
+// et opacity, que la carte graphique anime sans redessiner. Des durées sans multiple commun cachent la répétition.
 const DECORS_IMPROJECTOR = {
-  voiles: { nom: 'Voiles bleu-vert', css: 'linear-gradient(90deg, #04664a, #078a63 14%, #06504f 32%, #0b4a86 52%, #062a55 74%, #05403f)',
-    voile: 'linear-gradient(#0004, #0000 40% 60%, #0007)',
+  // Les plis ne bougent presque pas : c'est la lumière qui passe d'un pli à l'autre.
+  voiles: { nom: 'Voiles bleu-vert', css: 'linear-gradient(#000a, #0000 75%), linear-gradient(90deg, #05503a, #064038 11%, #083438 24%, #072c3c 38%, #04223a 52%, #032034 66%, #021e28 82%, #022628)',
     couches: [
-      { css: 'radial-gradient(24% 75% at 22% 75%, #1fe08fb0, #1fe08f00)', de: ['translateX(-9%)', .45], a: ['translateX(11%)', 1], duree: 7 },
-      { css: 'radial-gradient(26% 70% at 52% 70%, #2a8fe6b0, #2a8fe600)', de: ['translateX(11%)', 1], a: ['translateX(-9%)', .5], duree: 9 },
-      { css: 'radial-gradient(18% 80% at 88% 40%, #0fa58a90, #0fa58a00)', de: ['translateX(6%)', .1], a: ['translateX(-8%)', 1], duree: 11 },
-      { css: bandes('linear-gradient(90deg', '90 235 215', REFLETS.map(([d, a, f]) => [d, a, f * .3])), de: ['translateX(-10%)', .5], a: ['translateX(10%)', 1], duree: 13 },
-      { css: bandes('linear-gradient(90deg', '0 12 26', PLIS.map(([d, a, f]) => [d, a, f * .62])), de: ['translateX(8%)', 1], a: ['translateX(-8%)', .8], duree: 10 },
+      { ...lueur(0, 70, 30, 120, '16 112 72', .9), place: ['translateX(-6%)', 'translateX(10%)', 4.4], force: [.5, 1, 2.1] },
+      { ...lueur(16, 96, 22, 80, '26 112 88', .85), place: ['translate(-22%, 6%)', 'translate(24%, -8%)', 4.4], force: [.15, 1, 2.4] },
+      { ...lueur(38, 66, 19, 66, '13 84 108', .85), place: ['translateX(-24%)', 'translateX(20%)', 5.0], force: [.1, 1, 2.3] },
+      { ...lueur(52, 78, 20, 72, '8 58 106', .85), place: ['translateX(22%)', 'translateX(-22%)', 4.5], force: [1, .15, 2.7] },
+      { ...lueur(100, 52, 13, 62, '2 82 84', .75), place: ['translateY(-24%)', 'translateY(24%)', 7.2], force: [.1, 1, 3.9] },
+      { ...bandes('linear-gradient(90deg', '0 10 16', RAIES, .5), place: ['translateX(-.8%)', 'translateX(.8%)', 8.1], force: [.75, 1, 4.4] },
+      { ...bandes('linear-gradient(90deg', '30 130 140', PLIS, .16), place: ['translateX(1.2%)', 'translateX(-1.2%)', 6.7], force: [.2, 1, 3.0] },
     ] },
-  lames: { nom: 'Lames bleues', css: 'linear-gradient(#04203f, #063a70)',
-    voile: 'linear-gradient(#0003, #0000 50%)',
+  // Des lames aux bords nets se balancent, chacune à sa manière, et la lumière monte et descend à l'intérieur.
+  lames: { nom: 'Lames bleues', css: 'linear-gradient(#0009, #0000 85%), linear-gradient(90deg, #011222, #021728 14%, #021a2c 34%, #021a30 45%, #042a42 56%, #042840 75%, #04203a)',
     couches: [
-      { css: 'radial-gradient(22% 48% at 28% 84%, #12b4f5d0, #12b4f500)', de: ['translate(-7%, 5%)', .5], a: ['translate(8%, -5%)', 1], duree: 5 },
-      { css: 'radial-gradient(26% 42% at 70% 86%, #1787dcd0, #1787dc00)', de: ['translate(8%, -4%)', 1], a: ['translate(-8%, 6%)', .45], duree: 7 },
-      { css: bandes('linear-gradient(90deg', '60 170 240', LAMES.map(([d, a, f]) => [d, a, f * .3]), true), de: ['translateX(-10%)', .6], a: ['translateX(10%)', 1], duree: 13 },
-      { css: bandes('linear-gradient(90deg', '0 12 34', PLIS.map(([d, a, f]) => [d, a, f * .5]), true), de: ['translateX(9%)', 1], a: ['translateX(-9%)', .75], duree: 17 },
+      { ...lame(14, 22, 'linear-gradient(90deg, #0000 69%, #00142a55 69%), linear-gradient(#03203a00 8%, #042c4a 45%, #064a68 78%, #05405f)'), place: ['translateX(-14%)', 'translateX(16%)', 3.6], force: [.7, 1, 1.4] },
+      { ...lueur(24, 80, 11, 34, '6 98 92', .85), place: ['translate(-20%, 16%)', 'translate(12%, -16%)', 3.6], force: [.1, 1, 1.0] },
+      { ...lame(10.5, 2, 'linear-gradient(#0a4a6800 10%, #0a5a78aa 85%)'), place: ['translateX(0%)', 'translateX(620%)', 3.5], force: [.5, 1, 1.7] },
+      { ...lame(55, 12, 'linear-gradient(#0b4f7000 15%, #0a4a6a80 80%)'), place: ['translateX(12%)', 'translateX(-22%)', 3.2], force: [.45, 1, 1.6] },
+      { ...lueur(62, 84, 15, 38, '10 88 102', .55), place: ['translateX(-22%)', 'translateX(18%)', 4.5], force: [.15, 1, 1.3] },
+      { ...lueur(87, 78, 14, 44, '10 82 92', .6), place: ['translateY(12%)', 'translateY(-20%)', 3.9], force: [.05, 1, 1.9] },
+      { ...lame(77, .8, '#010f2088'), place: ['translateX(-500%)', 'translateX(700%)', 2.7], force: [.8, 1, 3.7] },
+      { ...lame(92, 4, '#010f2066'), place: ['translateX(-30%)', 'translateX(50%)', 4.4], force: [.7, 1, 3.7] },
     ] },
-  abysses: { nom: 'Abysses', css: 'radial-gradient(90% 90% at 75% 10%, #1b6796, #0b3560 55%, #04142b)',
-    voile: 'radial-gradient(90% 120% at 0 100%, #020a14, #0000 70%)',
+  // Des rayons partent d'un point au-dessus de l'écran, à gauche ; ils s'allument et s'éteignent plus qu'ils ne tournent.
+  abysses: { nom: 'Abysses', css: 'radial-gradient(70% 90% at 0 100%, #01060a, #01060a00), linear-gradient(90deg, #04141f, #081e2c 20%, #0f2836 40%, #1c3a48 62%, #243f4a 80%, #1a3444)',
+    voile: 'radial-gradient(38% 42% at 104% 108%, #03143acc, #03143a00), radial-gradient(45% 75% at 0 100%, #000c, #0000)',
     couches: [
-      { css: 'radial-gradient(34% 44% at 66% 62%, #2f9fe0a0, #2f9fe000)', de: ['translate(-8%, 6%)', .4], a: ['translate(8%, -6%)', 1], duree: 8 },
-      { css: RAYONS('120 210 250', .42, 0), pivot: '84% -6%', de: ['rotate(-5deg)', .55], a: ['rotate(6deg)', 1], duree: 11 },
-      { css: RAYONS('150 230 255', .3, 5), pivot: '84% -6%', de: ['rotate(7deg)', 1], a: ['rotate(-6deg)', .4], duree: 7 },
-      { css: RAYONS('2 16 40', .7, 2), pivot: '84% -6%', de: ['rotate(-4deg)', 1], a: ['rotate(5deg)', .7], duree: 13 },
+      { ...lueur(70, 58, 34, 60, '62 98 92', .6), place: ['translate(-10%, 5%)', 'translate(10%, -7%)', 5.0], force: [.3, 1, 2.7] },
+      { ...lueur(46, 78, 22, 55, '14 58 104', .7), place: ['translateX(-18%)', 'translateX(18%)', 5.8], force: [1, .1, 3.2] },
+      { ...lueur(14, 45, 14, 55, '10 56 62', .65), place: ['translateX(-20%)', 'translateX(24%)', 6.1], force: [.05, 1, 3.6] },
+      { ...bandes('conic-gradient(from 116deg at 27% -31%', '2 12 34', RAIES, .5, 0, 74, 'deg'), pivot: '27% -31%', place: ['rotate(-1.2deg)', 'rotate(1.6deg)', 6.7], force: [.35, 1, 2.7] },
+      { ...bandes('conic-gradient(from 104deg at 27% -31%', '96 138 136', RAIES, .24, 0, 72, 'deg'), pivot: '27% -31%', place: ['rotate(1.6deg)', 'rotate(-1.6deg)', 6.1], force: [.2, 1, 2.3] },
+      { ...bandes('conic-gradient(from 118deg at 27% -31%', '2 14 40', PLIS, .34, 0, 58, 'deg'), pivot: '27% -31%', place: ['rotate(-1.8deg)', 'rotate(1.4deg)', 7.6], force: [1, .1, 3.2] },
     ] },
-  braises: { nom: 'Braises', css: 'linear-gradient(200deg, #0d0614, #2b0b0c 40%, #7a1a08 85%)',
+  // Un foyer presque immobile, de grandes courbes qui glissent doucement, et des reflets qui les traversent.
+  braises: { nom: 'Braises', css: 'linear-gradient(180deg, #06030c, #0a0408e8 16%, #0a0408a0 38%, #0a040800 66%), linear-gradient(90deg, #760f03, #641204 30%, #571408 55%, #470e09 80%, #350b0a)',
+    voile: 'linear-gradient(90deg, #14020000 55%, #140200b8 82%) 0 100% / 100% 16% no-repeat',
     couches: [
-      { css: 'radial-gradient(48% 34% at 30% 82%, #d8340ec0, #d8340e00)', de: ['translateX(-7%)', .5], a: ['translateX(8%)', 1], duree: 7 },
-      { css: 'radial-gradient(32% 20% at 46% 82%, #ffb347d0, #f0701a80 45%, #f0701a00)', de: ['translateX(-9%) rotate(-3deg) scale(.95, .8)', .7], a: ['translateX(7%) rotate(-7deg) scale(1.15, 1.2)', 1], duree: 5 },
-      { css: bandes('linear-gradient(-152deg', '255 120 50', REFLETS.map(([d, a, f]) => [d, a, f * .24])), de: ['translate(-4%, -8%)', .4], a: ['translate(4%, 8%)', 1], duree: 11 },
-      { css: bandes('linear-gradient(-158deg', '14 3 8', PLIS.map(([d, a, f]) => [d, a, f * .55])), de: ['translate(3%, 9%)', 1], a: ['translate(-3%, -9%)', .75], duree: 13 },
+      { ...lueur(4, 95, 60, 26, '150 76 12', 1), place: ['translateX(-3%)', 'translateX(4%)', 5.4], force: [.8, 1, 2.7] },
+      { ...lueur(43, 80, 46, 23, '158 82 24', 1), place: ['translateX(-3%) rotate(-7deg)', 'translateX(4%) rotate(-8deg)', 6.1], force: [.75, 1, 2.3] },
+      { ...bandes('radial-gradient(circle at 149% -445%', '8 4 2', RAIES, .6, 338, 408, 'vw'), place: ['translate(-.8%, -1.2%)', 'translate(.8%, 1.2%)', 5.8], force: [.6, 1, 2.4] },
+      { ...bandes('radial-gradient(circle at 149% -445%', '150 50 34', FILS, .2, 344, 424, 'vw'), place: ['translate(.8%, 1.4%)', 'translate(-.8%, -1.4%)', 6.6], force: [.3, 1, 2.7] },
+      { ...lueur(39, 81, 32, 20, '142 128 102', 1), place: ['translateX(-4%) rotate(-7deg)', 'translateX(6%) rotate(-9deg)', 4.5], force: [.85, 1, 1.7] },
+      { ...lueur(50, 34, 5, 46, '8 3 3', .8), place: ['translateX(-160%) rotate(28deg)', 'translateX(170%) rotate(28deg)', 3.9], force: [.2, 1, 2.0] },
+      { ...lueur(57, 36, 4, 46, '130 44 34', .55), place: ['translateX(-220%) rotate(28deg)', 'translateX(150%) rotate(28deg)', 3.9], force: [.15, 1, 1.7] },
+      { ...lueur(66, 32, 5, 42, '8 3 3', .75), place: ['translateX(120%) rotate(28deg)', 'translateX(-180%) rotate(28deg)', 5.3], force: [1, .2, 2.3] },
     ] },
   rideau: { nom: 'Rideau de scène', css: `radial-gradient(70% 90% at 55% 45%, #0000, #000b), linear-gradient(#000a, #0000 30% 78%, #000c 86%), repeating-linear-gradient(90deg, #2a0004 0, #8d0713 1.1%, #b01220 1.7%, #5a040c 2.6%, #1d0003 3.4%, #7a0611 4.6%, #3a0207 5.9%)` },
   halos: { nom: 'Halos gris', css: `radial-gradient(32% 60% at 15% 0, #8d9393, #0000), radial-gradient(32% 60% at 85% 0, #8d9393, #0000), radial-gradient(35% 35% at 50% 105%, #7d8383, #0000), linear-gradient(#363a3a, #2b2f2f)` },

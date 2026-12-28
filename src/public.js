@@ -31,16 +31,40 @@ function appliquerTheme(theme) {
   }
 }
 
-// Le décor suit l'heure de la page : il continue son mouvement d'un écran à l'autre.
-function dessinDecor(theme, mobile) {
+// Écarte ou rapproche les deux états d'un mouvement, sans déplacer son milieu.
+function etats(a, b, ampleur) {
+  const [x, y] = [a, b].map((t) => String(t).match(NOMBRE).map(Number));
+  const ecarter = (texte, de, vers) => {
+    let n = 0;
+    return String(texte).replace(NOMBRE, () => { const [u, v] = [de[n], vers[n]]; n += 1; return ((u + v) / 2 + ((u - v) / 2) * ampleur).toFixed(3); });
+  };
+  return [ecarter(a, x, y), ecarter(b, y, x)];
+}
+const NOMBRE = /-?\d*\.?\d+/g;
+
+// L'horloge du décor avance d'un écran à l'autre ; un changement de vitesse ne la fait pas sauter.
+const horlogeDecor = { temps: 0, heure: 0, vitesse: 1 };
+function tempsDecor(vitesse) {
+  const heure = performance.now();
+  horlogeDecor.temps += (heure - horlogeDecor.heure) * horlogeDecor.vitesse;
+  Object.assign(horlogeDecor, { heure, vitesse });
+  return horlogeDecor.temps;
+}
+
+function dessinDecor(match) {
+  const { theme } = match;
   const { css, couches = [] } = DECORS[theme.image ? 'aucun' : theme.decor] || DECORS.aucun;
   if (!css) return null;
+  const [vitesse, ampleur, lumiere] = Object.keys(REGLAGES_FOND).map((cle) => reglageFond(match, cle));
   const decor = element('div', 'decor');
-  decor.classList.toggle('mobile', mobile);
-  decor.style.setProperty('--phase', `${-Math.round(performance.now())}ms`);
-  for (const { css: fond, pivot = '50% 50%', de, a, duree } of couches) {
+  decor.classList.toggle('mobile', match.animerFond !== false);
+  decor.style.setProperty('--phase', `${-Math.round(tempsDecor(vitesse) / vitesse)}ms`);
+  if (couches.length && lumiere !== 1) decor.style.filter = `brightness(${lumiere})`;
+  for (const { css: fond, boite = '-15%', pivot = '50% 50%', place, force } of couches) {
     const couche = element('i');
-    const valeurs = { '--couche': fond, '--pivot': pivot, '--de': de[0], '--opacite-de': de[1], '--a': a[0], '--opacite-a': a[1], '--duree': `${duree}s` };
+    const [de, a] = etats(place[0], place[1], ampleur);
+    const [faible, forte] = etats(force[0], force[1], ampleur);
+    const valeurs = { inset: boite, '--couche': fond, '--pivot': pivot, '--de': de, '--a': a, '--balancement': `${place[2] / vitesse}s`, '--faible': faible, '--forte': forte, '--souffle': `${force[2] / vitesse}s` };
     for (const [nom, valeur] of Object.entries(valeurs)) couche.style.setProperty(nom, valeur);
     decor.append(couche);
   }
@@ -514,7 +538,7 @@ function construire({ match, scene }) {
   appliquerTheme(match.theme);
   const nouvelle = SCENES[scene.type](match, scene);
   nouvelle.classList.add('scene', scene.type);
-  const decor = nouvelle.classList.contains('noir') ? null : dessinDecor(match.theme, match.animerFond !== false);
+  const decor = nouvelle.classList.contains('noir') ? null : dessinDecor(match);
   if (decor) nouvelle.append(decor);
   return nouvelle;
 }

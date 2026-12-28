@@ -22,6 +22,9 @@ function matchNeuf() {
     apparition: 'montee',
     vitesse: 1,
     animerFond: true,
+    vitesseFond: 1,
+    ampleurFond: 1,
+    lumiereFond: 1,
     etapesMasquees: [],
     cadrer: true,
     annulation: 'carton',
@@ -1079,6 +1082,24 @@ function dessinerVitesse() {
   $('vitesse-valeur').textContent = vitesse === 1 ? 'Normale' : `${Math.round(vitesse * 100)} %`;
 }
 
+// Vitesse et ampleur n'ont de sens que si le fond bouge ; la luminosité reste réglable.
+function dessinerFond() {
+  $('animer-fond').checked = match.animerFond !== false;
+  const lignes = Object.entries(REGLAGES_FOND).filter(([cle]) => cle === 'lumiereFond' || match.animerFond !== false).map(([cle, { nom, moins, plus, min, max }]) => {
+    const valeur = creer('output', {});
+    const curseur = creer('input', { type: 'range', id: cle, min: min * 100, max: max * 100, step: 5, value: reglageFond(match, cle) * 100 });
+    const dire = () => { valeur.textContent = Number(curseur.value) === 100 ? "Comme Improjector" : `${curseur.value} %`; };
+    curseur.oninput = () => { match[cle] = curseur.value / 100; dire(); retablir.hidden = fondDOrigine(); modifie(); };
+    dire();
+    return creer('div', {}, creer('div', { className: 'intitule' }, creer('label', { htmlFor: cle, textContent: nom }), valeur),
+      creer('div', { className: 'vitesse' }, creer('span', { textContent: moins }), curseur, creer('span', { textContent: plus })));
+  });
+  const retablir = creer('button', { type: 'button', className: 'discret', textContent: 'Revenir aux réglages d\'Improjector', hidden: fondDOrigine(),
+    onclick: () => { for (const cle of Object.keys(REGLAGES_FOND)) match[cle] = 1; dessinerFond(); modifie(); } });
+  $('reglages-fond').replaceChildren(...lignes, retablir);
+}
+const fondDOrigine = () => Object.keys(REGLAGES_FOND).every((cle) => reglageFond(match, cle) === 1);
+
 function majCarton() { $('texte-carton').hidden = match.annulation !== 'carton'; }
 
 function dessinerMatch() {
@@ -1090,7 +1111,7 @@ function dessinerMatch() {
   $('apparition').value = match.apparition;
   dessinerVitesse();
   $('cadrer').checked = match.cadrer !== false;
-  $('animer-fond').checked = match.animerFond !== false;
+  dessinerFond();
   $('logo').textContent = match.logo ? 'Changer le logo' : 'Ajouter un logo';
   $('logo-retirer').hidden = !match.logo;
   dessinerTaillesLogos();
@@ -1245,7 +1266,7 @@ $('ajouter').onclick = () => {
 $('apparition').append(...Object.entries(APPARITIONS).map(([cle, nom]) => new Option(nom, cle)));
 $('fin-remise').append(...Object.entries(FINS).map(([cle, nom]) => new Option(nom, cle)));
 $('fin-remise').onchange = () => { match.fin = $('fin-remise').value; dessinerFin(); modifie(); choisirVue('fin'); };
-$('animer-fond').onchange = () => { match.animerFond = $('animer-fond').checked; modifie(); };
+$('animer-fond').onchange = () => { match.animerFond = $('animer-fond').checked; dessinerFond(); modifie(); };
 $('cadrer').onchange = () => { match.cadrer = $('cadrer').checked; modifie(); };
 $('apparition').onchange = () => { match.apparition = $('apparition').value; modifie(); essayerApparition(); };
 $('vitesse').oninput = () => { match.vitesse = $('vitesse').value / 100; dessinerVitesse(); modifie(); };

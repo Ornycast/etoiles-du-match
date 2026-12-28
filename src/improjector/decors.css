@@ -14,11 +14,12 @@
 /* Le décor passe sous tous les écrans ; les couleurs d'équipe deviennent des panneaux posés dessus. */
 .decor { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: var(--decor); }
 .decor::after { content: ''; position: absolute; inset: 0; background: var(--voile); }
-/* Les couches débordent de l'écran, pour que leurs bords ne se voient jamais pendant le mouvement.
+/* Les grandes couches débordent de l'écran, pour que leurs bords ne se voient jamais pendant le mouvement.
    Ce mouvement ne suit pas « Effets d'animation » de Windows : c'est le réglage « Animer le fond » qui l'arrête. */
-.decor i { position: absolute; inset: -15%; background: var(--couche); transform-origin: var(--pivot); transform: var(--de); opacity: var(--opacite-de); }
-.decor.mobile i { animation: decor var(--duree) var(--phase, 0s) ease-in-out infinite alternate; will-change: transform, opacity; }
-@keyframes decor { from { transform: var(--de); opacity: var(--opacite-de); } to { transform: var(--a); opacity: var(--opacite-a); } }
+.decor i { position: absolute; background: var(--couche); transform-origin: var(--pivot); transform: var(--de); opacity: var(--forte); }
+.decor.mobile i { animation: balancement var(--balancement) var(--phase, 0s) ease-in-out infinite alternate, souffle var(--souffle) var(--phase, 0s) ease-in-out infinite alternate; will-change: transform, opacity; }
+@keyframes balancement { from { transform: var(--de); } to { transform: var(--a); } }
+@keyframes souffle { from { opacity: var(--faible); } to { opacity: var(--forte); } }
 
 [data-decor] :is(.camp, .joueurs, .bande, .identite) { box-shadow: 0 calc(.5 * var(--u)) calc(2 * var(--u)) #0009; }
 [data-decor][data-motif=uni] :is(.camp, .joueurs, .bande, .identite) { background-image: linear-gradient(#fff2, #0000 45%, #0003); }

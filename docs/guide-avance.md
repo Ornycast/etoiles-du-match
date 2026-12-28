@@ -79,7 +79,7 @@ Les options avancées changent tous les textes des écrans de vote.
 
 Choisissez un thème et la manière dont les cartes arrivent. **Essayer** joue l’animation dans l’aperçu seulement.
 
-**Animer le fond.** Les thèmes Standard, Abysses, Inferno et Sport ont un fond en mouvement. Décochez la case si l’ordinateur a du mal à suivre. Elle agit même si les effets d’animation de Windows sont désactivés.
+**Animer le fond.** Les thèmes Standard, Abysses, Inferno et Sport ont un fond en mouvement. Décochez la case si l’ordinateur a du mal à suivre. Trois curseurs règlent la vitesse, l’ampleur du mouvement et la luminosité ; au départ, le fond ressemble à celui d’Improjector. La case agit même si les effets d’animation de Windows sont désactivés.
 
 **Vitesse des transitions.** Le curseur ralentit ou accélère tous les changements d’écran. Il ne change pas la durée du vote.
 
