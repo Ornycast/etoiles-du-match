@@ -1,9 +1,9 @@
 // Étapes de la cérémonie que l'on peut désactiver : « Suivant » les saute et le déroulé ne les propose plus.
-// L'écran d'attente reste toujours là, c'est le point de départ et de repli.
+// Le départ et le repli se font sur la première étape gardée (voir premiereScene).
 let etapeSuivie = null; // l'étape regardée dans l'aperçu : { vue, etoile, equipe }
 
 function etapesReglables() {
-  const liste = [{ cle: 'ouverture', nom: 'Annonce de la remise', vue: 'ouverture' }];
+  const liste = [{ cle: 'attente', nom: "Écran d'attente", vue: 'attente' }, { cle: 'ouverture', nom: 'Annonce de la remise', vue: 'ouverture' }];
   const ajouterEtoile = (e, i) => {
     const cle = cleEtoile(e);
     if (liste.some((x) => x.cle === cle)) return;
@@ -23,7 +23,10 @@ function etapesReglables() {
 }
 
 function activerEtape(cle, active) {
+  // Tant que la remise n'a pas commencé, l'écran affiché suit la nouvelle première étape.
+  const auDepart = !historique.length && memeScene(scene, premiereScene());
   match.etapesMasquees = match.etapesMasquees.filter((c) => c !== cle).concat(active ? [] : [cle]);
+  if (auDepart && !memeScene(scene, premiereScene())) recommencer();
   dessinerEtapesReglables();
   modifie();
 }
@@ -40,7 +43,7 @@ function dessinerEtapesReglables() {
   if (focus) $('etapes-reglables').querySelector(`[data-reglage-etape="${focus}"]`)?.focus();
 }
 
-// L'étape d'une scène ; l'écran d'attente, le noir et le secours n'en ont pas.
+// L'étape d'une scène ; le noir et le secours n'en ont pas.
 function cleReglage(s) {
   if (s.type === 'annonce') return cleEtoile(match.etoiles[s.etoile]);
   if (s.type === 'revelation') return cleEtoile(match.etoiles[s.etoile]).replace('etoile', 'grand');

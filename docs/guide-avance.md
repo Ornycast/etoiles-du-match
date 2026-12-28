@@ -51,7 +51,7 @@ Dépliez **Site web, réseaux et prochaines dates**. À l’écran, un globe ann
 
 Le titre et le logo du match apparaissent sur l’écran d’attente. L’écran de secours montre le logo, ou le titre s’il n’y a pas de logo. **Effacer les gagnants** prépare une nouvelle remise en gardant tous les réglages.
 
-**Étapes de la cérémonie.** Décochez une étape pour la sauter, par exemple la page d’une troupe ou la mise en grand d’une étoile. L’écran d’attente reste toujours présent.
+**Étapes de la cérémonie.** Décochez une étape pour la sauter, par exemple la page d’une troupe ou la mise en grand d’une étoile. Sans l’écran d’attente, l’écran public s’ouvre directement sur la première étape gardée, en général l’annonce de la remise.
 
 **Fin de la remise.** Choisissez l’écran affiché après le récapitulatif. Il arrive quand vous cliquez sur **Suivant**.
 
@@ -121,7 +121,7 @@ La vérification signale notamment une équipe de moins de 5 ou de plus de 6 per
 
 Rien ne s’enchaîne tout seul, sauf la fin du compte à rebours. Voici l’ordre proposé par **Suivant** :
 
-1. Écran d’attente
+1. Écran d’attente, sauf si vous l’avez décoché dans la rubrique Cérémonie
 2. Annonce de la remise
 3. Étoile de la première équipe, puis de la seconde
 4. Annonce du vote, puis QR code et compte à rebours
