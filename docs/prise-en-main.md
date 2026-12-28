@@ -72,4 +72,4 @@ La cérémonie se termine par le récapitulatif des étoiles. Un écran de fin p
 | [🏠 Page d'accueil](../README.md) | **Prise en main rapide** | [Guide avancé](guide-avance.md) | [Application Android](application-android.md) |
 | --- | --- | --- | --- |
 
-*Guide de la version 1.15. Les équipes et les noms des captures sont fictifs ; la photo d’exemple est un portrait de la NASA, du domaine public.*
+*Guide de la version 1.16. Les équipes et les noms des captures sont fictifs ; la photo d’exemple est un portrait de la NASA, du domaine public.*

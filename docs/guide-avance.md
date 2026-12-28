@@ -93,7 +93,7 @@ Options avancées :
 - **Même taille de visage sur toutes les cartes** : décochez pour revenir au cadrage d’origine.
 - **Animation d’annulation** : carton avec votre message, rembobinage, bug télé, grosse gomme, Ctrl+Z géant, ou discrète.
 
-![Rubrique Apparence : thème, vitesse et options avancées](images/apparence.png)
+![Rubrique Apparence : thème, fond animé, vitesse et options avancées](images/apparence.png)
 
 ## Projection
 
@@ -198,4 +198,4 @@ Le logiciel cherche les nouvelles versions au lancement. Un bandeau propose de t
 | [🏠 Page d'accueil](../README.md) | [Prise en main rapide](prise-en-main.md) | **Guide avancé** | [Application Android](application-android.md) |
 | --- | --- | --- | --- |
 
-*Guide de la version 1.15. Les équipes et les noms des captures sont fictifs ; la photo d’exemple est un portrait de la NASA, du domaine public.*
+*Guide de la version 1.16. Les équipes et les noms des captures sont fictifs ; la photo d’exemple est un portrait de la NASA, du domaine public.*
