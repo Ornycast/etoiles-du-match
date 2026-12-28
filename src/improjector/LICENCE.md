@@ -12,7 +12,7 @@ Les noms et les couleurs des neuf préconfigurations de design, l'esprit de leur
 
 ## Ce qui est modifié
 
-- Les images et les vidéos de fond ne sont pas reprises : les fonds sont redessinés en CSS.
+- Les images et les vidéos de fond ne sont pas reprises : les fonds sont redessinés en CSS. Quatre d'entre eux (Standard, Abysses, Inferno, Sport) bougent, d'après le mouvement des vidéos d'origine.
 - Les polices sont remplacées par des polices libres proches.
 - Certaines couleurs sont éclaircies pour rester lisibles de loin.
 - La mise en page est adaptée aux écrans de remise des étoiles.

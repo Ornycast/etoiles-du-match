@@ -421,8 +421,8 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   await regie.screenshot({ path: path.join(captures, 'fin-reglage.png') });
   // L'écran vide garde le fond du thème, l'écran noir n'en montre rien : ni couleur, ni image, ni décor.
   const fond = (fin, texte) => ecran.waitForFunction(([f, t]) => {
-    const [s, decor] = [getComputedStyle(actuelle), getComputedStyle(actuelle, '::before')];
-    return actuelle.classList.contains(f) && !actuelle.children.length && t === [s.backgroundColor, s.backgroundImage !== 'none', decor.content !== 'none'].join(' ');
+    const [s, decor] = [getComputedStyle(actuelle), actuelle.querySelector(':scope > .decor')];
+    return actuelle.classList.contains(f) && actuelle.children.length === (decor ? 1 : 0) && t === [s.backgroundColor, s.backgroundImage !== 'none', Boolean(decor)].join(' ');
   }, [fin, texte]);
   const essaiFond = '#123456';
   const image = await regie.evaluate(() => match.equipes[1].logo);
@@ -433,6 +433,25 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
     await regie.locator('#fin-remise').selectOption('noir');
     await fond('noir', 'rgb(0, 0, 0) false false');
   }
+  // Un fond animé bouge vraiment, continue d'un écran à l'autre et s'arrête avec sa case.
+  await regie.evaluate(() => { match.fin = 'vide'; prendreTheme({ ...THEMES_IMPROJECTOR[0] }); });
+  await onglet(regie, 'apparence');
+  const couches = () => ecran.evaluate(() => [...actuelle.querySelectorAll('.decor i')].map((c) => getComputedStyle(c).transform).join());
+  const heure = () => ecran.evaluate(() => actuelle.querySelector('.decor i').getAnimations()[0].currentTime);
+  await ecran.waitForFunction(() => actuelle.querySelector('.decor.mobile'));
+  const [placeAvant, heureAvant] = [await couches(), await heure()];
+  await regie.waitForTimeout(500);
+  assert.notEqual(await couches(), placeAvant, 'le fond bouge');
+  await regie.evaluate(() => modifie());
+  await regie.waitForTimeout(500);
+  assert.ok(await heure() > heureAvant, 'le fond ne repart pas du début');
+  await regie.uncheck('#animer-fond');
+  await ecran.waitForFunction(() => actuelle.querySelector('.decor:not(.mobile)'));
+  const fixe = await couches();
+  await regie.waitForTimeout(300);
+  assert.equal(await couches(), fixe, 'le fond est arrêté');
+  await regie.check('#animer-fond');
+  await onglet(regie, 'ceremonie');
   await regie.evaluate(() => { match.theme = { ...THEMES[0] }; modifie(); });
   await regie.locator('#fin-remise').selectOption('aucune');
   await ecran.waitForFunction(() => actuelle.classList.contains('toutes'));

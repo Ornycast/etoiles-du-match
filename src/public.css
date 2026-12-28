@@ -227,7 +227,7 @@ body { font-family: var(--police), sans-serif; font-weight: 700; line-height: 1;
 @keyframes parait { from { opacity: 0; } }
 @keyframes frappe { from { scale: 2.2; opacity: 0; } }
 @keyframes monte { from { translate: 0 60%; opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .anime, .anime *, .designe * { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .anime, .anime :not(.decor *), .designe :not(.decor *) { animation: none !important; } }
 
 /* Animations d'annulation */
 .effet { position: absolute; inset: 0; overflow: hidden; z-index: 5; }

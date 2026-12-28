@@ -12,7 +12,7 @@ function appliquerTheme(theme) {
   racine.dataset.coins = theme.coins;
   racine.dataset.image = theme.image ? 'oui' : 'non';
   const decor = DECORS[theme.image ? 'aucun' : theme.decor] || DECORS.aucun;
-  if (decor.css) racine.dataset.decor = decor.anime ? 'anime' : 'fixe';
+  if (decor.css) racine.dataset.decor = 'oui';
   else delete racine.dataset.decor;
   const valeurs = {
     '--page': theme.fond,
@@ -21,6 +21,7 @@ function appliquerTheme(theme) {
     '--police': police.famille,
     '--k': police.echelle,
     '--decor': decor.css || 'none',
+    '--voile': decor.voile || 'none',
     '--accent': theme.accent,
     '--image': theme.image ? `url("${theme.image}")` : 'none',
   };
@@ -28,6 +29,22 @@ function appliquerTheme(theme) {
   if (!document.fonts.check(`900 20px ${police.famille}`)) {
     Promise.all([900, 700].map((g) => document.fonts.load(`${g} 20px ${police.famille}`))).then(ajusterTout);
   }
+}
+
+// Le décor suit l'heure de la page : il continue son mouvement d'un écran à l'autre.
+function dessinDecor(theme, mobile) {
+  const { css, couches = [] } = DECORS[theme.image ? 'aucun' : theme.decor] || DECORS.aucun;
+  if (!css) return null;
+  const decor = element('div', 'decor');
+  decor.classList.toggle('mobile', mobile);
+  decor.style.setProperty('--phase', `${-Math.round(performance.now())}ms`);
+  for (const { css: fond, pivot = '50% 50%', de, a, duree } of couches) {
+    const couche = element('i');
+    const valeurs = { '--couche': fond, '--pivot': pivot, '--de': de[0], '--opacite-de': de[1], '--a': a[0], '--opacite-a': a[1], '--duree': `${duree}s` };
+    for (const [nom, valeur] of Object.entries(valeurs)) couche.style.setProperty(nom, valeur);
+    decor.append(couche);
+  }
+  return decor;
 }
 
 function element(balise, classe, texte) {
@@ -497,6 +514,8 @@ function construire({ match, scene }) {
   appliquerTheme(match.theme);
   const nouvelle = SCENES[scene.type](match, scene);
   nouvelle.classList.add('scene', scene.type);
+  const decor = nouvelle.classList.contains('noir') ? null : dessinDecor(match.theme, match.animerFond !== false);
+  if (decor) nouvelle.append(decor);
   return nouvelle;
 }
 
@@ -515,8 +534,6 @@ function afficher(envoi) {
   const designe = scene.choisi ? match.etoiles[scene.etoile].joueur : null;
   if (!change && designe && designe !== designation) nouvelle.classList.add('designe');
   designation = designe;
-  // Le décor animé continue son mouvement d'un écran à l'autre.
-  nouvelle.style.setProperty('--phase', `${-Math.round(performance.now() % 60000)}ms`);
   document.body.append(nouvelle);
   actuelle = nouvelle;
   cleActuelle = cle;

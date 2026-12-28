@@ -261,3 +261,4 @@ summary { cursor: pointer; padding: 6px 0; }
 .fichiers button { width: 100%; text-align: left; padding: 6px 10px; }
 .fichiers :is(span, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fichiers small { color: var(--second); font-size: 13px; }
+#fond-anime { margin-top: 10px; }

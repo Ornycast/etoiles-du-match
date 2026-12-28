@@ -21,6 +21,7 @@ function matchNeuf() {
     texteSousFin: '',
     apparition: 'montee',
     vitesse: 1,
+    animerFond: true,
     etapesMasquees: [],
     cadrer: true,
     annulation: 'carton',
@@ -447,6 +448,7 @@ function contraste(a, b) {
 function majLisibilite() {
   const e = $('theme').querySelector('.erreur');
   if (e) e.hidden = contraste(match.theme.fond, match.theme.texte) >= 4.5;
+  $('fond-anime').hidden = Boolean(match.theme.image) || !DECORS[match.theme.decor].couches;
 }
 
 function prendreTheme(theme) {
@@ -1088,6 +1090,7 @@ function dessinerMatch() {
   $('apparition').value = match.apparition;
   dessinerVitesse();
   $('cadrer').checked = match.cadrer !== false;
+  $('animer-fond').checked = match.animerFond !== false;
   $('logo').textContent = match.logo ? 'Changer le logo' : 'Ajouter un logo';
   $('logo-retirer').hidden = !match.logo;
   dessinerTaillesLogos();
@@ -1242,6 +1245,7 @@ $('ajouter').onclick = () => {
 $('apparition').append(...Object.entries(APPARITIONS).map(([cle, nom]) => new Option(nom, cle)));
 $('fin-remise').append(...Object.entries(FINS).map(([cle, nom]) => new Option(nom, cle)));
 $('fin-remise').onchange = () => { match.fin = $('fin-remise').value; dessinerFin(); modifie(); choisirVue('fin'); };
+$('animer-fond').onchange = () => { match.animerFond = $('animer-fond').checked; modifie(); };
 $('cadrer').onchange = () => { match.cadrer = $('cadrer').checked; modifie(); };
 $('apparition').onchange = () => { match.apparition = $('apparition').value; modifie(); essayerApparition(); };
 $('vitesse').oninput = () => { match.vitesse = $('vitesse').value / 100; dessinerVitesse(); modifie(); };

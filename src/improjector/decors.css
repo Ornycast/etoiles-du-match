@@ -12,10 +12,13 @@
 @font-face { font-family: Grotesque; src: url(../polices/grotesque-700.woff2); font-weight: 700; }
 
 /* Le décor passe sous tous les écrans ; les couleurs d'équipe deviennent des panneaux posés dessus. */
-[data-decor] .scene:not(.noir)::before { content: ''; position: absolute; inset: -10%; z-index: -1; background: var(--decor); }
-[data-decor=anime] .scene::before { animation: derive 30s var(--phase, 0s) ease-in-out infinite alternate; }
-@keyframes derive { from { transform: translate(-7%, 2%) scale(1.05); } to { transform: translate(7%, -2%) scale(1.15); } }
-@media (prefers-reduced-motion: reduce) { [data-decor] .scene::before { animation: none; } }
+.decor { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: var(--decor); }
+.decor::after { content: ''; position: absolute; inset: 0; background: var(--voile); }
+/* Les couches débordent de l'écran, pour que leurs bords ne se voient jamais pendant le mouvement.
+   Ce mouvement ne suit pas « Effets d'animation » de Windows : c'est le réglage « Animer le fond » qui l'arrête. */
+.decor i { position: absolute; inset: -15%; background: var(--couche); transform-origin: var(--pivot); transform: var(--de); opacity: var(--opacite-de); }
+.decor.mobile i { animation: decor var(--duree) var(--phase, 0s) ease-in-out infinite alternate; will-change: transform, opacity; }
+@keyframes decor { from { transform: var(--de); opacity: var(--opacite-de); } to { transform: var(--a); opacity: var(--opacite-a); } }
 
 [data-decor] :is(.camp, .joueurs, .bande, .identite) { box-shadow: 0 calc(.5 * var(--u)) calc(2 * var(--u)) #0009; }
 [data-decor][data-motif=uni] :is(.camp, .joueurs, .bande, .identite) { background-image: linear-gradient(#fff2, #0000 45%, #0003); }
@@ -31,7 +34,7 @@
 [data-decor] .formation .camps { padding: 0 calc(2.5 * var(--u)) calc(2.5 * var(--u)); gap: calc(2 * var(--u)); }
 [data-decor] .formation .joueurs + .joueurs { border-left: 0; }
 
-[data-decor] .scene.revelation:not(.noir)::before { background: linear-gradient(100deg, var(--fond) 10%, color-mix(in srgb, var(--fond) 78%, transparent)), var(--decor); }
+.revelation > .decor::after { background: linear-gradient(100deg, var(--fond) 10%, color-mix(in srgb, var(--fond) 78%, transparent)), var(--voile); }
 
 [data-decor] .toutes { padding: calc(2.5 * var(--u)); gap: calc(1.5 * var(--u)); }
 [data-decor] .bande + .bande { border-top: 0; }
