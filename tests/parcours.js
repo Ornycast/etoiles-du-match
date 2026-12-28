@@ -397,6 +397,40 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   await regie.evaluate(() => inverserEquipes());
   assert.deepEqual(await regie.evaluate(() => [...match.etapesMasquees].sort()), ['avant-vote', 'etoile-1', 'etoile-public', 'grand-1', 'ouverture', 'toutes'], 'les étapes suivent leur équipe');
   await regie.evaluate((avant) => { inverserEquipes(); match.etapesMasquees = []; [match.equipes, match.etoiles] = JSON.parse(avant); dessinerEtoiles(); modifie(); }, depart);
+  // Sans écran d'attente, la remise commence, et recommence, sur la première étape gardée.
+  await onglet(regie, 'ceremonie');
+  await regie.evaluate(() => { recommencer(); modifie(); });
+  await cocher('attente', false);
+  await ecran.waitForFunction(() => actuelle.classList.contains('ouverture'));
+  await regie.screenshot({ path: path.join(captures, 'sans-attente.png') });
+  const sansAttente = await chemin();
+  assert.equal(sansAttente.proposees[0], 'ouverture');
+  assert.equal(sansAttente.suite[0], 'annonce0');
+  assert.equal(await regie.evaluate(() => scene.type), 'ouverture', 'le filage finit sur la première étape');
+  await onglet(regie, 'ceremonie');
+  await cocher('ouverture', false);
+  await ecran.waitForFunction(() => actuelle.classList.contains('formation'));
+  assert.equal((await chemin()).suite[0], 'annonce0!');
+  // Tout est décoché : le vote ne démarre pas tout seul, l'écran d'attente reste le dernier recours.
+  assert.deepEqual(await regie.evaluate(() => {
+    const [avant, texte] = [match.etapesMasquees, JSON.stringify([match.etoiles, match.vote])];
+    match.etapesMasquees = etapesReglables().map((e) => e.cle).filter((c) => c !== 'vote');
+    match.vote = 'forms.gle/exemple';
+    recommencer();
+    const vote = scene.type;
+    match.etapesMasquees = etapesReglables().map((e) => e.cle);
+    recommencer();
+    const rien = scene.type;
+    match.etapesMasquees = avant;
+    [match.etoiles, match.vote] = JSON.parse(texte);
+    recommencer();
+    modifie();
+    return [vote, rien, scene.type];
+  }), ['attente', 'attente', 'annonce']);
+  await onglet(regie, 'ceremonie');
+  await cocher('ouverture', true);
+  await cocher('attente', true);
+  await ecran.waitForFunction(() => actuelle.classList.contains('attente'));
   // Fin de la remise : trois écrans au choix après le récapitulatif, dans l'ordre demandé.
   await onglet(regie, 'ceremonie');
   assert.deepEqual(await regie.locator('#fin-remise option').allTextContents(), ['Liens et réseaux des deux équipes', 'Message personnalisé', 'Écran vide, avec le fond du thème', 'Écran noir', "Pas d'écran de fin"]);

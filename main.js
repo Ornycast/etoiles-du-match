@@ -74,8 +74,15 @@ function informer() {
 }
 
 const fichierReglages = () => path.join(dossier(), 'reglages.json');
-function lireEcranChoisi() {
-  try { ecranChoisi = JSON.parse(fs.readFileSync(fichierReglages(), 'utf8')).ecran ?? null; } catch { ecranChoisi = null; }
+let dossierPhotos = null;
+function lireReglages() {
+  let lus = null;
+  try { lus = JSON.parse(fs.readFileSync(fichierReglages(), 'utf8')); } catch {}
+  ecranChoisi = lus?.ecran ?? null;
+  dossierPhotos = typeof lus?.dossierPhotos === 'string' ? lus.dossierPhotos : null;
+}
+function garderReglages() {
+  try { fs.writeFileSync(fichierReglages(), JSON.stringify({ ecran: ecranChoisi, dossierPhotos })); } catch {}
 }
 
 // Un grand numéro sur chaque écran, le même que dans la liste.
@@ -253,14 +260,31 @@ ipcMain.on('enregistrer', (evt, match, nonEnregistre) => {
   }
 });
 
+// Le dossier de la dernière image choisie, sinon « Images ».
+// Une clé retirée ou un lecteur réseau absent peut tarder à répondre : on n'attend pas plus de 2 secondes.
+async function dossierDeDepart() {
+  if (dossierPhotos) {
+    const present = await Promise.race([
+      fs.promises.stat(dossierPhotos).then((d) => d.isDirectory(), () => false),
+      new Promise((ok) => { setTimeout(ok, 2000, false); }),
+    ]);
+    if (present) return dossierPhotos;
+  }
+  try { return app.getPath('pictures'); } catch { return undefined; }
+}
+
 ipcMain.handle('choisir-image', async () => {
+  const depart = await dossierDeDepart();
   const choix = await dialog.showOpenDialog(regie, {
     title: 'Choisir une image',
+    defaultPath: depart,
     properties: ['openFile'],
     filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'jfif', 'png', 'webp', 'avif', 'bmp', 'gif', 'svg'] }],
   });
   if (choix.canceled) return null;
   const source = choix.filePaths[0];
+  dossierPhotos = path.dirname(source);
+  garderReglages();
   // Copie dans l'application : la photo reste disponible si l'original est déplacé.
   return rangerImage(await fs.promises.readFile(source), path.extname(source).toLowerCase());
 });
@@ -324,7 +348,7 @@ ipcMain.on('ouvrir-public', ouvrirPublic);
 ipcMain.on('fermer-public', fermerPublic);
 ipcMain.on('choisir-ecran', (_evt, id) => {
   ecranChoisi = id;
-  try { fs.writeFileSync(fichierReglages(), JSON.stringify({ ecran: id })); } catch {}
+  garderReglages();
   if (ecranPublic) ouvrirPublic();
   else informer();
 });
@@ -358,7 +382,7 @@ app.whenReady().then(() => {
   detourage.installer();
   fichier.installer(() => regie, ipcMain, lireTravail);
   miseAJour.nettoyer();
-  lireEcranChoisi();
+  lireReglages();
   if (MAC) menuMac();
   ouvrirRegie();
   screen.on('display-added', changementEcrans);

@@ -179,13 +179,19 @@ function apresAnnonce({ etoile, choisi }) {
   return presentee && !choisi ? { type: 'annonce', etoile, choisi: true } : { type: 'revelation', etoile };
 }
 
+// La première étape gardée. Le vote n'en est jamais une : son compte à rebours partirait tout seul.
+function premiereScene() {
+  const premiere = etapes().find(({ scene: s, bloque }) => sceneActive(s) && !bloque);
+  return premiere && premiere.scene.type !== 'vote' ? premiere.scene : { type: 'attente' };
+}
+
 function recommencer() {
-  scene = { type: 'attente' };
   avantNoir = null;
   historique = [];
   remises = new Set();
   vues = new Set();
   voteEnCours = null;
+  entrer(premiereScene());
 }
 
 function nomScene(s) {
@@ -206,7 +212,8 @@ function diffuser(options = {}) {
   montrerApercu(vueApercu() ? {} : options);
 }
 
-function montrer(nouvelle, options) {
+// Change de scène et retient ce qui a été montré, sans rien envoyer à l'écran.
+function entrer(nouvelle) {
   scene = nouvelle;
   if (scene.type === 'attente') vues = new Set();
   if (['attente', 'ouverture', 'avant-vote'].includes(scene.type)) voteEnCours = null;
@@ -221,6 +228,10 @@ function montrer(nouvelle, options) {
   if (scene.type === 'annonce' && scene.choisi && !miseEnGrand(scene.etoile)) remises.add(scene.etoile);
   if (scene.type === 'troupe') remises.add('troupes');
   if (scene.type === 'revelation') remises.add(scene.etoile);
+}
+
+function montrer(nouvelle, options) {
+  entrer(nouvelle);
   // L'onglet de l'étoile présentée s'ouvre tout seul.
   const suivie = scene.etoile ?? (scene.type.endsWith('vote') ? match.etoiles.findIndex((e) => e.de === 'public') : -1);
   if (suivie >= 0) ongletActif.etoiles = `etoile${suivie}`;
@@ -320,11 +331,11 @@ function encoreValable(s) {
 // Écran de fin retiré pendant qu'il est affiché : le récapitulatif revient.
 function repli(s) {
   if (s.type === 'fin' && encoreValable({ type: 'toutes' })) return { type: 'toutes' };
-  return s.type === 'annonce' && s.etoile < match.etoiles.length ? { type: 'annonce', etoile: s.etoile } : { type: 'attente' };
+  return s.type === 'annonce' && s.etoile < match.etoiles.length ? { type: 'annonce', etoile: s.etoile } : premiereScene();
 }
 
 function modifie() {
-  // L'étoile affichée vient d'être vidée ou supprimée : retour à l'attente.
+  // L'étoile affichée vient d'être vidée ou supprimée : retour au début.
   if (!encoreValable(scene)) scene = repli(scene);
   if (avantNoir && !encoreValable(avantNoir)) avantNoir = repli(avantNoir);
   diffuser();
@@ -1009,7 +1020,7 @@ function designer(i, id) {
 // La troupe ne donne finalement pas cette étoile, ou elle sera remise plus tard.
 function passerEtoile() {
   remises.add(scene.etoile);
-  aller(suivante(true) || { type: 'attente' });
+  aller(suivante(true) || premiereScene());
 }
 
 function boutonJoueur(etoile, i, joueur) {
@@ -1318,6 +1329,7 @@ async function demarrer() {
   if (match.etoiles.some((_, i) => remise(i))) {
     avertir('Les gagnants de la dernière remise ont été effacés.', effacerGagnants(), 'Les reprendre', 20000);
   }
+  recommencer();
   dessinerMatch();
   dessinerEquipes();
   dessinerEtoiles();
