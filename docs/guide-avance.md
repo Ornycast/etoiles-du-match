@@ -32,6 +32,8 @@ Chaque rubrique de **Réglages** montre l’essentiel. Les réglages rares sont 
 
 Le logiciel lit les images JPG, PNG, WebP, AVIF, BMP, GIF et SVG. Il ne lit ni le HEIC des iPhone ni le TIFF : convertissez-les en JPG. Un PNG déjà détouré garde sa découpe.
 
+La fenêtre de choix d’une image s’ouvre dans le dossier de la dernière image choisie, même après un redémarrage. Si ce dossier n’existe plus, elle s’ouvre dans **Images**.
+
 Le détourage et la recherche du visage se font sur l’ordinateur, sans internet. Pour corriger une photo, cliquez dessus :
 
 - **Retirer le fond** : décochez la case pour garder la photo d’origine.
