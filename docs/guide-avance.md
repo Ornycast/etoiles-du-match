@@ -8,7 +8,7 @@
 - [Vote du public](#vote-du-public)
 - [Apparence](#apparence)
 - [Projection](#projection)
-- [Vérifier et filage](#vérifier-et-filage)
+- [À vérifier et filage](#à-vérifier-et-filage)
 - [Mode Affichage](#mode-affichage)
 - [Touches et télécommande](#touches-et-télécommande)
 - [Sauvegarde et mises à jour](#sauvegarde-et-mises-à-jour)
@@ -27,6 +27,8 @@ Chaque rubrique de **Réglages** montre l’essentiel. Les réglages rares sont 
 **Couleur.** Cliquez sur le carré de couleur. Le logiciel propose les couleurs du logo, une palette et une pipette.
 
 **Équipes déjà enregistrées.** Les équipes sont gardées d’un match à l’autre. **Changer d’équipe** permet d’en reprendre une ou d’en créer une nouvelle.
+
+**Fond des cartes.** Chaque carte prend la couleur de l’équipe. Pour en changer, cliquez sur le petit carré de couleur à côté de la photo. La palette permet aussi de donner le même fond à toute l’équipe ou de reprendre la couleur de l’équipe. Si une photo garde son fond d’origine, elle cache cette couleur.
 
 ### Photos
 
@@ -53,7 +55,7 @@ Dépliez **Site web, réseaux et prochaines dates**. À l’écran, un globe ann
 
 Le titre et le logo du match apparaissent sur l’écran d’attente. L’écran de secours montre le logo, ou le titre s’il n’y a pas de logo. **Effacer les gagnants** prépare une nouvelle remise en gardant tous les réglages.
 
-**Étapes de la cérémonie.** Décochez une étape pour la sauter, par exemple la page d’une troupe ou la mise en grand d’une étoile. Sans l’écran d’attente, l’écran public s’ouvre directement sur la première étape gardée, en général l’annonce de la remise.
+**Étapes de la cérémonie.** Décochez une étape pour la sauter, par exemple la page d’une troupe ou la mise en valeur d’une étoile. Sans l’écran d’attente, l’écran public s’ouvre directement sur la première étape gardée, en général l’annonce de la remise.
 
 **Fin de la remise.** Choisissez l’écran affiché après le récapitulatif. Il arrive quand vous cliquez sur **Suivant**.
 
@@ -89,7 +91,7 @@ Options avancées :
 
 - **Modifier le thème** : couleurs, police, motif, coins, décor et image de fond. Un thème fourni n’est jamais modifié, le logiciel en crée une copie.
 - **Sauvegarder le thème** et **Importer un thème** : pour le partager avec une autre troupe.
-- **Taille des logos** : pour chaque équipe, un réglage pour l’écran d’attente et un autre pour l’écran qui montre la personne en grand.
+- **Taille des logos** : pour chaque équipe, un réglage pour l’écran d’attente et un autre pour la mise en valeur de l’étoile.
 - **Même taille de visage sur toutes les cartes** : décochez pour revenir au cadrage d’origine.
 - **Animation d’annulation** : carton avec votre message, rembobinage, bug télé, grosse gomme, Ctrl+Z géant, ou discrète.
 
@@ -105,7 +107,7 @@ Le bandeau au-dessus de l’aperçu change de couleur : rouge si le public ne vo
 
 Le logiciel demande toujours une confirmation avant de fermer l’écran public.
 
-## Vérifier et filage
+## À vérifier et filage
 
 La vérification signale notamment une équipe de moins de 5 ou de plus de 6 personnes, des équipes déséquilibrées, une photo ou un logo manquant, une image illisible et un lien de vote vide ou trop long. Elle ne bloque jamais rien.
 

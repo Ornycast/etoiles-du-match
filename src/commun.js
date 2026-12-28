@@ -238,4 +238,11 @@ function encre(couleur) {
   return 0.2126 * r + 0.7152 * v + 0.0722 * b > 0.3 ? '#15171a' : '#ffffff';
 }
 
+// Le fond d'une carte : la couleur choisie pour la personne, sinon celle de l'équipe, à peine nuancée (comme .portrait).
+function fondCarte(joueur, equipe) {
+  if (joueur.fondCarte) return joueur.fondCarte;
+  const [fond, texte] = [equipe.couleur, encre(equipe.couleur)].map((c) => [1, 3, 5].map((p) => parseInt(c.slice(p, p + 2), 16)));
+  return `#${fond.map((x, k) => Math.round(x * 0.86 + texte[k] * 0.14).toString(16).padStart(2, '0')).join('')}`;
+}
+
 const ETOILE = 'M50 4 63.2 35.2 97 38.1 71.4 60.3 79.1 93.3 50 75.8 20.9 93.3 28.6 60.3 3 38.1 36.8 35.2Z';

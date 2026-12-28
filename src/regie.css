@@ -103,7 +103,7 @@ button[aria-pressed=true] { border-color: var(--action); }
 .choix[aria-pressed=true] { background: var(--action); color: #15171a; font-weight: 600; }
 .choix svg { width: 16px; flex: none; margin-left: auto; stroke: #fff; stroke-width: 6; }
 .joueurs { margin: 12px 0; display: grid; gap: 6px; }
-.joueur { display: grid; grid-template-columns: 18px 46px 56px 1fr 28px; gap: 6px; align-items: center; }
+.joueur { display: grid; grid-template-columns: 18px 46px 28px 56px 1fr 28px; gap: 6px; align-items: center; }
 .joueur > .discret { text-decoration: none; font-size: 20px; line-height: 1; }
 .vignette { width: 46px; height: 46px; padding: 0; overflow: hidden; font-size: 13px; color: var(--second); }
 .vignette[data-etat=encours] { opacity: .55; }
@@ -115,6 +115,9 @@ button[aria-pressed=true] { border-color: var(--action); }
 #palette p { color: var(--second); font-size: 14px; margin: 0 0 6px; }
 #palette .rangee { margin: 12px 0 0; }
 #palette label { display: flex; align-items: center; gap: 8px; }
+.fond-carte { width: 28px; }
+#palette .action { width: 100%; margin-top: 8px; }
+#palette .rangee + .action { margin-top: 12px; }
 .pastilles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 12px; }
 .pastille { height: 36px; padding: 0; border: 1px solid #fff4; }
 .pastille:hover { scale: 1.1; }

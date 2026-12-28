@@ -79,9 +79,32 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   const attendue = (await duLogo.getAttribute('title')).slice(-7);
   await duLogo.click();
   assert.equal(await regie.evaluate(() => match.equipes[1].couleur), attendue, 'la couleur du logo est prise');
-  await regie.locator('.equipe .couleur').nth(1).click();
+  await regie.locator('.equipe .nom .couleur').nth(1).click();
   await regie.locator('#palette .pastille[title="Bleu"]').click();
   assert.equal(await regie.evaluate(() => match.equipes[1].couleur), '#1450a3', 'une couleur prête est prise');
+  // Fond des cartes : celui de l'équipe, une autre couleur pour une personne, puis pour toute l'équipe.
+  const fonds = () => regie.evaluate(() => match.equipes[1].joueurs.slice(0, 3).map((j) => j.fondCarte).join(' '));
+  const carres = regie.locator('.equipe').nth(1).locator('.fond-carte');
+  const portrait = regie.frameLocator('#apercu').locator('.carte .portrait').first();
+  const peint = (e, attendu) => regie.waitForFunction(([x, c]) => getComputedStyle(x).backgroundColor === c, [e, attendu], { timeout: 5000 });
+  assert.equal(await fonds(), '  ', 'au départ, les cartes suivent la couleur de l\'équipe');
+  await peint(await carres.first().elementHandle(), 'rgb(53, 105, 176)');
+  await carres.first().click();
+  assert.equal(await regie.getByText("Reprendre la couleur de l'équipe").count(), 0, 'rien à reprendre au départ');
+  await regie.locator('#palette .pastille[title="Jaune"]').click();
+  assert.equal(await fonds(), '#ffd84a  ', 'une seule carte change');
+  await regie.waitForFunction(() => { const c = document.getElementById('apercu').contentDocument.querySelector('.carte .portrait'); return c && getComputedStyle(c).backgroundColor === 'rgb(255, 216, 74)'; });
+  assert.equal(await portrait.evaluate((e) => getComputedStyle(e).color), 'rgb(21, 23, 26)', 'le texte reste lisible sur un fond clair');
+  await regie.screenshot({ path: path.join(captures, 'fond-carte.png') });
+  await carres.first().click();
+  await regie.screenshot({ path: path.join(captures, 'fond-carte-palette.png') });
+  await regie.getByText("Même fond pour toute l'équipe").click();
+  assert.equal(await fonds(), '#ffd84a #ffd84a #ffd84a', 'toute l\'équipe change');
+  await regie.click('#annuler');
+  assert.equal(await fonds(), '#ffd84a  ', 'le changement s\'annule');
+  await carres.first().click();
+  await regie.getByText("Reprendre la couleur de l'équipe").click();
+  assert.equal(await fonds(), '  ', 'la carte reprend la couleur de l\'équipe');
   await onglet(regie, 'apparence');
   await regie.locator('#tailles-logos input').fill('180');
   assert.equal(await regie.evaluate(() => match.equipes[1].tailleLogo), 1.8, 'la taille du logo est réglée');
@@ -503,6 +526,21 @@ const repondre = (app, reponse) => app.evaluate(({ dialog }, r) => {
   // Vérification avant match : effectifs, équilibre, photos, écran.
   await onglet(regie, 'verifier');
   const points = () => regie.locator('#verification .attention').allTextContents();
+  // Au survol de « Réglages » : le nombre de points à vérifier, rien quand tout est prêt.
+  const infobulle = (nombre) => regie.evaluate((n) => {
+    const vraies = verifications;
+    if (n !== undefined) verifications = () => Array.from({ length: n }, () => ({ bon: false }));
+    majModes();
+    const bouton = document.querySelector('[data-mode=preparer]');
+    const vue = [bouton.title, bouton.querySelector('.points')?.textContent];
+    verifications = vraies;
+    majModes();
+    return vue;
+  }, nombre);
+  const [bulle, compte] = await infobulle();
+  assert.ok(compte > 1 && bulle.startsWith(`${compte} paramètres nécessitent une vérification`), `infobulle : ${bulle}`);
+  assert.match((await infobulle(1))[0], /^1 paramètre nécessite/);
+  assert.equal((await infobulle(0))[0], '');
   assert.ok((await points()).some((t) => /3 joueureuses.*Effectif inhabituel/.test(t)), 'moins de 5 personnes : effectif inhabituel');
   assert.ok((await points()).some((t) => t.includes('Photo manquante : Marie Tremblay, Karim Benali et Zoé Petit')));
   assert.ok(!(await points()).some((t) => /déséquilibrées|non affiché/.test(t)));

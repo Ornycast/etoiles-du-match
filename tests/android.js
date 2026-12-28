@@ -122,7 +122,7 @@ async function fichierWindows() {
 
   // Aucun réglage de projection, et rien ne dépasse de l'écran.
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#onglets-rubrique .intitule')].map((e) => e.textContent)),
-    ['Équipes', 'Cérémonie', 'Vote du public', 'Apparence', 'Vérifier']);
+    ['Équipes', 'Cérémonie', 'Vote du public', 'Apparence', 'À vérifier']);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= screen.width));
 
   await page.evaluate(() => {

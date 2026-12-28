@@ -50,7 +50,8 @@ const palette = Object.assign(document.createElement('div'), { id: 'palette', po
 document.body.append(palette);
 
 // logos : liste de { nom, adresse } ; choisir(couleur, enCours) est appelé à chaque choix.
-function ouvrirPalette(bouton, valeur, logos, choisir) {
+// actions : liste de { texte, faire }, des boutons ajoutés sous la palette.
+function ouvrirPalette(bouton, valeur, logos, choisir, actions = []) {
   const prendre = (couleur) => { palette.hidePopover(); choisir(couleur.toLowerCase(), false); };
   const pastille = (couleur, nom) => {
     const b = creer('button', { type: 'button', className: 'pastille', title: nom, ariaLabel: nom, onclick: () => prendre(couleur) });
@@ -83,15 +84,17 @@ function ouvrirPalette(bouton, valeur, logos, choisir) {
   };
   palette.replaceChildren(suggestions, creer('p', { textContent: 'Couleurs prêtes' }),
     creer('div', { className: 'pastilles' }, ...Object.entries(PALETTE).map(([nom, c]) => pastille(c, nom))),
-    creer('div', { className: 'rangee' }, 'EyeDropper' in window ? pipette : '', creer('label', {}, libre, 'Autre couleur')));
+    creer('div', { className: 'rangee' }, 'EyeDropper' in window ? pipette : '', creer('label', {}, libre, 'Autre couleur')),
+    ...actions.map(({ texte, faire }) => creer('button', { type: 'button', className: 'action', textContent: texte, onclick: () => { palette.hidePopover(); faire(); } })));
   palette.showPopover();
   placer();
 }
 
-function boutonCouleur(nom, lire, logos, choisir) {
+function boutonCouleur(nom, lire, logos, choisir, actions = () => []) {
   const b = creer('button', { type: 'button', className: 'couleur', ariaLabel: nom, title: 'Choisir la couleur' });
   const peindre = () => { b.style.background = lire(); };
-  b.onclick = () => ouvrirPalette(b, lire(), logos(), (c, enCours) => { choisir(c, enCours); peindre(); });
+  b.onclick = () => ouvrirPalette(b, lire(), logos(), (c, enCours) => { choisir(c, enCours); peindre(); }, actions());
   peindre();
+  b.peindre = peindre;
   return b;
 }

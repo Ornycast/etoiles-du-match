@@ -1,9 +1,9 @@
 // En « Réglages », l'aperçu montre l'écran concerné par le réglage en cours, sans rien changer pour le public.
 // Les données absentes (noms, gagnants, adresses) sont remplacées par des exemples, dans une copie du match.
-const VUES = { attente: "Écran d'attente", ouverture: 'Annonce de la remise', equipe: 'Joueuses et joueurs', personne: 'Personne en grand',
+const VUES = { attente: "Écran d'attente", ouverture: 'Annonce de la remise', equipe: 'Joueuses et joueurs', personne: "Mise en valeur de l'étoile",
   annonceVote: 'Annonce du vote', vote: 'QR code', finVote: 'Fin du vote', troupe: 'Page de la troupe', toutes: 'Récapitulatif', fin: 'Écran de fin', secours: 'Écran de secours' };
 
-// La première vue est montrée à l'ouverture de la rubrique, sauf pour le vote : le QR code. « Projection » et « Vérifier » montrent l'écran du public.
+// La première vue est montrée à l'ouverture de la rubrique, sauf pour le vote : le QR code. « Projection » et « À vérifier » montrent l'écran du public.
 const VUES_RUBRIQUE = {
   equipes: ['equipe', 'personne', 'attente', 'troupe'],
   ceremonie: ['attente', 'ouverture', 'toutes', 'fin', 'secours'],

@@ -11,7 +11,7 @@ function listeOnglets() {
   const rubrique = (cle, nom, points) => ({ cle, nom, points, panneau: $(`panneau-${cle}`) });
   return {
     rubrique: [rubrique('equipes', 'Équipes'), rubrique('ceremonie', 'Cérémonie'), rubrique('vote', 'Vote du public'),
-      rubrique('apparence', 'Apparence'), ...(pont.telephone ? [] : [rubrique('projection', 'Projection')]), rubrique('verifier', 'Vérifier', aVerifier())],
+      rubrique('apparence', 'Apparence'), ...(pont.telephone ? [] : [rubrique('projection', 'Projection')]), rubrique('verifier', 'À vérifier', aVerifier())],
     equipes: match.equipes.map((e, n) => ({ cle: `equipe${n}`, nom: nomEquipe(n), couleur: e.couleur, panneau: $('equipes').children[n] })),
     // Une étoile désactivée n'a pas d'onglet, sauf si elle est à l'écran.
     etoiles: match.etoiles.map((e, i) => ({
@@ -61,7 +61,10 @@ function majModes() {
   for (const bouton of $('modes').children) {
     bouton.setAttribute('aria-pressed', bouton.dataset.mode === mode);
     bouton.querySelector('.points')?.remove();
-    if (bouton.dataset.mode === 'preparer' && aVerifier()) bouton.append(pastille(aVerifier()));
+    const points = bouton.dataset.mode === 'preparer' ? aVerifier() : 0;
+    if (points) bouton.append(pastille(points));
+    bouton.title = !points ? '' : points === 1 ? '1 paramètre nécessite une vérification. Il est indiqué dans « À vérifier ».'
+      : `${points} paramètres nécessitent une vérification. La liste est dans « À vérifier ».`;
   }
 }
 

@@ -139,6 +139,7 @@ function portraitDe(joueur) {
 function portraitCadre(joueur, cadrer) {
   const sansPhoto = joueur.numero || joueur.nom.trim()[0];
   const portrait = element('div', 'portrait', joueur.photo ? undefined : sansPhoto);
+  if (joueur.fondCarte) Object.assign(portrait.style, { background: joueur.fondCarte, color: encre(joueur.fondCarte) });
   if (!joueur.photo) return portrait;
   const { visage } = photoDe(joueur);
   const img = portraitDe(joueur);

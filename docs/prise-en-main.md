@@ -35,9 +35,9 @@ Ouvrez **Vote du public**, collez l’adresse de votre formulaire et choisissez 
 
 1. Branchez le projecteur, appuyez sur **Windows + P** et choisissez **Étendre**.
 2. Cliquez sur **Afficher l’écran**. Le bandeau rouge disparaît dès que l’écran public est affiché.
-3. Ouvrez **Vérifier**. Cliquez sur un point orange pour aller au réglage concerné.
+3. Ouvrez **À vérifier**. Cliquez sur un point orange pour aller au réglage concerné.
 
-![Rubrique Vérifier : points à regarder avant le match](images/verifier.png)
+![Rubrique À vérifier : points à regarder avant le match](images/verifier.png)
 
 ## 5. Remettre les étoiles
 

@@ -41,7 +41,7 @@ function vider({ de, titre, vrai }) { return { ...etoileVide(de, titre), ...(vra
 function equipeNeuve(nom, couleur) {
   return { id: crypto.randomUUID(), article: 'les', nom, couleur, logo: '', tailleLogo: 1, tailleLogoPersonne: 1, joueurs: Array.from({ length: 6 }, joueurVide), site: '', reseaux: [], dates: [], qr: 'site' };
 }
-function joueurVide() { return { id: crypto.randomUUID(), nom: '', numero: '', photo: '', detouree: '', garderFond: false }; }
+function joueurVide() { return { id: crypto.randomUUID(), nom: '', numero: '', photo: '', detouree: '', garderFond: false, fondCarte: '' }; }
 
 let match = matchNeuf();
 let scene = { type: 'attente' };
@@ -102,7 +102,7 @@ function etapes() {
   const liste = [{ nom: "Écran d'attente", scene: { type: 'attente' } }, { nom: 'Annonce de la remise', scene: { type: 'ouverture' } }];
   const etoile = (e, i) => liste.push(
     { nom: titreEtoile(match, e), scene: { type: 'annonce', etoile: i } },
-    { nom: remise(i) ? `${gagnant(match, e).nom} en grand` : 'Mise en grand', scene: { type: 'revelation', etoile: i }, bloque: !remise(i) && "Désignez d'abord la personne" });
+    { nom: remise(i) ? `Mise en valeur ${dePersonne(gagnant(match, e).nom)}` : "Mise en valeur de l'étoile", scene: { type: 'revelation', etoile: i }, bloque: !remise(i) && "Désignez d'abord la personne" });
   const premiere = match.etoiles.findIndex((e) => e.de === 'public');
   const avant = premiere < 0 ? match.etoiles.length : premiere;
   match.etoiles.forEach((e, i) => { if (i < avant) etoile(e, i); });
@@ -194,6 +194,9 @@ function recommencer() {
   entrer(premiereScene());
 }
 
+// « de Marie », « d'Inès ». Devant un h, aspiré dans beaucoup de prénoms, on garde « de ».
+const dePersonne = (nom) => (/^[aeiouyàâéèêëîïôöùûüœ]/i.test(nom) ? `d'${nom}` : `de ${nom}`);
+
 function nomScene(s) {
   if (s.type === 'attente') return "écran d'attente";
   if (s.type === 'toutes') return 'toutes les étoiles';
@@ -204,7 +207,7 @@ function nomScene(s) {
   if (s.type === 'troupe') return `page ${deLEquipe(match, s.equipe)}`;
   if (s.type === 'annonce' && !s.choisi) return titreEtoile(match, match.etoiles[s.etoile]);
   const { nom } = gagnant(match, match.etoiles[s.etoile]);
-  return s.choisi ? `désigner ${nom}` : `${nom} en grand`;
+  return s.choisi ? `désigner ${nom}` : `mise en valeur ${dePersonne(nom)}`;
 }
 
 function diffuser(options = {}) {
@@ -662,7 +665,7 @@ function dessinerTaillesLogos() {
 function dessinerEquipes() {
   $('equipes').replaceChildren(...match.equipes.map((equipe, n) => {
     const couleur = boutonCouleur(`Couleur de l'équipe ${n + 1}`, () => equipe.couleur, () => [{ nom: 'Couleurs du logo', adresse: equipe.logo }],
-      (c) => { equipe.couleur = c; dessinerEtoiles(); modifie(); });
+      (c) => { equipe.couleur = c; peindreFonds(); dessinerEtoiles(); modifie(); });
     const nom = creer('input', { value: equipe.nom, maxLength: 40, placeholder: `Équipe ${n + 1}`, ariaLabel: `Nom de l'équipe ${n + 1}` });
     const article = creer('select', { className: 'article', ariaLabel: `Article devant le nom de l'équipe ${n + 1}`, title: "Article devant le nom de l'équipe" });
     article.append(...ARTICLES.map((x) => new Option(x || 'sans', x, false, x === equipe.article)));
@@ -891,6 +894,29 @@ function vignette(joueur, qui) {
   return photo;
 }
 
+function peindreFonds() {
+  for (const b of $('equipes').querySelectorAll('.fond-carte')) b.peindre();
+}
+
+// Le fond de la carte suit la couleur de l'équipe tant qu'aucune autre n'est choisie (fondCarte vide).
+function boutonFond(equipe, joueur, qui) {
+  const changer = (couleur) => { joueur.fondCarte = couleur; peindreFonds(); modifie(); };
+  const appliquer = () => {
+    const avant = equipe.joueurs.map((j) => [j, j.fondCarte]);
+    for (const j of equipe.joueurs) j.fondCarte = joueur.fondCarte;
+    peindreFonds();
+    modifie();
+    avertir("Même fond de carte pour toute l'équipe.", () => { for (const [j, fond] of avant) j.fondCarte = fond; peindreFonds(); modifie(); });
+  };
+  const b = boutonCouleur(`${qui} : couleur du fond de la carte`, () => fondCarte(joueur, equipe), () => [{ nom: 'Couleurs du logo', adresse: equipe.logo }], changer, () => [
+    ...(joueur.fondCarte ? [{ texte: "Reprendre la couleur de l'équipe", faire: () => changer('') }] : []),
+    { texte: "Même fond pour toute l'équipe", faire: appliquer },
+  ]);
+  b.classList.add('fond-carte');
+  b.title = 'Couleur du fond de la carte';
+  return b;
+}
+
 function ligneJoueur(equipe, joueur, rang) {
   const qui = `Personne ${rang + 1}`;
   const photo = vignette(joueur, qui);
@@ -907,7 +933,7 @@ function ligneJoueur(equipe, joueur, rang) {
   } });
   const poignee = creer('button', { type: 'button', className: 'poignee', title: 'Glisser pour changer l\'ordre, ou flèches haut et bas', ariaLabel: `${qui} : changer l'ordre` });
   poignee.innerHTML = '<svg viewBox="0 0 10 16" aria-hidden="true"><path d="M3 3h0M7 3h0M3 8h0M7 8h0M3 13h0M7 13h0"/></svg>';
-  const ligne = creer('div', { className: 'joueur' }, poignee, photo, numero, nom, retirer);
+  const ligne = creer('div', { className: 'joueur' }, poignee, photo, boutonFond(equipe, joueur, qui), numero, nom, retirer);
   ligne.dataset.joueur = joueur.id;
   poignee.onkeydown = (evt) => {
     const vers = rang + { ArrowUp: -1, ArrowDown: 1 }[evt.key];

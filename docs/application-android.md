@@ -14,7 +14,7 @@ Il faut Android 9 ou plus récent.
 
 ## Préparer le match
 
-Les rubriques sont en bas de l’écran : **Équipes**, **Cérémonie**, **Vote du public**, **Apparence** et **Vérifier**. Elles contiennent les mêmes réglages que sur le PC. La prévisualisation reste en haut.
+Les rubriques sont en bas de l’écran : **Équipes**, **Cérémonie**, **Vote du public**, **Apparence** et **À vérifier**. Elles contiennent les mêmes réglages que sur le PC. La prévisualisation reste en haut.
 
 ![Application Android : rubrique Équipes, rubrique Cérémonie et fenêtre Fichiers](images/android.png)
 

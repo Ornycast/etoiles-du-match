@@ -10,7 +10,7 @@ function etapesReglables() {
     const nom = e.de === 'autre' ? 'Étoiles supplémentaires' : titreEtoile(match, e);
     const equipe = equipesPossibles(e)[0];
     liste.push({ cle, nom, vue: 'equipe', etoile: i, equipe },
-      { cle: cle.replace('etoile', 'grand'), nom: 'Mise en grand', vue: 'personne', etoile: i, equipe, parent: cle });
+      { cle: cle.replace('etoile', 'grand'), nom: "Mise en valeur de l'étoile", vue: 'personne', etoile: i, equipe, parent: cle });
   };
   const publique = match.etoiles.findIndex((e) => e.de === 'public');
   const avant = publique < 0 ? match.etoiles.length : publique;
