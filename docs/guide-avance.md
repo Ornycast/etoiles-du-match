@@ -30,6 +30,8 @@ Chaque rubrique de **Réglages** montre l’essentiel. Les réglages rares sont 
 
 **Fond des cartes.** Chaque carte prend la couleur de l’équipe. Pour en changer, cliquez sur le petit carré de couleur à côté de la photo. La palette permet aussi de donner le même fond à toute l’équipe ou de reprendre la couleur de l’équipe. Si une photo garde son fond d’origine, elle cache cette couleur.
 
+![Palette ouverte sur la carte d'une personne : couleurs, retour à la couleur de l'équipe, même fond pour toute l'équipe](images/fond-carte.png)
+
 ### Photos
 
 Le logiciel lit les images JPG, PNG, WebP, AVIF, BMP, GIF et SVG. Il ne lit ni le HEIC des iPhone ni le TIFF : convertissez-les en JPG. Un PNG déjà détouré garde sa découpe.
@@ -200,4 +202,4 @@ Le logiciel cherche les nouvelles versions au lancement. Un bandeau propose de t
 | [🏠 Page d'accueil](../README.md) | [Prise en main rapide](prise-en-main.md) | **Guide avancé** | [Application Android](application-android.md) |
 | --- | --- | --- | --- |
 
-*Guide de la version 1.16. Les équipes et les noms des captures sont fictifs ; la photo d’exemple est un portrait de la NASA, du domaine public.*
+*Guide de la version 1.17. Les équipes et les noms des captures sont fictifs ; la photo d’exemple est un portrait de la NASA, du domaine public.*

@@ -52,4 +52,4 @@ L’application cherche les nouvelles versions à l’ouverture. Touchez **Tél�
 | [🏠 Page d'accueil](../README.md) | [Prise en main rapide](prise-en-main.md) | [Guide avancé](guide-avance.md) | **Application Android** |
 | --- | --- | --- | --- |
 
-*Guide de la version 1.16. Les équipes et les noms des captures sont fictifs ; la photo d’exemple est un portrait de la NASA, du domaine public.*
+*Guide de la version 1.17. Les équipes et les noms des captures sont fictifs ; la photo d’exemple est un portrait de la NASA, du domaine public.*
