@@ -113,7 +113,7 @@ function etapes() {
   match.equipes.forEach((equipe, n) => liste.push({ nom: `Page ${deLEquipe(match, n)}`, scene: { type: 'troupe', equipe: n },
     bloque: pageTroupe(equipe).vide && 'Remplissez le site, les réseaux ou les dates de cette équipe' }));
   match.etoiles.forEach((e, i) => { if (i >= avant) etoile(e, i); });
-  liste.push({ nom: 'Toutes les étoiles', scene: { type: 'toutes' }, bloque: !match.etoiles.some((_, i) => remise(i)) && "Aucune étoile n'est encore remise" });
+  liste.push({ nom: 'Récapitulatif', scene: { type: 'toutes' }, bloque: !match.etoiles.some((_, i) => remise(i)) && "Aucune étoile n'est encore remise" });
   if (match.fin !== 'aucune') liste.push({ nom: `Fin : ${enMinuscule(FINS[match.fin])}`, scene: { type: 'fin' }, bloque: !finPossible(match) && "Remplissez le site ou les réseaux d'au moins une équipe" });
   return liste;
 }
@@ -199,7 +199,7 @@ const dePersonne = (nom) => (/^[aeiouyàâéèêëîïôöùûüœ]/i.test(nom) 
 
 function nomScene(s) {
   if (s.type === 'attente') return "écran d'attente";
-  if (s.type === 'toutes') return 'toutes les étoiles';
+  if (s.type === 'toutes') return 'récapitulatif';
   if (s.type === 'fin') return enMinuscule(FINS[match.fin]);
   if (s.type === 'ouverture') return 'annonce de la remise';
   if (s.type === 'avant-vote') return 'annonce du vote';
@@ -417,6 +417,22 @@ function inverserEquipes() {
   modifie();
 }
 
+// Remplace une équipe ; « Annuler » la ramène, avec les étoiles déjà désignées si aucune autre ne l'a été entre-temps.
+function remplacerEquipe(n, equipe, texte) {
+  const avant = match.equipes[n];
+  const etoiles = match.etoiles;
+  changerEquipe(n, equipe);
+  const vides = match.etoiles;
+  avertir(texte, () => {
+    const intactes = match.etoiles.length === vides.length && match.etoiles.every((e, i) => e === vides[i]);
+    changerEquipe(n, avant);
+    if (!intactes) return;
+    match.etoiles = etoiles;
+    dessinerEtoiles();
+    modifie();
+  });
+}
+
 function choixEquipe(n) {
   const enregistrees = Object.values(match.bibliotheque).filter((e) => e.nom.trim() && !match.equipes.some((x) => x.id === e.id));
   const choix = creer('select', { className: 'equipe-choisie', ariaLabel: `Changer l'équipe ${n + 1}` },
@@ -424,18 +440,18 @@ function choixEquipe(n) {
     ...enregistrees.sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map((e) => new Option(e.nom, e.id)),
     new Option('Nouvelle équipe', 'nouvelle'));
   choix.onchange = () => {
-    if (choix.value === 'nouvelle') changerEquipe(n, equipeNeuve('', match.equipes[n].couleur));
-    else if (choix.value) changerEquipe(n, structuredClone(match.bibliotheque[choix.value]));
+    const parti = `${nomAffiche(match, n)} : équipe remplacée.`;
+    if (choix.value === 'nouvelle') remplacerEquipe(n, equipeNeuve('', match.equipes[n].couleur), parti);
+    else if (choix.value) remplacerEquipe(n, structuredClone(match.bibliotheque[choix.value]), parti);
   };
   return choix;
 }
 
 function oublierEquipe(n) {
   const avant = match.equipes[n];
-  changerEquipe(n, equipeNeuve('', avant.couleur));
+  remplacerEquipe(n, equipeNeuve('', avant.couleur), `Équipe ${avant.nom.trim() || n + 1} supprimée.`);
   delete match.bibliotheque[avant.id];
   dessinerEquipes();
-  avertir(`Équipe ${avant.nom.trim() || n + 1} supprimée.`, () => changerEquipe(n, avant));
 }
 
 const themeDOrigine = () => THEMES_FOURNIS.some((t) => t.id === match.theme.id);
@@ -451,6 +467,7 @@ function reglerTheme(reglage) {
     match.themes[match.theme.id] = match.theme;
   }
   majLisibilite();
+  if (reglage.accent) dessinerEtoiles();
   modifie();
 }
 
@@ -463,14 +480,16 @@ function contraste(a, b) {
 }
 
 function majLisibilite() {
-  const e = $('theme').querySelector('.erreur');
+  const e = $('theme-avance').querySelector('.erreur');
   if (e) e.hidden = contraste(match.theme.fond, match.theme.texte) >= 4.5;
   $('fond-anime').hidden = Boolean(match.theme.image) || !DECORS[match.theme.decor].couches;
 }
 
 function prendreTheme(theme) {
+  $('message').hidden = true; // un « Annuler » encore affiché concernerait l'autre thème
   match.theme = theme;
   dessinerTheme();
+  dessinerEtoiles();
   modifie();
 }
 
@@ -526,8 +545,8 @@ function dessinerTheme() {
     return creer('label', { className: 'champ' }, texte, e);
   };
   const image = creer('div', { className: 'rangee' }, creer('button', { type: 'button', textContent: t.image ? "Changer l'image de fond" : 'Ajouter une image de fond',
-    onclick: () => prendreImage((a) => { reglerTheme({ image: a }); dessinerTheme(); }) }));
-  if (t.image) image.append(creer('button', { type: 'button', className: 'discret', textContent: 'Retirer', onclick: () => { reglerTheme({ image: '' }); dessinerTheme(); } }));
+    onclick: () => prendreImage((a) => changerImage("L'image de fond", 'e', t.image, a, (x) => { reglerTheme({ image: x }); dessinerTheme(); })) }));
+  if (t.image) image.append(creer('button', { type: 'button', className: 'discret', textContent: 'Retirer', onclick: () => changerImage("L'image de fond", 'e', t.image, '', (x) => { reglerTheme({ image: x }); dessinerTheme(); }) }));
 
   const details = creer('details', { open: themeOuvert }, creer('summary', { textContent: 'Modifier le thème' }),
     creer('label', { className: 'champ' }, 'Nom du thème', nom),
@@ -630,6 +649,13 @@ async function prendreImage(suite) {
   }
 }
 
+// Remplace ou retire une image ; celle d'avant peut revenir.
+function changerImage(nom, accord, avant, apres, poser) {
+  $('message').hidden = true;
+  poser(apres);
+  if (avant && avant !== apres) avertir(`${nom} est ${apres ? 'remplacé' : 'retiré'}${accord}.`, () => poser(avant));
+}
+
 function creer(balise, proprietes, ...enfants) {
   const e = Object.assign(document.createElement(balise), proprietes);
   e.append(...enfants);
@@ -680,20 +706,19 @@ function dessinerEquipes() {
       modifie();
     };
     nom.oninput = () => { equipe.nom = nom.value; dessinerEtoiles(); modifie(); };
+    const poserLogo = (adresse) => { equipe.logo = adresse; dessinerEquipes(); modifie(); };
     const logo = creer('div', { className: 'rangee' });
     if (equipe.logo) logo.append(creer('img', { src: equipe.logo, alt: '' }));
     logo.append(creer('button', { type: 'button', textContent: equipe.logo ? "Changer le logo" : "Ajouter le logo de l'équipe",
       onclick: () => prendreImage((a) => {
-        equipe.logo = a;
-        dessinerEquipes();
-        modifie();
+        changerImage(`Le logo ${deLEquipe(match, n)}`, '', equipe.logo, a, poserLogo);
         // Les couleurs du nouveau logo sont proposées tout de suite.
         $('equipes').children[n].querySelector('.couleur').click();
       }) }));
     if (equipe.logo) logo.append(creer('button', { type: 'button', className: 'discret', textContent: 'Retirer',
-      onclick: () => { equipe.logo = ''; dessinerEquipes(); modifie(); } }));
+      onclick: () => changerImage(`Le logo ${deLEquipe(match, n)}`, '', equipe.logo, '', poserLogo) }));
 
-    const ajouter = creer('button', { type: 'button', textContent: 'Ajouter une personne', onclick: () => {
+    const ajouter = creer('button', { type: 'button', textContent: 'Ajouter un·e joueureuse', onclick: () => {
       equipe.joueurs.push(joueurVide());
       dessinerEquipes();
       modifie();
@@ -747,11 +772,25 @@ function detailsTroupe(equipe) {
   site.oninput = () => { equipe.site = site.value; modifie(); majQr(); };
   const { puce, majQr, bilan } = choixQr(equipe, `qr-${n}`);
 
-  const lignes = (liste, champs, change = () => {}) => {
+  const lignes = (liste, champs, [nomLigne, accord, rempli], change = () => {}) => {
     const boite = creer('div', {});
     const dessiner = () => { change(); boite.replaceChildren(...liste.map((x) => creer('div', { className: 'paire' }, ...champs(x),
       creer('button', { type: 'button', className: 'discret', textContent: '×', title: 'Retirer', ariaLabel: 'Retirer cette ligne',
-        onclick: () => { liste.splice(liste.indexOf(x), 1); dessiner(); modifie(); majQr(); } })))); };
+        onclick: () => {
+          const place = liste.indexOf(x);
+          liste.splice(place, 1);
+          dessiner();
+          modifie();
+          majQr();
+          $('message').hidden = true;
+          if (!rempli(x)) return;
+          avertir(`${nomLigne} retiré${accord}.`, () => {
+            if (x.qr && liste.some((r) => r.qr)) x.qr = false; // le QR code a été donné à un autre réseau entre-temps
+            liste.splice(place, 0, x);
+            dessinerEquipes();
+            modifie();
+          });
+        } })))); };
     dessiner();
     return { boite, ajouter: (x) => { liste.push(x); dessiner(); modifie(); boite.lastElementChild.querySelector('select, input').focus(); } };
   };
@@ -764,11 +803,11 @@ function detailsTroupe(equipe) {
     const choix = creer('select', { ariaLabel: 'Réseau' }, ...RESEAUX.map((x) => new Option(x, x, false, x === r.reseau)));
     choix.onchange = () => { r.reseau = choix.value; modifie(); majQr(); };
     return [puce(r), choix, texte(r, 'compte', '@compte')];
-  });
+  }, ['Réseau', '', (r) => r.compte.trim()]);
   // Un fichier plus ancien peut contenir trop de dates : elles restent dans la liste, seul l'ajout est bloqué.
   const ajouterDate = creer('button', { type: 'button', textContent: 'Ajouter une date', onclick: () => dates.ajouter({ quand: '', lieu: '' }) });
   const limiteDates = creer('p', { className: 'aide' });
-  const dates = lignes(equipe.dates, (d) => [texte(d, 'quand', 'Date et heure'), texte(d, 'lieu', 'Lieu')], () => {
+  const dates = lignes(equipe.dates, (d) => [texte(d, 'quand', 'Date et heure'), texte(d, 'lieu', 'Lieu')], ['Date', 'e', (d) => d.quand.trim() || d.lieu.trim()], () => {
     const nombre = equipe.dates.length;
     ajouterDate.disabled = nombre >= DATES_MAX;
     limiteDates.hidden = nombre < DATES_MAX;
@@ -789,8 +828,22 @@ function detailsTroupe(equipe) {
 
 let photoOuverte = null; // personne dont les réglages de photo sont dépliés
 
+// La photo d'avant revient avec son détourage et son cadrage.
+function proposerPhotoAvant(joueur, { photo, detouree, garderFond, visagePhoto, visageDetouree }, action) {
+  $('message').hidden = true;
+  if (!photo) return;
+  avertir(`Photo ${joueur.nom.trim() ? `${dePersonne(joueur.nom.trim())} ` : ''}${action}.`, () => {
+    Object.assign(joueur, { photo, detouree, garderFond, visagePhoto, visageDetouree });
+    dessinerEquipes();
+    dessinerEtoiles();
+    modifie();
+    detourerPhotosEnAttente();
+  });
+}
+
 function choisirPhoto(joueur) {
   prendreImage((adresse) => {
+    proposerPhotoAvant(joueur, joueur, 'remplacée');
     Object.assign(joueur, { photo: adresse, detouree: '', garderFond: false, visagePhoto: undefined, visageDetouree: undefined });
     modifie();
     detourerPhoto(joueur);
@@ -845,6 +898,7 @@ function optionsPhoto(joueur) {
     creer('label', {}, fond, ' Retirer le fond'),
     creer('button', { type: 'button', textContent: 'Changer', onclick: () => choisirPhoto(joueur) }),
     creer('button', { type: 'button', className: 'discret', textContent: 'Supprimer la photo', onclick: () => {
+      proposerPhotoAvant(joueur, joueur, 'supprimée');
       Object.assign(joueur, { photo: '', detouree: '', garderFond: false, visagePhoto: undefined, visageDetouree: undefined });
       photoOuverte = null;
       dessinerEquipes();
@@ -909,7 +963,11 @@ function boutonFond(equipe, joueur, qui) {
     avertir("Même fond de carte pour toute l'équipe.", () => { for (const [j, fond] of avant) j.fondCarte = fond; peindreFonds(); modifie(); });
   };
   const b = boutonCouleur(`${qui} : couleur du fond de la carte`, () => fondCarte(joueur, equipe), () => [{ nom: 'Couleurs du logo', adresse: equipe.logo }], changer, () => [
-    ...(joueur.fondCarte ? [{ texte: "Reprendre la couleur de l'équipe", faire: () => changer('') }] : []),
+    ...(joueur.fondCarte ? [{ texte: "Reprendre la couleur de l'équipe", faire: () => {
+      const avant = joueur.fondCarte;
+      changer('');
+      avertir("La carte reprend la couleur de l'équipe.", () => changer(avant));
+    } }] : []),
     { texte: "Même fond pour toute l'équipe", faire: appliquer },
   ]);
   b.classList.add('fond-carte');
@@ -918,7 +976,7 @@ function boutonFond(equipe, joueur, qui) {
 }
 
 function ligneJoueur(equipe, joueur, rang) {
-  const qui = `Personne ${rang + 1}`;
+  const qui = `Joueureuse ${rang + 1}`;
   const photo = vignette(joueur, qui);
   const numero = creer('input', { className: 'numero', value: joueur.numero, maxLength: 3, inputMode: 'numeric', placeholder: 'N°', ariaLabel: `${qui} : numéro` });
   const nom = creer('input', { className: 'nom-joueur', value: joueur.nom, maxLength: 50, placeholder: 'Nom', ariaLabel: `${qui} : nom`, spellcheck: false });
@@ -929,7 +987,8 @@ function ligneJoueur(equipe, joueur, rang) {
     equipe.joueurs = equipe.joueurs.filter((j) => j !== joueur);
     const redessiner = () => { dessinerEquipes(); dessinerEtoiles(); modifie(); };
     redessiner();
-    if (joueur.nom.trim() || joueur.photo) avertir(`${joueur.nom.trim() || qui} ne fait plus partie de l'équipe.`, () => { equipe.joueurs = equipe.joueurs.toSpliced(place, 0, joueur); redessiner(); });
+    $('message').hidden = true;
+    if (joueur.nom.trim() || joueur.numero || joueur.photo) avertir(`${joueur.nom.trim() || qui} ne fait plus partie de l'équipe.`, () => { equipe.joueurs = equipe.joueurs.toSpliced(place, 0, joueur); redessiner(); });
   } });
   const poignee = creer('button', { type: 'button', className: 'poignee', title: 'Glisser pour changer l\'ordre, ou flèches haut et bas', ariaLabel: `${qui} : changer l'ordre` });
   poignee.innerHTML = '<svg viewBox="0 0 10 16" aria-hidden="true"><path d="M3 3h0M7 3h0M3 8h0M7 8h0M3 13h0M7 13h0"/></svg>';
@@ -1063,7 +1122,7 @@ function boutonJoueur(etoile, i, joueur) {
   const deja = match.etoiles.find((e, n) => n !== i && !e.autre && e.joueur === joueur.id);
   if (deja) {
     bouton.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 100 97" aria-hidden="true"><path d="${ETOILE}"/></svg>`);
-    bouton.lastElementChild.style.fill = couleurDonneur(match, deja) || GLACE;
+    bouton.lastElementChild.style.fill = couleurDonneur(match, deja) || match.theme.accent;
     bouton.title = 'A déjà reçu une étoile';
   }
   return bouton;
@@ -1089,7 +1148,7 @@ function dessinerEtoiles() {
   $('liste').replaceChildren(...match.etoiles.map((etoile, i) => {
     const titre = creer('h3', {});
     titre.innerHTML = `<svg viewBox="0 0 100 97" aria-hidden="true"><path d="${ETOILE}"/></svg>`;
-    titre.style.setProperty('--teinte', couleurDonneur(match, etoile) || GLACE);
+    titre.style.setProperty('--teinte', couleurDonneur(match, etoile) || match.theme.accent);
     const intitule = creer('span', { textContent: annonceEtoile(match, etoile) });
     titre.append(intitule);
     const bloc = creer('div', { className: 'une' }, titre);
@@ -1132,7 +1191,12 @@ function dessinerFond() {
       creer('div', { className: 'vitesse' }, creer('span', { textContent: moins }), curseur, creer('span', { textContent: plus })));
   });
   const retablir = creer('button', { type: 'button', className: 'discret', textContent: 'Revenir aux réglages d\'Improjector', hidden: fondDOrigine(),
-    onclick: () => { for (const cle of Object.keys(REGLAGES_FOND)) match[cle] = 1; dessinerFond(); modifie(); } });
+    onclick: () => {
+      const avant = Object.fromEntries(Object.keys(REGLAGES_FOND).map((cle) => [cle, match[cle]]));
+      const poser = (valeurs) => { Object.assign(match, valeurs); dessinerFond(); modifie(); };
+      poser(Object.fromEntries(Object.keys(avant).map((cle) => [cle, 1])));
+      avertir("Le fond a repris les réglages d'Improjector.", () => poser(avant));
+    } });
   $('reglages-fond').replaceChildren(...lignes, retablir);
 }
 const fondDOrigine = () => Object.keys(REGLAGES_FOND).every((cle) => reglageFond(match, cle) === 1);
@@ -1318,11 +1382,12 @@ $('essayer').onclick = essayerApparition;
 $('prolonger').onclick = prolongerVote;
 $('terminer-vote').onclick = terminerVote;
 setInterval(majChrono, 200);
-$('logo').onclick = () => prendreImage((a) => { match.logo = a; dessinerMatch(); modifie(); });
+const poserLogoMatch = (adresse) => { match.logo = adresse; dessinerMatch(); modifie(); };
+$('logo').onclick = () => prendreImage((a) => changerImage('Le logo du match', '', match.logo, a, poserLogoMatch));
 $('filer').onclick = () => changerFilage(true);
 $('finir-filage').onclick = () => changerFilage(false);
 $('inverser').onclick = inverserEquipes;
-$('logo-retirer').onclick = () => { match.logo = ''; dessinerMatch(); modifie(); };
+$('logo-retirer').onclick = () => changerImage('Le logo du match', '', match.logo, '', poserLogoMatch);
 $('effacer').onclick = () => {
   const reprendre = effacerGagnants();
   recommencer();

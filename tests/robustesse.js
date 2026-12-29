@@ -229,8 +229,8 @@ async function insister(regie) {
     dessinerEquipes(); dessinerEtoiles(); modifie();
   });
   const noms = () => regie.evaluate(() => match.equipes[0].joueurs.map((j) => j.nom).join(' '));
-  const ajouterPersonne = async (qui) => { await equipe.getByText('Ajouter une personne').click(); await regie.keyboard.type(qui); };
-  await equipe.getByLabel('Personne 2 : retirer').click();
+  const ajouterPersonne = async (qui) => { await equipe.getByText('Ajouter un·e joueureuse').click(); await regie.keyboard.type(qui); };
+  await equipe.getByLabel('Joueureuse 2 : retirer').click();
   await ajouterPersonne('Dan');
   await regie.click('#annuler');
   assert.equal(await noms(), 'Ana Bob Cyd Dan');
@@ -254,12 +254,90 @@ async function insister(regie) {
   assert.equal(await titres(), 'Une Deux Trois Quatre');
   assert.equal(await regie.evaluate(() => gagnant(match, match.etoiles[1])?.nom), 'Ana', 'les gagnants reviennent');
   await regie.click('[data-onglet=equipes]');
-  await equipe.getByLabel('Personne 1 : retirer').click();
+  await equipe.getByLabel('Joueureuse 1 : retirer').click();
   await regie.click('#inverser');
   assert.ok(await regie.locator('#message').isHidden(), "aucun « Annuler » périmé ne reste affiché");
   await regie.click('#inverser');
 
-  // Personne en grand : taille du logo réglable par équipe, et jamais de retour à la ligne entre « n° » et le numéro.
+  // Tout ce qui se retire ou se remplace peut revenir.
+  const etat = () => regie.evaluate(() => JSON.stringify([match.equipes, match.etoiles, match.logo, match.theme.image, match.animerFond, match.vitesseFond]));
+  const annulable = async (quoi, faire) => {
+    const avant = await etat();
+    await regie.evaluate(() => { document.querySelector('#message').hidden = true; });
+    await faire();
+    assert.notEqual(await etat(), avant, `${quoi} : retiré`);
+    await regie.click('#annuler');
+    assert.equal(await etat(), avant, `${quoi} : « Annuler » remet tout`);
+    assert.ok(await regie.locator('#message').isHidden());
+  };
+  await choisir(app, path.join(__dirname, 'logo.png'));
+  await regie.evaluate(async (logo) => {
+    const e = match.equipes[0];
+    e.logo = match.logo = logo;
+    e.joueurs[0].photo = logo;
+    Object.assign(e.joueurs[0], { garderFond: true, visagePhoto: { x: 0.5, y: 0.4, t: 0.3, r: 1 } });
+    e.reseaux = [{ reseau: 'Instagram', compte: 'a' }, { reseau: 'TikTok', compte: 'b', qr: true }];
+    e.qr = 'reseau';
+    e.dates = [{ quand: 'Lundi', lieu: 'Ici' }, { quand: 'Mardi', lieu: 'Là' }];
+    match.etoiles[1].joueur = e.joueurs[1].id;
+    reglerTheme({ image: logo });
+    dessinerMatch(); dessinerEquipes(); dessinerEtoiles(); modifie();
+  }, `data:image/png;base64,${fs.readFileSync(path.join(__dirname, 'logo.png'), 'base64')}`);
+  const bloc = equipe.locator('details');
+  if (!(await bloc.evaluate((d) => d.open))) await bloc.locator('summary').click();
+  await annulable('réseau', () => bloc.getByLabel('Retirer cette ligne').nth(1).click());
+  await annulable('date', () => bloc.getByLabel('Retirer cette ligne').nth(2).click());
+  await annulable('logo d\'équipe', () => equipe.locator('.rangee').first().getByText('Retirer').click());
+  await annulable('logo d\'équipe remplacé', async () => { await equipe.getByText('Changer le logo').click(); await message(regie, 'remplacé'); });
+  await equipe.locator('.vignette').first().click();
+  await annulable('photo', () => equipe.getByText('Supprimer la photo').click());
+  await annulable('équipe changée', () => equipe.locator('.equipe-choisie').selectOption('nouvelle'));
+  await annulable('équipe supprimée', () => equipe.getByText('Supprimer cette équipe').click());
+  await regie.click('[data-onglet=ceremonie]');
+  await annulable('logo du match', () => regie.click('#logo-retirer'));
+  await regie.click('[data-onglet=apparence]');
+  await regie.evaluate(() => { for (const d of document.querySelectorAll('#panneau-apparence details')) d.open = true; });
+  await annulable('image de fond', () => regie.locator('#theme-avance').getByText('Retirer', { exact: true }).click());
+
+  // L'alerte de lisibilité ne paraît que si le texte se lit mal.
+  const alerte = regie.locator('#theme-avance .erreur');
+  await regie.evaluate(() => prendreTheme({ ...THEMES[0] }));
+  assert.ok(await alerte.isHidden(), 'thème lisible : pas d\'alerte');
+  await regie.evaluate(() => reglerTheme({ texte: '#dddddd' }));
+  assert.ok(await alerte.isVisible(), 'texte clair sur fond clair : alerte');
+  // L'étoile du public a la couleur du thème, comme à l'écran.
+  await regie.evaluate(() => prendreTheme({ ...THEMES[1] }));
+  assert.deepEqual(await regie.evaluate(() => [listeOnglets().etoiles[2].couleur, getComputedStyle(document.querySelectorAll('#liste h3')[2]).getPropertyValue('--teinte')]), ['#e0a83a', '#e0a83a']);
+  await regie.evaluate(() => prendreTheme({ ...THEMES[0] }));
+
+  // « À vérifier » : une étoile désignée en direct est normale, une étoile désignée d'avance est signalée.
+  const signale = (motif) => regie.evaluate((m) => verifications().some((v) => !v.bon && v.texte.includes(m)), motif);
+  await regie.evaluate(() => { effacerGagnants(); recommencer(); dessinerEtoiles(); modifie(); });
+  await regie.evaluate(() => { aller({ type: 'annonce', etoile: 1 }); designer(1, match.equipes[0].joueurs[0].id); });
+  assert.equal(await regie.evaluate(() => scene.choisi), true);
+  assert.ok(!(await signale('déjà désignée')), 'pas d\'alerte pendant la remise');
+  await regie.evaluate(() => { recommencer(); modifie(); });
+  assert.ok(await signale('déjà désignée'), 'alerte avant la remise');
+  await regie.evaluate(() => { effacerGagnants(); dessinerEtoiles(); modifie(); });
+  // Une page de troupe cochée et vide est signalée, pas une page décochée.
+  assert.ok(await signale('page de la troupe vide'));
+  await regie.evaluate(() => activerEtape('troupe-1', false));
+  assert.ok(!(await signale('page de la troupe vide')));
+  await regie.evaluate(() => activerEtape('troupe-1', true));
+  await regie.click('[data-onglet=verifier]');
+  await regie.locator('#verification button', { hasText: 'page de la troupe vide' }).click();
+  assert.ok(await regie.locator('.equipe').nth(1).getByLabel('Site web').isVisible(), 'un clic ouvre le bon bloc');
+  await regie.evaluate(() => {
+    Object.assign(match.equipes[0], { logo: '', reseaux: [], dates: [], qr: 'site' });
+    Object.assign(match.equipes[0].joueurs[0], joueurVide(), { nom: 'Ana', numero: '3' });
+    match.logo = '';
+    detailsOuverts.clear(); ongletActif.equipes = 'equipe0'; photoOuverte = null;
+    for (const d of document.querySelectorAll('#panneau-apparence details')) d.open = false;
+    document.querySelector('#message').hidden = true;
+    dessinerMatch(); dessinerEquipes(); dessinerEtoiles(); modifie();
+  });
+
+  // Mise en valeur : taille du logo réglable par équipe, et jamais de retour à la ligne entre « n° » et le numéro.
   await regie.evaluate((logo) => {
     match.equipes.forEach((e, n) => { e.logo = logo; e.nom = ['Scénateurs', 'Vitraux Glycérines'][n]; });
     match.equipes[1].joueurs[0] = { ...joueurVide(), nom: 'Franck', numero: '89' };

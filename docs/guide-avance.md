@@ -111,7 +111,7 @@ Le logiciel demande toujours une confirmation avant de fermer l’écran public.
 
 ## À vérifier et filage
 
-La vérification signale notamment une équipe de moins de 5 ou de plus de 6 personnes, des équipes déséquilibrées, une photo ou un logo manquant, une image illisible et un lien de vote vide ou trop long. Elle ne bloque jamais rien.
+La vérification signale notamment une équipe de moins de 5 ou de plus de 6 joueureuses, des équipes déséquilibrées, une photo ou un logo manquant, une page de troupe vide, une image illisible et un lien de vote vide ou trop long. Elle ne bloque jamais rien.
 
 **Commencer un filage** déroule toute la cérémonie avec de fausses étoiles. Si vous ne désignez personne, **Suivant** choisit au hasard. **Terminer le filage** remet tout en place, y compris les vraies étoiles.
 
@@ -135,7 +135,7 @@ Rien ne s’enchaîne tout seul, sauf la fin du compte à rebours. Voici l’ord
 4. Annonce du vote, puis QR code et compte à rebours
 5. Pages des troupes, pendant le dépouillement
 6. Étoile du public
-7. Toutes les étoiles
+7. Récapitulatif
 8. Écran de fin, si vous en avez choisi un dans la rubrique Cérémonie
 
 ## Touches et télécommande

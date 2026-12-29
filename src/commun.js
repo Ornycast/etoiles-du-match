@@ -1,5 +1,4 @@
 // Règles partagées par la régie et l'écran public.
-const GLACE = '#eef3f4';
 
 // Le nom d'une équipe avec son article, contracté après « à » : aux Rouges, au Cercle, à l'Équipe.
 const ARTICLES = ['les', 'la', 'le', "l'", ''];
@@ -152,7 +151,7 @@ const finPossible = (match) => (match.fin === 'liens' ? match.equipes.some(aDesL
 const DATES_MAX = 5;
 
 const APPARITIONS = {
-  montee: 'Montée, une personne à la fois',
+  montee: 'Montée, une carte à la fois',
   glissade: 'Glissade depuis le côté',
   cartes: 'Cartes retournées',
   zoom: 'Zoom',

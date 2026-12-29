@@ -1,6 +1,6 @@
 // En « Réglages », l'aperçu montre l'écran concerné par le réglage en cours, sans rien changer pour le public.
 // Les données absentes (noms, gagnants, adresses) sont remplacées par des exemples, dans une copie du match.
-const VUES = { attente: "Écran d'attente", ouverture: 'Annonce de la remise', equipe: 'Joueuses et joueurs', personne: "Mise en valeur de l'étoile",
+const VUES = { attente: "Écran d'attente", ouverture: 'Annonce de la remise', equipe: 'Joueureuses', personne: "Mise en valeur de l'étoile",
   annonceVote: 'Annonce du vote', vote: 'QR code', finVote: 'Fin du vote', troupe: 'Page de la troupe', toutes: 'Récapitulatif', fin: 'Écran de fin', secours: 'Écran de secours' };
 
 // La première vue est montrée à l'ouverture de la rubrique, sauf pour le vote : le QR code. « Projection » et « À vérifier » montrent l'écran du public.
@@ -62,8 +62,8 @@ function matchExemple(vue, n) {
   const equipes = match.equipes.map((equipe, e) => {
     const e2 = { ...equipe };
     if (!joueursNommes(equipe).length) {
-      e2.joueurs = equipe.joueurs.map((j, i) => ({ ...j, nom: `Personne ${i + 1}` }));
-      if (!e2.joueurs.length) e2.joueurs = [{ ...joueurVide(), nom: 'Personne 1' }];
+      e2.joueurs = equipe.joueurs.map((j, i) => ({ ...j, nom: `Joueureuse ${i + 1}` }));
+      if (!e2.joueurs.length) e2.joueurs = [{ ...joueurVide(), nom: 'Joueureuse 1' }];
       if (vue === 'toutes' || (e === n && (vue === 'equipe' || vue === 'personne'))) exemple = "Noms d'exemple.";
     }
     if (vue === 'troupe' && e === n && pageTroupe(equipe).vide) {

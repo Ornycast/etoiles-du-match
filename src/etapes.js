@@ -18,7 +18,7 @@ function etapesReglables() {
   if (publique >= 0) liste.push({ cle: 'avant-vote', nom: 'Annonce du vote', vue: 'annonceVote' }, { cle: 'vote', nom: 'QR code et compte à rebours', vue: 'vote' });
   match.equipes.forEach((_, n) => liste.push({ cle: `troupe-${n}`, nom: `Page ${deLEquipe(match, n)}`, vue: 'troupe', equipe: n }));
   match.etoiles.forEach((e, i) => { if (i >= avant) ajouterEtoile(e, i); });
-  liste.push({ cle: 'toutes', nom: 'Toutes les étoiles', vue: 'toutes' });
+  liste.push({ cle: 'toutes', nom: 'Récapitulatif', vue: 'toutes' });
   return liste;
 }
 

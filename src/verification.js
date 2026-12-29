@@ -45,15 +45,23 @@ function verifications() {
   const [a, b] = effectifs;
   if (a !== b) noter(false, `Équipes déséquilibrées : ${a} contre ${b}`, '', ['equipes', `equipe${a < b ? 0 : 1}`]);
 
-  if (match.etoiles.some((e) => e.de === 'public') && etapeActive(match, 'vote')) {
+  if (match.etoiles.some((e) => e.de === 'public') && (etapeActive(match, 'vote') || etapeActive(match, 'avant-vote'))) {
     const vers = ['vote'];
-    noter(voteVisible(), voteVisible() ? 'Lien de vote renseigné' : adresseTropLongue(match.vote) ? 'Lien de vote trop long' : match.vote.trim() ? "Lien de vote invalide" : 'Lien de vote vide', voteVisible() ? '' : 'Le QR code ne sera pas affiché.', vers);
+    noter(voteVisible(), voteVisible() ? 'Lien de vote renseigné' : adresseTropLongue(match.vote) ? 'Lien de vote trop long' : match.vote.trim() ? "Lien de vote invalide" : 'Lien de vote vide', voteVisible() ? '' : 'Les écrans de vote seront sautés.', vers);
   }
+  // Une page de troupe vide est sautée, même si son étape est cochée.
+  const pageVide = (n) => etapeActive(match, `troupe-${n}`) && pageTroupe(match.equipes[n]).vide;
+  match.equipes.forEach((_, n) => {
+    if (!pageVide(n)) return;
+    noter(false, `${nomAffiche(match, n)} : page de la troupe vide`, `Elle sera sautée${match.fin === 'liens' ? ", et l'écran de fin n'aura rien à montrer pour cette équipe" : ''}. Ajoutez un site, un réseau ou une date, ou décochez-la dans «\u00a0Cérémonie\u00a0».`, ['equipes', `equipe${n}`, true]);
+  });
   if (match.fin === 'liens') match.equipes.forEach((equipe, n) => {
-    if (!aDesLiens(equipe)) noter(false, `${nomAffiche(match, n)} : ni site ni réseau pour l'écran de fin`, finPossible(match) ? '' : "L'écran de fin ne sera pas affiché.", ['equipes', `equipe${n}`]);
+    if (!aDesLiens(equipe) && !pageVide(n)) noter(false, `${nomAffiche(match, n)} : ni site ni réseau pour l'écran de fin`, finPossible(match) ? '' : "L'écran de fin ne sera pas affiché.", ['equipes', `equipe${n}`, true]);
   });
   const gagnants = sansFilage(match).etoiles.filter((e) => gagnant(match, e)).length;
-  if (gagnants && !remises.size) noter(false, `${gagnants} étoile${gagnants > 1 ? 's' : ''} déjà désignée${gagnants > 1 ? 's' : ''}`, '« Effacer les gagnants » repart de zéro.', ['ceremonie']);
+  // Pendant la remise, une étoile désignée est normale : seules celles qui la précèdent sont signalées.
+  const ici = masque(scene) ? avantNoir : scene;
+  if (gagnants && (ici.type === 'attente' || ici.type === 'ouverture' || !historique.length)) noter(false, `${gagnants} étoile${gagnants > 1 ? 's' : ''} déjà désignée${gagnants > 1 ? 's' : ''}`, '« Effacer les gagnants » repart de zéro.', ['ceremonie']);
   return liste;
 }
 
@@ -69,11 +77,18 @@ function dessinerVerification() {
       creer('span', {}, creer('span', { textContent: texte }), ...(aide ? [creer('small', { textContent: aide })] : []))))));
 }
 
-function allerReglage(rubrique, equipe) {
+// « page » : le réglage est dans le bloc replié « Site web, réseaux et prochaines dates ».
+function allerReglage(rubrique, equipe, page) {
   changerMode('preparer');
   ongletActif.rubrique = rubrique;
   if (equipe) ongletActif.equipes = equipe;
   majOnglets();
   montrerApercu({ calme: true });
+  if (page) {
+    const details = $('equipes').children[Number(equipe.slice(-1))].querySelector('details');
+    details.open = true;
+    details.scrollIntoView({ block: 'center' });
+    choisirVue('troupe');
+  }
   $(equipe ? 'onglets-equipes' : 'onglets-rubrique').querySelector('[aria-selected=true]').focus();
 }

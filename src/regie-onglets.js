@@ -16,7 +16,7 @@ function listeOnglets() {
     // Une étoile désactivée n'a pas d'onglet, sauf si elle est à l'écran.
     etoiles: match.etoiles.map((e, i) => ({
       cle: `etoile${i}`, aide: annonceEtoile(match, e), nom: typeof e.de === 'number' ? nomEquipe(e.de) : e.de === 'public' ? 'Public' : titreEtoile(match, e),
-      couleur: couleurDonneur(match, e) || GLACE, etoile: true, direct: !masque(scene) && scene.etoile === i, panneau: $('liste').children[i], masque: !etapeActive(match, cleEtoile(e)),
+      couleur: couleurDonneur(match, e) || match.theme.accent, etoile: true, direct: !masque(scene) && scene.etoile === i, panneau: $('liste').children[i], masque: !etapeActive(match, cleEtoile(e)),
     })),
   };
 }
@@ -38,7 +38,9 @@ function majOnglets() {
       if (direct) bouton.classList.add('direct');
       if (couleur) {
         const marque = creer('span', { className: etoile ? 'marque etoile' : 'marque' });
-        marque.style.background = couleur;
+        // Un contour clair garde l'étoile visible quand la couleur du thème est sombre.
+        if (etoile) marque.innerHTML = `<svg viewBox="0 0 100 97" aria-hidden="true"><path d="${ETOILE}"/></svg>`;
+        marque.style.setProperty('--teinte', couleur);
         bouton.append(marque);
       }
       bouton.append(creer('span', { className: 'intitule', textContent: nom }));
