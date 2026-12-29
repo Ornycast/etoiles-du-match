@@ -144,7 +144,7 @@ Rien ne s’enchaîne tout seul, sauf la fin du compte à rebours. Voici l’ord
 | --- | --- | --- |
 | Flèche droite ou Page suivante | Avancer | Mode Affichage |
 | Flèche gauche ou Page précédente | Reculer | Mode Affichage |
-| Ctrl+Z | Annuler la sélection | Partout |
+| Ctrl+Z | Annuler la sélection | Mode Affichage |
 | S ou F9 | Écran de secours, puis retour | Partout |
 | B | Écran noir | Partout |
 | Ctrl+S | Enregistrer le fichier | Partout |

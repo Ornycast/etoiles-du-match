@@ -114,11 +114,12 @@ function etapes() {
     bloque: pageTroupe(equipe).vide && 'Remplissez le site, les réseaux ou les dates de cette équipe' }));
   match.etoiles.forEach((e, i) => { if (i >= avant) etoile(e, i); });
   liste.push({ nom: 'Récapitulatif', scene: { type: 'toutes' }, bloque: !match.etoiles.some((_, i) => remise(i)) && "Aucune étoile n'est encore remise" });
-  if (match.fin !== 'aucune') liste.push({ nom: `Fin : ${enMinuscule(FINS[match.fin])}`, scene: { type: 'fin' }, bloque: !finPossible(match) && "Remplissez le site ou les réseaux d'au moins une équipe" });
+  if (match.fin !== 'aucune') liste.push({ nom: nomFin(), scene: { type: 'fin' }, bloque: !finPossible(match) && "Remplissez le site ou les réseaux d'au moins une équipe" });
   return liste;
 }
 
 const enMinuscule = (texte) => texte[0].toLowerCase() + texte.slice(1);
+const nomFin = () => `Écran de fin (${enMinuscule(FINS[match.fin])})`;
 const cleEtape = (s) => `${s.type}${s.etoile ?? s.equipe ?? ''}`;
 let vues = new Set(); // étapes déjà montrées au public
 
@@ -197,17 +198,18 @@ function recommencer() {
 // « de Marie », « d'Inès ». Devant un h, aspiré dans beaucoup de prénoms, on garde « de ».
 const dePersonne = (nom) => (/^[aeiouyàâéèêëîïôöùûüœ]/i.test(nom) ? `d'${nom}` : `de ${nom}`);
 
+// Les mêmes noms que dans le déroulé.
 function nomScene(s) {
-  if (s.type === 'attente') return "écran d'attente";
-  if (s.type === 'toutes') return 'récapitulatif';
-  if (s.type === 'fin') return enMinuscule(FINS[match.fin]);
-  if (s.type === 'ouverture') return 'annonce de la remise';
-  if (s.type === 'avant-vote') return 'annonce du vote';
-  if (s.type === 'vote') return 'lancer le vote';
-  if (s.type === 'troupe') return `page ${deLEquipe(match, s.equipe)}`;
+  if (s.type === 'attente') return "Écran d'attente";
+  if (s.type === 'toutes') return 'Récapitulatif';
+  if (s.type === 'fin') return nomFin();
+  if (s.type === 'ouverture') return 'Annonce de la remise';
+  if (s.type === 'avant-vote') return 'Annonce du vote';
+  if (s.type === 'vote') return 'QR code et compte à rebours';
+  if (s.type === 'troupe') return `Page ${deLEquipe(match, s.equipe)}`;
   if (s.type === 'annonce' && !s.choisi) return titreEtoile(match, match.etoiles[s.etoile]);
   const { nom } = gagnant(match, match.etoiles[s.etoile]);
-  return s.choisi ? `désigner ${nom}` : `mise en valeur ${dePersonne(nom)}`;
+  return `${s.choisi ? 'Désignation' : 'Mise en valeur'} ${dePersonne(nom)}`;
 }
 
 function diffuser(options = {}) {
@@ -298,7 +300,7 @@ function majCommandes() {
   const apres = suivante();
   const hasard = !apres && designableAuHasard().length > 0;
   $('suivant').disabled = !apres && !hasard;
-  $('suivant').textContent = apres ? `Suivant : ${nomScene(apres)}` : hasard ? "Suivant : désigner quelqu'un au hasard"
+  $('suivant').textContent = apres ? `Suivant : ${nomScene(apres)}` : hasard ? "Suivant : Désignation au hasard"
     : ici.type === 'annonce' ? "Choisissez qui reçoit l'étoile" : 'Fin de la remise';
   const attend = scene.type === 'annonce' && !remise(scene.etoile);
   $('passer').hidden = !attend;
@@ -1278,7 +1280,11 @@ function touche(cle) {
   else if (cle === 'ArrowRight' || cle === 'PageDown') avancer();
   else if (cle === 'ArrowLeft' || cle === 'PageUp') reculer();
   else if (cle === 'b' || cle === 'B') aller({ type: 'noir' });
-  else if (cle === 'Ctrl+Z') annulerSelection();
+  else if (cle === 'Ctrl+Z') {
+    if (mode === 'jouer') annulerSelection();
+    // En réglant, Ctrl+Z est un réflexe : il ne doit pas retirer une étoile devant le public, ni cacher un « Annuler » déjà proposé.
+    else if (annulable() && ($('message').hidden || $('annuler').hidden)) avertir(`Ctrl+Z retire une étoile en mode « ${MODES.jouer} » seulement.`, () => changerMode('jouer'), MODES.jouer);
+  }
   else if (cle === 'Ctrl+S') enregistrerAuClavier();
   else if (cle === 's' || cle === 'S' || cle === 'F9') aller({ type: 'secours' });
   else return false;
@@ -1291,7 +1297,7 @@ addEventListener('keydown', (evt) => {
   const saisie = evt.target.matches('input:not([type=checkbox]), select');
   if (evt.ctrlKey && !evt.shiftKey && !evt.altKey && evt.key.toLowerCase() === 'z' && !saisie) {
     evt.preventDefault();
-    if (!evt.repeat) annulerSelection();
+    if (!evt.repeat) touche('Ctrl+Z');
     return;
   }
   if (evt.ctrlKey || evt.metaKey || evt.altKey || evt.repeat) return;

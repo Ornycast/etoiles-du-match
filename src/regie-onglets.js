@@ -6,6 +6,13 @@ let mode = 'preparer';
 // Les panneaux restent dans la page, un seul est visible par barre d'onglets.
 const ongletActif = { rubrique: 'equipes', equipes: 'equipe0', etoiles: 'etoile0' };
 
+// Qui donne et qui reçoit : « Des Rouges aux Bleus ».
+function nomOngletEtoile(e) {
+  if (typeof e.de !== 'number') return e.de === 'public' ? 'Du public' : titreEtoile(match, e);
+  const donneur = deLEquipe(match, e.de);
+  return `${donneur[0].toUpperCase()}${donneur.slice(1)} ${aLEquipe(match, 1 - e.de)}`;
+}
+
 function listeOnglets() {
   const nomEquipe = (n) => match.equipes[n].nom.trim() || `Équipe ${n + 1}`;
   const rubrique = (cle, nom, points) => ({ cle, nom, points, panneau: $(`panneau-${cle}`) });
@@ -15,7 +22,7 @@ function listeOnglets() {
     equipes: match.equipes.map((e, n) => ({ cle: `equipe${n}`, nom: nomEquipe(n), couleur: e.couleur, panneau: $('equipes').children[n] })),
     // Une étoile désactivée n'a pas d'onglet, sauf si elle est à l'écran.
     etoiles: match.etoiles.map((e, i) => ({
-      cle: `etoile${i}`, aide: annonceEtoile(match, e), nom: typeof e.de === 'number' ? nomEquipe(e.de) : e.de === 'public' ? 'Public' : titreEtoile(match, e),
+      cle: `etoile${i}`, aide: annonceEtoile(match, e), nom: nomOngletEtoile(e),
       couleur: couleurDonneur(match, e) || match.theme.accent, etoile: true, direct: !masque(scene) && scene.etoile === i, panneau: $('liste').children[i], masque: !etapeActive(match, cleEtoile(e)),
     })),
   };

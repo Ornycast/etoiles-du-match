@@ -319,6 +319,26 @@ async function insister(regie) {
   await regie.evaluate(() => { recommencer(); modifie(); });
   assert.ok(await signale('déjà désignée'), 'alerte avant la remise');
   await regie.evaluate(() => { effacerGagnants(); dessinerEtoiles(); modifie(); });
+  // En Réglages, Ctrl+Z ne retire rien devant le public.
+  await regie.evaluate(() => { aller({ type: 'annonce', etoile: 1 }); designer(1, match.equipes[0].joueurs[0].id); changerMode('preparer'); document.activeElement.blur(); $('message').hidden = true; });
+  await regie.keyboard.press('Control+z');
+  await message(regie, 'Ctrl+Z retire une étoile');
+  assert.equal(await regie.evaluate(() => scene.choisi), true, 'étoile gardée en Réglages');
+  await regie.click('#annuler');
+  assert.equal(await regie.evaluate(() => mode), 'jouer');
+  // « Suivant » reprend les noms du déroulé, et l'onglet dit qui donne et qui reçoit.
+  assert.deepEqual(await regie.evaluate(() => {
+    const [a, b] = match.equipes;
+    const garde = [a.nom, a.article, b.nom, b.article];
+    Object.assign(a, { nom: 'Rouges', article: 'les' }); Object.assign(b, { nom: 'Équipe bleue', article: "l'" });
+    const noms = listeOnglets().etoiles.slice(0, 3).map((o) => o.nom);
+    [a.nom, a.article, b.nom, b.article] = garde;
+    return noms;
+  }), ["Des Rouges à l'Équipe bleue", "De l'Équipe bleue aux Rouges", 'Du public']);
+  assert.deepEqual(await regie.evaluate(() => etapes().filter((e) => !e.bloque && nomScene(e.scene) !== e.nom).map((e) => e.nom)), []);
+  await regie.keyboard.press('Control+z');
+  assert.equal(await regie.evaluate(() => Boolean(scene.choisi)), false, 'étoile retirée en Affichage');
+  await regie.evaluate(() => { effacerGagnants(); changerMode('preparer'); recommencer(); dessinerEtoiles(); modifie(); });
   // Une page de troupe cochée et vide est signalée, pas une page décochée.
   assert.ok(await signale('page de la troupe vide'));
   await regie.evaluate(() => activerEtape('troupe-1', false));
