@@ -269,5 +269,5 @@ summary { cursor: pointer; padding: 6px 0; }
 .fichiers small { color: var(--second); font-size: 13px; }
 #fond-anime { margin-top: 10px; }
 #reglages-fond > div { margin-top: 10px; }
-#reglages-fond .intitule { display: flex; justify-content: space-between; gap: 10px; }
+h3.intitule, #reglages-fond .intitule { display: flex; justify-content: space-between; gap: 10px; }
 #reglages-fond output { color: var(--second); }

@@ -1,5 +1,6 @@
 // Habillage de la régie pour le téléphone : l'envoi vers l'ordinateur, l'ouverture d'un fichier et les mises à jour.
 $('reglages-logiciel').textContent = 'Fichiers';
+$('parametres').ariaLabel = $('parametres').querySelector('h2').textContent = 'Fichiers et mises à jour';
 $('exporter').textContent = 'Enregistrer sur le téléphone…';
 $('importer').textContent = 'Ouvrir un fichier…';
 
@@ -15,7 +16,7 @@ const boutonEnvoyer = () => creer('button', { type: 'button', className: 'envoye
 $('reglages-logiciel').before(boutonEnvoyer());
 
 const configurationComplete = $('exporter').closest('.rangee');
-configurationComplete.previousElementSibling.textContent = "« Envoyer » transmet au PC un seul fichier, avec les équipes, les logos, les photos, les textes et le thème. Sur le PC : « Sauvegarde et mises à jour », puis « Ouvrir… ». Un fichier sauvegardé sur le PC s'ouvre aussi ici.";
+configurationComplete.previousElementSibling.textContent = "« Envoyer » transmet au PC un seul fichier, avec les équipes, les logos, les photos, les textes et le thème. Sur le PC : « Sauvegarde et mises à jour », puis « Ouvrir… ». Un fichier enregistré sur le PC s'ouvre aussi ici.";
 configurationComplete.prepend(boutonEnvoyer());
 
 const auto = creer('input', { type: 'checkbox', id: 'maj-auto', checked: majAutomatique() });

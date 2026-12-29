@@ -511,9 +511,9 @@ async function importerTheme() {
 async function sauverTheme() {
   try {
     const nom = await pont.exporter('theme', match.theme, match.theme.nom);
-    if (nom) avertir(`Thème sauvegardé dans « ${nom} ».`);
+    if (nom) avertir(`Thème enregistré dans « ${nom} ».`);
   } catch {
-    avertir("Le thème n'a pas pu être sauvegardé à cet endroit.");
+    avertir("Le thème n'a pas pu être enregistré à cet endroit.");
   }
 }
 
@@ -558,7 +558,7 @@ function dessinerTheme() {
     liste('decor', "Décor (une image de fond le remplace)", Object.fromEntries(Object.entries(DECORS).map(([v, d]) => [v, d.nom]))), image);
   details.ontoggle = () => { themeOuvert = details.open; };
   const actions = creer('div', { className: 'rangee' },
-    creer('button', { type: 'button', textContent: 'Sauvegarder le thème…', onclick: sauverTheme }),
+    creer('button', { type: 'button', textContent: 'Enregistrer le thème…', onclick: sauverTheme }),
     creer('button', { type: 'button', textContent: 'Importer un thème…', onclick: importerTheme }));
   if (!themeDOrigine()) actions.append(creer('button', { type: 'button', className: 'discret', textContent: 'Supprimer ce thème', onclick: supprimerTheme }));
   const credit = t.decor === 'aucun' ? '' : creer('p', { className: 'aide', textContent: "D'après Improjector, de Cyril Gauthier et Thomas Melchiorri, licence CC BY-NC-SA. Fonds redessinés, polices remplacées." });
@@ -664,14 +664,24 @@ function creer(balise, proprietes, ...enfants) {
   return e;
 }
 
+// La même lecture pour tous les curseurs, et le même geste pour revenir au départ.
+const enPourcent = (valeur) => (Number(valeur) === 100 ? 'Normale' : `${valeur} %`);
+function retourNormal(curseur) {
+  curseur.title = 'Double-clic pour revenir à la valeur normale';
+  curseur.ondblclick = () => {
+    curseur.value = 100;
+    curseur.dispatchEvent(new Event('input'));
+    curseur.dispatchEvent(new Event('change'));
+  };
+}
+
 // Taille du logo d'une équipe ou du match, en pourcentage de la taille d'origine.
 function reglageLogo(nom, objet, max, cle = 'tailleLogo') {
   const valeur = creer('output', {});
   const curseur = creer('input', { type: 'range', min: 50, max, step: 5, value: Math.round((objet[cle] ?? 1) * 100) });
-  const lire = () => { valeur.textContent = `${curseur.value} %`; };
+  const lire = () => { valeur.textContent = enPourcent(curseur.value); };
   curseur.oninput = () => { objet[cle] = curseur.value / 100; lire(); modifie(); };
-  curseur.ondblclick = () => { curseur.value = 100; curseur.oninput(); };
-  curseur.title = 'Double-clic pour revenir à 100 %';
+  retourNormal(curseur);
   lire();
   return creer('label', { className: 'taille-logo' }, nom, valeur, curseur);
 }
@@ -1177,7 +1187,7 @@ function dessinerEtoiles() {
 function dessinerVitesse() {
   const vitesse = vitesseDe(match);
   $('vitesse').value = Math.round(vitesse * 100);
-  $('vitesse-valeur').textContent = vitesse === 1 ? 'Normale' : `${Math.round(vitesse * 100)} %`;
+  $('vitesse-valeur').textContent = enPourcent(Math.round(vitesse * 100));
 }
 
 // Vitesse et ampleur n'ont de sens que si le fond bouge ; la luminosité reste réglable.
@@ -1186,7 +1196,8 @@ function dessinerFond() {
   const lignes = Object.entries(REGLAGES_FOND).filter(([cle]) => cle === 'lumiereFond' || match.animerFond !== false).map(([cle, { nom, moins, plus, min, max }]) => {
     const valeur = creer('output', {});
     const curseur = creer('input', { type: 'range', id: cle, min: min * 100, max: max * 100, step: 5, value: reglageFond(match, cle) * 100 });
-    const dire = () => { valeur.textContent = Number(curseur.value) === 100 ? "Comme Improjector" : `${curseur.value} %`; };
+    const dire = () => { valeur.textContent = enPourcent(curseur.value); };
+    retourNormal(curseur);
     curseur.oninput = () => { match[cle] = curseur.value / 100; dire(); retablir.hidden = fondDOrigine(); modifie(); };
     dire();
     return creer('div', {}, creer('div', { className: 'intitule' }, creer('label', { htmlFor: cle, textContent: nom }), valeur),
@@ -1335,9 +1346,9 @@ $('exporter').onclick = async () => {
   archiver();
   try {
     const nom = await pont.exporter('configuration', sansFilage(match), match.titre);
-    if (nom) avertir(`Configuration sauvegardée dans « ${nom} ».`);
+    if (nom) avertir(`Configuration enregistrée dans « ${nom} ».`);
   } catch {
-    avertir("La configuration n'a pas pu être sauvegardée à cet endroit.");
+    avertir("La configuration n'a pas pu être enregistrée à cet endroit.");
   }
 };
 $('importer').onclick = async () => {
@@ -1377,6 +1388,7 @@ $('animer-fond').onchange = () => { match.animerFond = $('animer-fond').checked;
 $('cadrer').onchange = () => { match.cadrer = $('cadrer').checked; modifie(); };
 $('apparition').onchange = () => { match.apparition = $('apparition').value; modifie(); essayerApparition(); };
 $('vitesse').oninput = () => { match.vitesse = $('vitesse').value / 100; dessinerVitesse(); modifie(); };
+retourNormal($('vitesse'));
 $('vitesse').onchange = $('essayer-vitesse').onclick = essayerVitesse;
 $('annulation').append(...Object.entries(ANNULATIONS).map(([cle, nom]) => new Option(nom, cle)));
 $('annulation').onchange = () => { match.annulation = $('annulation').value; majCarton(); clearTimeout(minuterie); minuterie = setTimeout(enregistrer, 400); essayerAnnulation(); };

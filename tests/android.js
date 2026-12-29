@@ -151,7 +151,7 @@ async function fichierWindows() {
   // Fichier enregistré sur le téléphone, puis lu par le code de la version Windows.
   await page.evaluate(() => { match.titre = 'Match fait sur Android'; modifie(); document.getElementById('exporter').click(); });
   await toucher(/^(save|enregistrer)$/i);
-  await page.waitForFunction(() => /sauvegardée/.test(document.getElementById('message').textContent));
+  await page.waitForFunction(() => /enregistrée/.test(document.getElementById('message').textContent));
   const rendu = path.join(travail, 'android.etoiles');
   adb('pull', '/sdcard/Download/Match fait sur Android.etoiles', rendu);
   const surWindows = await configuration.importer(rendu, 'etoiles-du-match', path.join(travail, 'images-lues'));

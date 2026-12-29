@@ -319,6 +319,22 @@ async function insister(regie) {
   await regie.evaluate(() => { recommencer(); modifie(); });
   assert.ok(await signale('déjà désignée'), 'alerte avant la remise');
   await regie.evaluate(() => { effacerGagnants(); dessinerEtoiles(); modifie(); });
+  // Tous les curseurs se lisent pareil et reviennent à « Normale » d'un double-clic.
+  const lectures = await regie.evaluate(() => {
+    prendreTheme({ ...THEMES_IMPROJECTOR[0] });
+    const curseurs = [$('vitesse'), ...$('reglages-fond').querySelectorAll('input'), ...document.querySelectorAll('.taille-logo input')];
+    const lire = (c) => (c.id === 'vitesse' ? $('vitesse-valeur') : c.closest('.taille-logo, #reglages-fond > div').querySelector('output')).textContent;
+    const vues = curseurs.map((c) => {
+      c.value = 80; c.dispatchEvent(new Event('input'));
+      const avant = lire(c);
+      c.dispatchEvent(new Event('dblclick'));
+      return `${avant} ${lire(c)}`;
+    });
+    prendreTheme({ ...THEMES[0] });
+    return [vues.length, [...new Set(vues)]];
+  });
+  assert.ok(lectures[0] >= 5);
+  assert.deepEqual(lectures[1], ['80 % Normale']);
   // En Réglages, Ctrl+Z ne retire rien devant le public.
   await regie.evaluate(() => { aller({ type: 'annonce', etoile: 1 }); designer(1, match.equipes[0].joueurs[0].id); changerMode('preparer'); document.activeElement.blur(); $('message').hidden = true; });
   await regie.keyboard.press('Control+z');

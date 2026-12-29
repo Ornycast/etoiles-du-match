@@ -318,8 +318,8 @@ ipcMain.handle('chercher-visage', async (_evt, adresse) => {
 });
 
 const FICHIERS = {
-  configuration: { format: 'etoiles-du-match', extension: 'etoiles', filtre: 'Configuration Étoiles du match', sauver: 'Sauvegarder la configuration', ouvrir: 'Importer une configuration' },
-  theme: { format: 'etoiles-theme', extension: 'etoiles-theme', filtre: 'Thème Étoiles du match', sauver: 'Sauvegarder le thème', ouvrir: 'Importer un thème' },
+  configuration: { format: 'etoiles-du-match', extension: 'etoiles', filtre: 'Configuration Étoiles du match', sauver: 'Enregistrer la configuration', ouvrir: 'Importer une configuration' },
+  theme: { format: 'etoiles-theme', extension: 'etoiles-theme', filtre: 'Thème Étoiles du match', sauver: 'Enregistrer le thème', ouvrir: 'Importer un thème' },
 };
 
 ipcMain.handle('exporter', async (_evt, sorte, valeur, nom) => {

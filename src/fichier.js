@@ -238,7 +238,6 @@ async function demanderQuitter() {
 function preparerFichier() {
   if (!pont.fichier) return;
   for (const id of ['fichier', 'nouveau-fichier', 'fichier-chemin']) $(id).hidden = false;
-  $('titre-configuration').textContent = 'Fichier de configuration';
   $('importer').textContent = 'Ouvrir…';
   $('exporter').textContent = 'Enregistrer sous…';
   const depuisListe = (action) => () => { $('parametres').hidePopover(); action(); };

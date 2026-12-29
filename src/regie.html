@@ -67,7 +67,7 @@
         <select id="apparition"></select>
         <button id="essayer" type="button" title="Joue l'animation dans l'aperçu seulement">Essayer</button>
       </div>
-      <h3><label for="vitesse">Vitesse des transitions</label> <output id="vitesse-valeur" for="vitesse"></output></h3>
+      <h3 class="intitule"><label for="vitesse">Vitesse des transitions</label> <output id="vitesse-valeur" for="vitesse"></output></h3>
       <div class="essai">
         <div class="vitesse"><span>Lente</span><input id="vitesse" type="range" min="25" max="200" step="5"><span>Rapide</span></div>
         <button id="essayer-vitesse" type="button" title="Joue un changement d'écran dans l'aperçu seulement">Essayer</button>
@@ -141,11 +141,11 @@
 </main>
 <div id="parametres" popover aria-label="Sauvegarde et mises à jour">
   <header><h2>Sauvegarde et mises à jour</h2><button type="button" popovertarget="parametres" popovertargetaction="hide">Fermer</button></header>
-  <h3 id="titre-configuration">Configuration complète</h3>
+  <h3 id="titre-configuration">Fichier de configuration</h3>
   <p id="fichier-chemin" hidden></p>
   <p>Un seul fichier garde les équipes, les logos, les photos, les étoiles, les textes et le thème.</p>
   <div class="rangee">
-    <button id="exporter" type="button">Sauvegarder…</button>
+    <button id="exporter" type="button">Enregistrer…</button>
     <button id="importer" type="button">Importer…</button>
     <button id="nouveau-fichier" type="button" hidden>Nouveau…</button>
   </div>

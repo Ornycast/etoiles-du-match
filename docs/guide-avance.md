@@ -85,14 +85,14 @@ Les options avancées changent tous les textes des écrans de vote.
 
 Choisissez un thème et la manière dont les cartes arrivent. **Essayer** joue l’animation dans l’aperçu seulement.
 
-**Animer le fond.** Les thèmes Standard, Abysses, Inferno et Sport ont un fond en mouvement. Décochez la case si l’ordinateur a du mal à suivre. Trois curseurs règlent la vitesse, l’ampleur du mouvement et la luminosité ; au départ, le fond ressemble à celui d’Improjector. La case agit même si les effets d’animation de Windows sont désactivés.
+**Animer le fond.** Les thèmes Standard, Abysses, Inferno et Sport ont un fond en mouvement. Décochez la case si l’ordinateur a du mal à suivre. Trois curseurs règlent la vitesse, l’ampleur du mouvement et la luminosité ; « Normale » reprend le fond d’Improjector. Un double-clic sur un curseur le remet à « Normale ». La case agit même si les effets d’animation de Windows sont désactivés.
 
 **Vitesse des transitions.** Le curseur ralentit ou accélère tous les changements d’écran. Il ne change pas la durée du vote.
 
 Options avancées :
 
 - **Modifier le thème** : couleurs, police, motif, coins, décor et image de fond. Un thème fourni n’est jamais modifié, le logiciel en crée une copie.
-- **Sauvegarder le thème** et **Importer un thème** : pour le partager avec une autre troupe.
+- **Enregistrer le thème** et **Importer un thème** : pour le partager avec une autre troupe.
 - **Taille des logos** : pour chaque équipe, un réglage pour l’écran d’attente et un autre pour la mise en valeur de l’étoile.
 - **Même taille de visage sur toutes les cartes** : décochez pour revenir au cadrage d’origine.
 - **Animation d’annulation** : carton avec votre message, rembobinage, bug télé, grosse gomme, Ctrl+Z géant, ou discrète.
