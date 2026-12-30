@@ -96,5 +96,58 @@ const dit = (regie, texte) => regie.waitForFunction((t) => document.querySelecto
   await regie.evaluate(() => pont.demanderEcrans());
   await dit(regie, "n'est plus branché");
   await app.close();
+
+  // Un écran débranché pendant la projection.
+  ({ app, regie } = await lancer());
+  const brancher = (ids) => app.evaluate(({ screen }, voulus) => {
+    globalThis.tous ??= globalThis.liste;
+    globalThis.liste = globalThis.tous.filter((e) => voulus.includes(e.id));
+    screen.emit('display-removed', {}, {});
+  }, ids);
+  const bandeau = regie.locator('#ecran-perdu');
+  const publicEn = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((f) => f.webContents.getURL().endsWith('public.html')).map((f) => f.getContentBounds().width));
+  await regie.selectOption('#ecran', '2');
+  await regie.click('#ouvrir');
+  await dit(regie, "sur l'écran 2");
+  await regie.waitForTimeout(1200);
+  await brancher([1, 2]);
+  await dit(regie, "sur l'écran 2");
+  assert.ok(await bandeau.isHidden(), "un écran qui ne sert pas peut partir sans alerte");
+  await regie.waitForTimeout(1200);
+  await brancher([1]);
+  await dit(regie, 'dans une fenêtre');
+  assert.match(await bandeau.innerText(), /L'écran 2 \(Projecteur\) n'est plus détecté : le public ne voit plus l.affichage.*Étendre/s);
+  assert.ok(await regie.locator('#autre-ecran').isHidden());
+  assert.ok(await regie.evaluate(() => verifications().some((v) => !v.bon && v.texte.includes("n'est plus détecté"))));
+  await regie.waitForTimeout(1200);
+  assert.deepEqual(await publicEn(), [400]);
+  await regie.screenshot({ path: path.join('captures', 'ecran-debranche.png') });
+  // Un autre écran n'est jamais pris d'office, seulement proposé.
+  await brancher([1, 3]);
+  await regie.locator('#autre-ecran').waitFor();
+  await dit(regie, 'dans une fenêtre');
+  assert.equal(await regie.locator('#autre-ecran').innerText(), "Projeter sur l'écran 2");
+  await brancher([1, 2, 3]);
+  await dit(regie, "sur l'écran 2");
+  await bandeau.waitFor({ state: 'hidden' });
+  assert.match(await regie.locator('#message').innerText(), /L'écran 2 est revenu/);
+  // L'écran de la régie part : elle ne doit pas être recouverte par l'écran public.
+  await regie.waitForTimeout(1200);
+  await brancher([2]);
+  await dit(regie, 'dans une fenêtre');
+  assert.match(await bandeau.innerText(), /L'écran de la régie n'est plus détecté/);
+  await brancher([1, 2]);
+  await dit(regie, "sur l'écran 2");
+  // Débranché, puis fermé : plus d'alerte, et rien ne se rouvre au retour.
+  await regie.waitForTimeout(1200);
+  await brancher([1]);
+  await bandeau.waitFor();
+  await regie.click('#ouvrir');
+  await regie.click('#fermer-public');
+  await bandeau.waitFor({ state: 'hidden' });
+  await brancher([1, 2]);
+  await regie.waitForTimeout(800);
+  assert.deepEqual(await publicEn(), []);
+  await app.close();
   console.log("Choix de l'écran contrôlé.");
 })().catch((e) => { console.error(e); process.exit(1); });

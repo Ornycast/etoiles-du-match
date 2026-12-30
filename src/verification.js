@@ -24,6 +24,7 @@ function verifications() {
 
   const autreEcran = etatEcrans.ecrans.some((e) => !e.regie);
   if (pont.telephone) { /* le téléphone ne projette pas */ }
+  else if (etatEcrans.repli) noter(false, "L'écran du public n'est plus détecté", 'Vérifiez le câble, ou choisissez un autre écran.', ['projection']);
   else if (etatEcrans.ouvert) noter(true, 'Écran public affiché', '', ['projection']);
   else noter(false, autreEcran ? 'Écran public non affiché' : 'Aucun deuxième écran détecté', autreEcran ? "Ouvrez-le avant l'entrée du public." : 'Branchez le projecteur, puis choisissez « Étendre » (touches Windows + P).', ['projection']);
 

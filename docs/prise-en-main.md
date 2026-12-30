@@ -58,6 +58,7 @@ La cérémonie se termine par le récapitulatif des étoiles. Un écran de fin p
 
 | Situation | Que faire |
 | --- | --- |
+| Écran du public débranché | Rebranchez-le : le plein écran reprend tout seul |
 | Mauvaise personne désignée | **Annuler la sélection**, ou Ctrl+Z |
 | Écran affiché trop tôt | **Précédent**, ou flèche gauche |
 | Imprévu sur scène | **Écran de secours**, ou touche S. La même touche ramène à l’écran d’avant |

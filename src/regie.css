@@ -162,6 +162,11 @@ button[aria-pressed=true] { border-color: var(--action); }
 #vues { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 #vues button { padding: 6px 12px; }
 #vues [aria-pressed=true] { background: var(--action); color: #15171a; }
+#ecran-perdu { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 12px; padding: 8px 14px; background: #a3231a; color: #fff; }
+#ecran-perdu[hidden], #ecran-perdu [hidden] { display: none; }
+#ecran-perdu p { max-width: 110ch; }
+#ecran-perdu button:not(.discret) { background: #fff; color: #7c140d; font-weight: 600; }
+#ecran-perdu .discret, #ecran-perdu .discret:hover { color: inherit; background: none; }
 #filage { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 12px; padding: 8px 14px; background: #f3c14b; color: #15171a; }
 #filage[hidden] { display: none; }
 #filage button { background: #15171a; color: #fff; }

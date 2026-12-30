@@ -31,6 +31,7 @@ contextBridge.exposeInMainWorld('pont', {
   surProgressionMaj: ecouter('maj-progression'),
   surDemandeFermeture: ecouter('demander-fermeture'),
   surEcrans: ecouter('ecrans'),
+  surEcranRevenu: ecouter('ecran-revenu'),
   surTouche: ecouter('touche'),
   surAffichage: ecouter('affichage'),
 });

@@ -1233,8 +1233,32 @@ function dessinerMatch() {
   dessinerFin();
 }
 
+// Un écran débranché en pleine projection : dire ce que voit le public, et comment y remédier.
+let perteMasquee = false;
+function direEcranPerdu({ repli, ecrans }) {
+  if (!repli) perteMasquee = false;
+  $('ecran-perdu').hidden = !repli || perteMasquee;
+  if (!repli) return;
+  const nom = `${repli.numero}${repli.nom ? ` (${repli.nom})` : ''}`;
+  const autres = ecrans.filter((e) => !e.regie && e.id !== repli.id);
+  $('ecran-perdu').firstElementChild.textContent = {
+    public: `L'écran ${nom} n'est plus détecté : le public ne voit plus l'affichage. Il continue ici, dans une fenêtre, et reprendra en plein écran dès son retour. Vérifiez le câble et l'alimentation${ecrans.length === 1 ? ', ou choisissez « Étendre » (touches Windows + P)' : ''}.`,
+    regie: `L'écran de la régie n'est plus détecté : la régie est passée sur l'écran du public, qui la voit. L'affichage continue dans une fenêtre. Rebranchez l'écran ; si la régie n'y revient pas, déplacez-la.`,
+    fenetre: `L'écran ${nom}, où se trouvait la fenêtre du public, n'est plus détecté. Elle a été ramenée ici. Une fois l'écran rebranché, déplacez-la à nouveau.`,
+  }[repli.cause];
+  $('autre-ecran').hidden = !autres.length;
+  $('autre-ecran').textContent = autres.length === 1 ? `Projeter sur l'écran ${autres[0].numero}` : 'Choisir un autre écran';
+  $('autre-ecran').onclick = () => {
+    if (autres.length === 1) return pont.choisirEcran(autres[0].id);
+    changerMode('preparer');
+    choisirOnglet('rubrique', 'projection');
+    $('ecran').focus();
+  };
+}
+
 function majEcrans(etat) {
   etatEcrans = etat;
+  direEcranPerdu(etat);
   if (!etat.ouvert) $('confirmer-fermeture').close();
   const choix = etat.ecrans.map((e) => new Option(
     `${e.numero}. ${e.nom}, ${e.largeur} × ${e.hauteur}${e.regie ? ' (écran de la régie)' : e.position ? ` (${e.position})` : ''}`, e.id, false, e.id === etat.cible));
@@ -1246,9 +1270,9 @@ function majEcrans(etat) {
   $('etat').className = !etat.ouvert ? 'ferme' : etat.absent || !cible || cible.regie ? 'attention' : 'affiche';
   $('etat-titre').textContent = !etat.ouvert ? 'Écran public non affiché' : cible ? `Écran public affiché sur l'écran ${cible.numero}` : 'Écran public affiché dans une fenêtre';
   $('etat-ecran').textContent = [
-    etat.absent && "L'écran choisi n'est plus branché.",
+    etat.absent && !etat.repli && "L'écran choisi n'est plus branché.",
     cible?.regie && 'Cet écran affiche aussi la régie : elle sera recouverte. Échap pour la retrouver.',
-    seul && 'Un seul écran détecté. Pour en ajouter un, choisissez « Étendre » dans Windows (touches Windows + P).',
+    seul && !etat.repli && 'Un seul écran détecté. Pour en ajouter un, choisissez « Étendre » dans Windows (touches Windows + P).',
     !etat.ouvert && !etat.absent && !cible?.regie && !seul && "Le public ne voit encore rien.",
   ].filter(Boolean).join(' ');
   $('ouvrir').textContent = etat.ouvert ? "Fermer l'écran" : "Afficher l'écran";
@@ -1422,6 +1446,8 @@ $('garder-public').onclick = () => $('confirmer-fermeture').close();
 $('fermer-public').onclick = () => { $('confirmer-fermeture').close(); pont.fermerPublic(); };
 pont.surDemandeFermeture?.(confirmerFermeture);
 $('ecran').onchange = () => pont.choisirEcran($('ecran').value === 'fenetre' ? 'fenetre' : Number($('ecran').value));
+$('ecran-perdu-masquer').onclick = () => { perteMasquee = true; $('ecran-perdu').hidden = true; };
+pont.surEcranRevenu?.((numero) => avertir(`L'écran ${numero} est revenu : l'affichage a repris en plein écran.`));
 $('reperer').onclick = () => pont.repererEcrans();
 $('passer').onclick = passerEtoile;
 $('suivant').onclick = () => avancer();

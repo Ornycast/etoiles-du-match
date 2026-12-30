@@ -17,6 +17,9 @@ let ecranChoisi = null;
 let dernierEnvoi = null;
 let veille = null;
 let demandeActive = false;
+let place = null; // l'écran où se trouve l'écran public
+let repli = null; // l'écran perdu en pleine projection, en attendant son retour
+let regieSur = null; // l'écran de la régie avant un débranchement
 
 const dossier = () => app.getPath('userData');
 const fichierMatch = () => path.join(dossier(), 'match.json');
@@ -56,7 +59,7 @@ function listeEcrans() {
 // L'écran choisi s'il est branché, sinon le premier qui n'affiche pas la régie.
 // null : dans une fenêtre, pour ne jamais recouvrir la régie sans qu'on l'ait demandé.
 function ecranCible() {
-  if (ecranChoisi === 'fenetre') return null;
+  if (repli || ecranChoisi === 'fenetre') return null;
   const ecrans = screen.getAllDisplays();
   return ecrans.find((e) => e.id === ecranChoisi) || ecrans.find((e) => e.id !== ecranDeLaRegie().id) || null;
 }
@@ -70,6 +73,7 @@ function informer() {
     cible: cible ? cible.id : null,
     absent: typeof ecranChoisi === 'number' && !ecrans.some((e) => e.id === ecranChoisi),
     ouvert: Boolean(ecranPublic),
+    repli,
   });
 }
 
@@ -105,6 +109,7 @@ function repererEcrans() {
 
 function fermerPublic() {
   demandeActive = false;
+  repli = null;
   if (ecranPublic) ecranPublic.destroy();
 }
 
@@ -129,6 +134,19 @@ async function demanderFermeture() {
   if (response === 0) fermerPublic();
 }
 
+const STABLE = 1500;
+let relecture = null;
+let relectureRegie = null;
+function noterPlace(e, plein) {
+  place = { id: e.id, numero: screen.getAllDisplays().findIndex((x) => x.id === e.id) + 1, nom: e.label || '', plein, surRegie: e.id === ecranDeLaRegie().id };
+}
+
+// Petite, en bas à droite : les commandes de la régie et l'alerte restent visibles.
+function placeDeRepli() {
+  const zone = ecranDeLaRegie().workArea || ecranDeLaRegie().bounds;
+  return { width: 400, height: 225, x: Math.max(zone.x, zone.x + zone.width - 424), y: Math.max(zone.y, zone.y + zone.height - 289) };
+}
+
 function ouvrirPublic() {
   demandeActive = true;
   if (ecranPublic) ecranPublic.destroy();
@@ -141,8 +159,18 @@ function ouvrirPublic() {
   };
   const fenetre = cible
     ? new BrowserWindow({ ...options, ...cible.bounds, frame: false, skipTaskbar: true, enableLargerThanScreen: true })
-    : new BrowserWindow({ ...options, width: 960, height: 540, useContentSize: true });
+    : new BrowserWindow({ ...options, ...(repli ? placeDeRepli() : { width: 960, height: 540 }), useContentSize: true });
   ecranPublic = fenetre;
+  regieSur = ecranDeLaRegie().id;
+  if (cible) noterPlace(cible, true);
+  else {
+    noterPlace(screen.getDisplayMatching(fenetre.getBounds()), false);
+    // Windows déplace lui-même la fenêtre d'un écran débranché : sa place n'est relue qu'une fois les écrans stables.
+    fenetre.on('move', () => {
+      clearTimeout(relecture);
+      relecture = setTimeout(() => { if (ecranPublic === fenetre && !repli) noterPlace(screen.getDisplayMatching(fenetre.getBounds()), false); }, STABLE);
+    });
+  }
   if (!MAC) fenetre.removeMenu();
   bloquerNavigation(fenetre);
 
@@ -208,7 +236,12 @@ function ouvrirRegie() {
   if (!MAC) regie.removeMenu();
   bloquerNavigation(regie);
   regie.loadFile(path.join(__dirname, 'src', 'regie.html'));
-  regie.on('moved', informer);
+  regie.on('moved', () => {
+    clearTimeout(relectureRegie);
+    relectureRegie = setTimeout(() => { if (regie && !repli) regieSur = ecranDeLaRegie().id; }, STABLE);
+    if (repli) changementEcrans();
+    else informer();
+  });
   // La régie décide : écran public encore affiché, modifications non enregistrées. Si elle ne répond plus, on ferme.
   regie.on('close', (evt) => {
     if (enQuittant || regie.webContents.isCrashed()) return;
@@ -227,9 +260,32 @@ function ouvrirRegie() {
   });
 }
 
+// Un écran débranché en pleine projection : l'affichage continue dans une fenêtre, jamais sur un écran que personne n'a choisi.
 function changementEcrans() {
-  if (demandeActive && ecranPublic) ouvrirPublic();
-  else informer();
+  const ecrans = screen.getAllDisplays();
+  if (!demandeActive || !ecranPublic || !regie || !ecrans.length) return informer();
+  const branche = (id) => ecrans.some((e) => e.id === id);
+  const libre = (id) => branche(id) && id !== ecranDeLaRegie().id;
+  if (repli) {
+    if (repli.cause === 'fenetre' || !libre(repli.id)) return informer();
+    const revenu = repli;
+    repli = null;
+    // L'écran choisi garde sa place dans les réglages ; ici, c'est celui qui servait vraiment qui reprend.
+    if (ecranCible()?.id !== revenu.id) ecranChoisi = revenu.id;
+    ouvrirPublic();
+    regie.webContents.send('ecran-revenu', place.numero);
+    return undefined;
+  }
+  const cause = !branche(place.id) ? (place.plein ? 'public' : 'fenetre')
+    : place.plein && !place.surRegie && !branche(regieSur) && !libre(place.id) ? 'regie' : null;
+  if (cause) {
+    repli = { cause, id: place.id, numero: place.numero, nom: place.nom };
+    if (regie.isMinimized()) regie.restore();
+    return ouvrirPublic();
+  }
+  // Une fenêtre reste où elle est, sauf si l'écran attendu vient d'être branché.
+  if (place.plein || ecranCible()) return ouvrirPublic();
+  return informer();
 }
 
 ipcMain.on('quitter-recu', () => clearTimeout(sansReponse));
@@ -344,10 +400,11 @@ ipcMain.on('afficher', (_evt, envoi) => {
   dernierEnvoi = { match: envoi.match, scene: envoi.scene };
   if (ecranPublic) ecranPublic.webContents.send('affichage', envoi);
 });
-ipcMain.on('ouvrir-public', ouvrirPublic);
+ipcMain.on('ouvrir-public', () => { repli = null; ouvrirPublic(); });
 ipcMain.on('fermer-public', fermerPublic);
 ipcMain.on('choisir-ecran', (_evt, id) => {
   ecranChoisi = id;
+  repli = null;
   garderReglages();
   if (ecranPublic) ouvrirPublic();
   else informer();

@@ -107,6 +107,8 @@ Choisissez l’écran dans la liste. **Repérer les écrans** affiche un grand n
 
 Le bandeau au-dessus de l’aperçu change de couleur : rouge si le public ne voit rien, orange s’il faut regarder un détail, neutre quand tout va bien. Si l’écran public recouvre la régie, appuyez sur **Échap**.
 
+**Écran débranché.** Si l’écran du public disparaît pendant la remise, l’affichage continue dans une petite fenêtre, en bas à droite de la régie. Un bandeau rouge l’explique et propose l’autre écran, s’il y en a un. Dès que l’écran est rebranché, le plein écran reprend tout seul, là où en est la cérémonie. Si c’est l’écran de la régie qui disparaît, l’écran public passe aussi en fenêtre, pour ne pas la recouvrir.
+
 Le logiciel demande toujours une confirmation avant de fermer l’écran public.
 
 ## À vérifier et filage
