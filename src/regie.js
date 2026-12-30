@@ -909,8 +909,8 @@ function optionsPhoto(joueur) {
   return creer('div', { className: 'options-photo' },
     creer('label', {}, fond, ' Retirer le fond'),
     creer('button', { type: 'button', textContent: 'Changer', onclick: () => choisirPhoto(joueur) }),
-    creer('button', { type: 'button', className: 'discret', textContent: 'Supprimer la photo', onclick: () => {
-      proposerPhotoAvant(joueur, joueur, 'supprimée');
+    creer('button', { type: 'button', className: 'discret', textContent: 'Retirer la photo', onclick: () => {
+      proposerPhotoAvant(joueur, joueur, 'retirée');
       Object.assign(joueur, { photo: '', detouree: '', garderFond: false, visagePhoto: undefined, visageDetouree: undefined });
       photoOuverte = null;
       dessinerEquipes();
@@ -1286,7 +1286,10 @@ function dimensionnerApercu() {
   const cible = etatEcrans.ecrans.find((e) => e.id === etatEcrans.cible) || { largeur: 1280, hauteur: 720 };
   const cadre = $('cadre');
   // Assez grand pour y cliquer, sans repousser les commandes hors de l'écran. Déroulé replié, il grandit encore.
-  const echelle = Math.min(cadre.parentElement.clientWidth, innerHeight * (mode === 'jouer' && document.querySelector('main').classList.contains('replie') ? 0.595 : 0.56) * (cible.largeur / cible.hauteur)) / cible.largeur;
+  // En « Affichage », il laisse aussi la place aux commandes, bandeaux compris : elles ne doivent jamais sortir de l'écran.
+  const urgences = document.querySelector('.urgences');
+  const place = mode === 'jouer' ? Math.max(150, $('corps-public').clientHeight - 30 - (urgences.offsetTop + urgences.offsetHeight - $('commandes').offsetTop)) : Infinity;
+  const echelle = Math.min(cadre.parentElement.clientWidth, place * (cible.largeur / cible.hauteur), innerHeight * (mode === 'jouer' && document.querySelector('main').classList.contains('replie') ? 0.595 : 0.56) * (cible.largeur / cible.hauteur)) / cible.largeur;
   cadre.style.width = `${cible.largeur * echelle}px`;
   cadre.style.height = `${cible.hauteur * echelle}px`;
   Object.assign($('apercu').style, { width: `${cible.largeur}px`, height: `${cible.hauteur}px`, transform: `scale(${echelle})` });
@@ -1341,7 +1344,8 @@ addEventListener('keydown', (evt) => {
 });
 pont.surTouche((cle) => { if (!questionOuverte()) touche(cle); });
 pont.surEcrans(majEcrans);
-new ResizeObserver(dimensionnerApercu).observe($('cadre').parentElement);
+const tailles = new ResizeObserver(dimensionnerApercu);
+[$('cadre').parentElement, $('corps-public')].forEach((e) => tailles.observe(e));
 $('corps-public').onscroll = reduireApercu;
 
 

@@ -290,7 +290,7 @@ async function insister(regie) {
   await annulable('logo d\'équipe', () => equipe.locator('.rangee').first().getByText('Retirer').click());
   await annulable('logo d\'équipe remplacé', async () => { await equipe.getByText('Changer le logo').click(); await message(regie, 'remplacé'); });
   await equipe.locator('.vignette').first().click();
-  await annulable('photo', () => equipe.getByText('Supprimer la photo').click());
+  await annulable('photo', () => equipe.getByText('Retirer la photo').click());
   await annulable('équipe changée', () => equipe.locator('.equipe-choisie').selectOption('nouvelle'));
   await annulable('équipe supprimée', () => equipe.getByText('Supprimer cette équipe').click());
   await regie.click('[data-onglet=ceremonie]');
@@ -319,6 +319,36 @@ async function insister(regie) {
   await regie.evaluate(() => { recommencer(); modifie(); });
   assert.ok(await signale('déjà désignée'), 'alerte avant la remise');
   await regie.evaluate(() => { effacerGagnants(); dessinerEtoiles(); modifie(); });
+  // Sur un petit portable, les commandes restent entières et à la même place, compte à rebours et message compris.
+  const taille = (l, h) => app.evaluate(({ BrowserWindow }, t) => BrowserWindow.getAllWindows().find((f) => f.webContents.getURL().endsWith('regie.html')).setContentSize(...t), [l, h]);
+  for (const [l, h] of [[1000, 640], [1366, 705]]) {
+    await taille(l, h);
+    await regie.waitForFunction((t) => innerWidth === t[0] && innerHeight === t[1], [l, h]);
+    const places = await regie.evaluate(async () => {
+      const avant = { mode, scene, vote: match.vote };
+      const attendre = () => new Promise((r) => setTimeout(r, 200));
+      changerMode('jouer');
+      const vues = [];
+      for (const s of [{ type: 'ouverture' }, { type: 'vote', fin: Date.now() + 60000 }]) {
+        aller(s);
+        avertir('Les gagnants de la dernière remise ont été effacés.', () => {}, 'Les reprendre');
+        await attendre();
+        const m = $('message').getBoundingClientRect();
+        vues.push(['precedent', 'suivant', 'noir', 'secours'].map((id) => {
+          const c = $(id).getBoundingClientRect();
+          const couvert = m.left < c.right && m.right > c.left && m.top < c.bottom && m.bottom > c.top;
+          return c.bottom <= innerHeight && !couvert ? Math.round(c.top) : `${id} hors de vue`;
+        }).join());
+      }
+      $('message').hidden = true;
+      aller(avant.scene);
+      changerMode(avant.mode);
+      return vues;
+    });
+    assert.doesNotMatch(places.join(), /hors de vue/);
+    assert.equal(places[0], places[1], 'les commandes ne bougent pas pendant le vote');
+  }
+  await taille(1280, 800);
   // Tous les curseurs se lisent pareil et reviennent à « Normale » d'un double-clic.
   const lectures = await regie.evaluate(() => {
     prendreTheme({ ...THEMES_IMPROJECTOR[0] });

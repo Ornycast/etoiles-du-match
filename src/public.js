@@ -512,12 +512,23 @@ const SCENES = {
 
 function ajusterTout() {
   if (!actuelle) return;
+  const nomsDeFin = actuelle.querySelectorAll('.liens .identite > .ajuste');
+  nomsDeFin.forEach((e) => { e.style.width = ''; });
   actuelle.querySelectorAll('.ajuste').forEach((e) => { if (!e.closest('.bloc')) e.ajuster(); });
   actuelle.querySelectorAll('.bloc').forEach((b) => b.ajusterBloc());
   // Les deux équipes face à face ont la même taille de lettres.
-  const camps = [...actuelle.querySelectorAll('.camp > .ajuste')];
-  const commune = Math.min(...camps.map((e) => parseFloat(e.style.fontSize)));
-  camps.forEach((e) => { e.style.fontSize = `${commune}px`; });
+  for (const choix of ['.camp > .ajuste', '.liens .identite > .ajuste']) {
+    const noms = [...actuelle.querySelectorAll(choix)];
+    const commune = Math.min(...noms.map((e) => parseFloat(e.style.fontSize)));
+    noms.forEach((e) => { e.style.fontSize = `${commune}px`; });
+  }
+  // Un nom passé à la ligne garderait toute la largeur : on la resserre pour qu'il reste à côté de son logo.
+  nomsDeFin.forEach((e) => {
+    const texte = document.createRange();
+    texte.selectNodeContents(e.firstElementChild.firstChild || e);
+    const echelle = e.getBoundingClientRect().width / e.offsetWidth || 1;
+    e.style.width = `${Math.ceil(Math.max(0, ...[...texte.getClientRects()].map((r) => r.width)) / echelle) + 1}px`;
+  });
 }
 
 let effetEnCours = null;

@@ -24,7 +24,7 @@ h2 { font-size: 20px; font-weight: 600; }
 
 /* Tête, modes et rubriques */
 .tete { display: flex; align-items: center; gap: 16px; padding: 9px 20px; background: var(--zone); border-bottom: 1px solid var(--trait); }
-.tete > * { flex: 1; }
+.tete h1 { flex: 0 0 170px; white-space: nowrap; }
 h1 { font-size: 18px; font-weight: 600; }
 #reglages-logiciel { flex: 0 0 auto; }
 #modes { flex: 0 0 auto; display: flex; gap: 3px; padding: 3px; background: #131516; border-radius: 7px; margin-right: auto; }
@@ -32,6 +32,12 @@ h1 { font-size: 18px; font-weight: 600; }
 #modes button:hover { color: var(--texte); }
 #modes [aria-pressed=true] { background: var(--action); color: #15171a; font-weight: 600; }
 #modes [aria-pressed=true]:hover { color: #15171a; }
+/* Petite fenêtre : la place va au nom du fichier. */
+@media (max-width: 1100px) {
+  .tete { gap: 12px; }
+  .tete h1 { flex-basis: auto; }
+  #modes button { min-width: 112px; padding-inline: 10px; }
+}
 main { flex: 1; min-height: 0; display: grid; }
 main[data-mode=preparer] { grid-template-columns: 190px minmax(0, 1.2fr) minmax(0, 1fr); }
 main[data-mode=jouer] { grid-template-columns: minmax(0, 1fr) 330px; }
@@ -111,7 +117,6 @@ button[aria-pressed=true] { border-color: var(--action); }
 .vignette { width: 46px; height: 46px; padding: 0; overflow: hidden; font-size: 13px; color: var(--second); }
 .vignette[data-etat=encours] { opacity: .55; }
 .options-photo { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 4px 0 10px; }
-#theme { margin-top: 20px; }
 #theme-avance .couleurs { display: grid; gap: 8px; margin: 10px 0; }
 .couleur { width: 44px; height: 37px; flex: none; padding: 0; border: 3px solid #131516; outline: 1px solid var(--trait); }
 #palette { position: fixed; inset: auto; margin: 0; width: 292px; padding: 14px; background: var(--zone); color: var(--texte); border: 1px solid var(--trait); border-radius: 6px; box-shadow: 0 8px 30px #000a; }
@@ -140,6 +145,7 @@ button[aria-pressed=true] { border-color: var(--action); }
 #fermer-public, #question .danger { background: #a3231a; border-color: #d9493c; color: #fff; }
 .consigne { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; min-height: 42px; margin-top: 8px; }
 .consigne [hidden] { display: none; }
+.consigne #chrono { margin: 0; }
 /* État de l'écran public : toujours visible, avec un texte et un dessin en plus de la couleur. */
 #etat { display: flex; align-items: center; gap: 12px; padding: 9px 20px; border-block: 1px solid var(--trait); }
 #etat div { flex: 1; min-width: 0; }
@@ -188,7 +194,7 @@ button[aria-pressed=true] { border-color: var(--action); }
 #suivant:hover:not(:disabled) { background: #fff; }
 .urgences button { flex: 1; }
 #reglages-logiciel { anchor-name: --reglages; }
-#parametres { inset: auto; top: anchor(--reglages bottom); right: anchor(--reglages right); margin: 8px 0 0; width: 380px; max-width: calc(100vw - 40px); padding: 14px 20px 20px; background: var(--zone); color: var(--texte); border: 1px solid var(--trait); border-radius: 6px; box-shadow: 0 12px 40px #0009; }
+#parametres { inset: auto; top: anchor(--reglages bottom); right: anchor(--reglages right); margin: 8px 0 0; width: 425px; max-width: calc(100vw - 40px); padding: 14px 20px 20px; background: var(--zone); color: var(--texte); border: 1px solid var(--trait); border-radius: 6px; box-shadow: 0 12px 40px #0009; }
 #parametres header { display: flex; justify-content: space-between; align-items: center; }
 #parametres p { color: var(--second); margin: 0 0 10px; }
 h3 { font-size: 17px; font-weight: 600; margin: 18px 0 8px; }
@@ -203,6 +209,10 @@ summary { cursor: pointer; padding: 6px 0; }
 .equipe details .champ { margin: 6px 0 10px; }
 .paire { display: grid; grid-template-columns: 1fr 1.2fr 28px; gap: 6px; margin-bottom: 6px; align-items: center; }
 .paire:has([type=radio]) { grid-template-columns: 18px 112px minmax(0, 1fr) 20px; }
+@media (max-width: 1200px) {
+  .paire:not(.site, :has([type=radio])) { grid-template-columns: minmax(0, 1fr) auto; margin-bottom: 12px; }
+  .paire:not(.site, :has([type=radio])) > :nth-child(2) { grid-area: 2 / 1; }
+}
 .paire.site { grid-template-columns: 20px auto 1fr; }
 .paire [type=radio], .sans-qr [type=radio] { width: 18px; height: 18px; margin: 0; padding: 0; accent-color: var(--texte); }
 .sans-qr { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
@@ -223,7 +233,11 @@ summary { cursor: pointer; padding: 6px 0; }
 #maj[hidden], #maj [hidden] { display: none; }
 #maj button:not(.discret) { background: #25282b; color: #eceeef; }
 #maj .discret, #maj .discret:hover { color: inherit; background: none; }
-#message { position: fixed; left: 50%; bottom: 20px; translate: -50%; background: #eef3f4; color: #15171a; padding: 10px 14px; border-radius: 4px; }
+/* Les messages se posent à droite, sur une zone sans commande : sous l'aperçu en « Réglages », sur le déroulé en « Affichage ». */
+#message { position: fixed; right: 20px; bottom: 20px; max-width: min(36vw, 520px); background: #eef3f4; color: #15171a; padding: 10px 14px; border-radius: 4px; box-shadow: 0 4px 16px #0008; z-index: 4; }
+body:has(main[data-mode=jouer]) #message { max-width: 290px; }
+#etat { anchor-name: --etat; }
+body:has(main[data-mode=jouer].replie) #message { inset: anchor(--etat top) auto auto 50%; translate: -50%; margin-top: 6px; max-width: 42vw; }
 #message button { background: none; text-decoration: underline; font-weight: 600; padding: 4px; }
 #message button:hover { background: none; }
 #message[hidden] { display: none; }
@@ -255,7 +269,7 @@ summary { cursor: pointer; padding: 6px 0; }
 .options-avancees > summary small { font-weight: 400; margin-left: 6px; }
 
 /* Fichier de configuration */
-#question { max-width: 500px; }
+#question { max-width: 570px; }
 #question p { margin: 8px 0 0; }
 #question-reponses { margin: 22px 0 0; }
 #question .principal, #fichier.modifie #enregistrer-fichier { background: var(--action); color: #15171a; font-weight: 600; }
