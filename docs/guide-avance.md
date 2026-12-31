@@ -109,6 +109,8 @@ Le bandeau au-dessus de l’aperçu change de couleur : rouge si le public ne vo
 
 **Écran débranché.** Si l’écran du public disparaît pendant la remise, l’affichage continue dans une petite fenêtre, en bas à droite de la régie. Un bandeau rouge l’explique et propose l’autre écran, s’il y en a un. Dès que l’écran est rebranché, le plein écran reprend tout seul, là où en est la cérémonie. Si c’est l’écran de la régie qui disparaît, l’écran public passe aussi en fenêtre, pour ne pas la recouvrir.
 
+![Écran débranché : bandeau rouge, et affichage dans une fenêtre](images/ecran-debranche.png)
+
 Le logiciel demande toujours une confirmation avant de fermer l’écran public.
 
 ## À vérifier et filage
@@ -204,4 +206,4 @@ Le logiciel cherche les nouvelles versions au lancement. Un bandeau propose de t
 | [🏠 Page d'accueil](../README.md) | [Prise en main rapide](prise-en-main.md) | **Guide avancé** | [Application Android](application-android.md) |
 | --- | --- | --- | --- |
 
-*Guide de la version 1.17. Les équipes et les noms des captures sont fictifs ; la photo d’exemple est un portrait de la NASA, du domaine public.*
+*Guide de la version 1.18. Les équipes et les noms des captures sont fictifs ; la photo d’exemple est un portrait de la NASA, du domaine public.*
